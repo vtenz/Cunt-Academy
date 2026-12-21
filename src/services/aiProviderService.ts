@@ -7,15 +7,17 @@ import {
   buildAiFlashcardPrompt,
   buildDefaultAiConfig,
   buildOneShotBatchPrompt,
+  buildRepairBatchPrompt,
   deduplicateSubtitleLines,
   describeAiStatusFa,
+  findLinesNeedingRepair,
   formatAiModelBadge,
   hasConfiguredAiKey,
   isValidProviderId,
   mergeIncomingAiConfig,
   normalizeBaseUrl,
   parseAiFlashcardResponse,
-  parseOneShotBatchResponse,
+  parseAnchoredOneShotResponse,
   planSubtitleTranslationBatches,
   resolveChatCompletionsUrl,
 } from './aiProviderLogic';
@@ -327,7 +329,7 @@ export async function testAiProviderConnection(
   }
 }
 
-const SUBTITLE_CACHE_STORAGE_KEY = 'cunt_academy_ai_subtitle_cache_v1';
+const SUBTITLE_CACHE_STORAGE_KEY = 'cunt_academy_ai_subtitle_cache_v2';
 
 interface CachedVideoSubtitles {
   hash: string;
@@ -410,6 +412,8 @@ export interface BatchSubtitleTranslationResult {
   translatedCount: number;
   totalLines: number;
   dedupSavedCount: number;
+  realignedCount: number;
+  repairedCount: number;
   fromCache: boolean;
 }
 
@@ -432,11 +436,13 @@ export async function translateSubtitlesWithAi(
       translatedCount: 0,
       totalLines: 0,
       dedupSavedCount: 0,
+      realignedCount: 0,
+      repairedCount: 0,
       fromCache: false,
     };
   }
 
-  // 1. Zero-quota cache hit if this exact video transcript was already translated!
+  // 1. Zero-quota cache hit if this exact video transcript was already translated with v2 alignment!
   if (opts?.videoId && !opts.forceRefresh) {
     const cached = getCachedAiSubtitles(opts.videoId, cleanLines);
     if (cached) {
@@ -449,6 +455,8 @@ export async function translateSubtitlesWithAi(
         translatedCount: filled,
         totalLines: cleanLines.length,
         dedupSavedCount: 0,
+        realignedCount: 0,
+        repairedCount: 0,
         fromCache: true,
       };
     }
@@ -462,6 +470,8 @@ export async function translateSubtitlesWithAi(
   const startedAt = Date.now();
   let lastBadge = '';
   let apiCallsUsed = 0;
+  let realignedCount = 0;
+  let repairedCount = 0;
 
   for (let bIdx = 0; bIdx < batches.length; bIdx++) {
     const batch = batches[bIdx];
@@ -472,27 +482,27 @@ export async function translateSubtitlesWithAi(
     });
 
     const prompt = buildOneShotBatchPrompt(batch, 'en', 'fa');
-    const estimatedTokens = Math.min(8192, Math.max(600, batch.length * 48));
+    const estimatedTokens = Math.min(8192, Math.max(800, batch.length * 64));
 
     const res = await callAiChatCompletion(
       prompt,
       {
         systemPrompt:
-          'You are a top English-to-Persian subtitle translator. Translate the entire script in ONE pass preserving every numeric ID strictly as ID||translation with no commentary.',
+          'You are a precision English-to-Persian subtitle translator. Keep strict 1-to-1 line sync. NEVER merge lines or pull words from the next line. Output strictly ID||ANCHOR||translation with no commentary.',
         expectJson: false,
-        temperature: 0.2,
+        temperature: 0.15,
         maxTokens: estimatedTokens,
-        timeoutMs: 60000,
+        timeoutMs: 65000,
       },
       configOverride
     );
 
     apiCallsUsed += 1;
     lastBadge = res.badge;
-    const expectedIds = batch.map((item) => item.index);
-    const parsedMap = parseOneShotBatchResponse(res.text, expectedIds);
+    const parsed = parseAnchoredOneShotResponse(res.text, batch);
+    realignedCount += parsed.realignedCount;
 
-    for (const [idStr, faText] of Object.entries(parsedMap)) {
+    for (const [idStr, faText] of Object.entries(parsed.translations)) {
       const uid = Number(idStr);
       if (Number.isInteger(uid) && faText) {
         uniqueTranslations[uid] = faText;
@@ -500,14 +510,52 @@ export async function translateSubtitlesWithAi(
     }
   }
 
-  // 3. Fan the translated unique lines back out onto every exact original cue position
+  // 3. Targeted single-call repair pass ONLY for missing or suspiciously bloated (bleed) cues
+  const repairItems = findLinesNeedingRepair(
+    cleanLines,
+    plan.originToUniqueIdx,
+    plan.uniqueLines,
+    uniqueTranslations
+  );
+  if (repairItems.length > 0 && repairItems.length <= 60) {
+    try {
+      const repairPrompt = buildRepairBatchPrompt(repairItems, 'en', 'fa');
+      const repairBatchLines = repairItems.map((r) => ({ index: r.index, text: r.text }));
+      const repairRes = await callAiChatCompletion(
+        repairPrompt,
+        {
+          systemPrompt:
+            'Fix ONLY the listed subtitle fragments without translating context prev/next. Output strictly ID||ANCHOR||translation.',
+          expectJson: false,
+          temperature: 0.1,
+          maxTokens: Math.min(4096, Math.max(400, repairItems.length * 56)),
+          timeoutMs: 45000,
+        },
+        configOverride
+      );
+      apiCallsUsed += 1;
+      const repairedParsed = parseAnchoredOneShotResponse(repairRes.text, repairBatchLines);
+      realignedCount += repairedParsed.realignedCount;
+      for (const item of repairItems) {
+        const fixed = repairedParsed.translations[item.index];
+        if (fixed && (item.reason === 'missing' || fixed.length < (uniqueTranslations[item.index]?.length || Infinity))) {
+          uniqueTranslations[item.index] = fixed;
+          repairedCount += 1;
+        }
+      }
+    } catch {
+      // Keep the successfully aligned lines we already have if repair call fails
+    }
+  }
+
+  // 4. Fan the verified unique lines back out onto every exact original cue position
   const translations = plan.originToUniqueIdx.map((uid) =>
     uid >= 0 ? uniqueTranslations[uid] || '' : ''
   );
   const translatedCount = translations.filter(Boolean).length;
 
   if (translatedCount === 0) {
-    throw new Error('پاسخ ترجمه AI قابل تفکیک به خطوط زیرنویس نبود. لطفاً دوباره امتحان کنید یا مدل دیگری انتخاب نمایید.');
+    throw new Error('پاسخ ترجمه AI قابل تفکیک و هم‌ترازی دقیق با خطوط زیرنویس نبود. لطفاً دوباره امتحان کنید یا مدل دیگری انتخاب نمایید.');
   }
 
   if (opts?.videoId) {
@@ -522,6 +570,8 @@ export async function translateSubtitlesWithAi(
     translatedCount,
     totalLines: cleanLines.length,
     dedupSavedCount: plan.duplicateCount,
+    realignedCount,
+    repairedCount,
     fromCache: false,
   };
 }

@@ -477,25 +477,30 @@ export const CloudAccountModal: React.FC<CloudAccountModalProps> = ({
               )}
 
               {/* Feature Toggles */}
-              <div className="flex flex-wrap items-center gap-5 pt-1 text-xs font-semibold duo-text-main">
-                <label className="inline-flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={subToggleDraft}
-                    onChange={(e) => setSubToggleDraft(e.target.checked)}
-                    className="accent-indigo-500 w-4 h-4 rounded"
-                  />
-                  <span>ترجمه دوزبانه زیرنویس با AI</span>
-                </label>
-                <label className="inline-flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={dictToggleDraft}
-                    onChange={(e) => setDictToggleDraft(e.target.checked)}
-                    className="accent-indigo-500 w-4 h-4 rounded"
-                  />
-                  <span>دیکشنری و تحلیل جمله با AI</span>
-                </label>
+              <div className="space-y-2 pt-1">
+                <div className="flex flex-wrap items-center gap-5 text-xs font-semibold duo-text-main">
+                  <label className="inline-flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={subToggleDraft}
+                      onChange={(e) => setSubToggleDraft(e.target.checked)}
+                      className="accent-indigo-500 w-4 h-4 rounded"
+                    />
+                    <span>دکمه ترجمه یکجای زیرنویس با AI</span>
+                  </label>
+                  <label className="inline-flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={dictToggleDraft}
+                      onChange={(e) => setDictToggleDraft(e.target.checked)}
+                      className="accent-indigo-500 w-4 h-4 rounded"
+                    />
+                    <span>دکمه‌های تحلیل و فلش‌کارت حرفه‌ای AI</span>
+                  </label>
+                </div>
+                <p className="text-[11px] duo-text-muted leading-relaxed">
+                  کلیک روی کلمه، هاور و ترجمه سریع اولیه همیشه از دیکشنری رایگان استفاده می‌کنند تا سهمیه API Key شما فقط با زدن دکمه‌های AI مصرف شود.
+                </p>
               </div>
 
               {/* Test & Save Action */}

@@ -201,6 +201,10 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const pressedKeysRef = useRef<Set<string>>(new Set());
+  const transcriptScrollRef = useRef<HTMLDivElement | null>(null);
+  const cueRowRefs = useRef<Record<number, HTMLDivElement | null>>({});
+  const userScrollingTranscriptUntilRef = useRef<number>(0);
+  const programmaticTranscriptScrollAtRef = useRef<number>(0);
   const activeCue = cues[activeCueIndex] || cues[0];
   const tokens = useMemo(() => tokenizeSubtitleLine(activeCue.textEn), [activeCue.textEn]);
   const wordOnlyList = useMemo(
@@ -615,6 +619,29 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
     settings.useArrowKeys,
   ]);
 
+  // Keep the active subtitle row smoothly visible inside the right-side transcript box only
+  useEffect(() => {
+    if (rightTab !== 'subtitles') return;
+    if (Date.now() < userScrollingTranscriptUntilRef.current) return;
+    const container = transcriptScrollRef.current;
+    const row = cueRowRefs.current[activeCueIndex];
+    if (!container || !row) return;
+
+    const maxScroll = Math.max(0, container.scrollHeight - container.clientHeight);
+    if (maxScroll <= 0) return;
+
+    const cRect = container.getBoundingClientRect();
+    const rRect = row.getBoundingClientRect();
+    const relativeTop = rRect.top - cRect.top + container.scrollTop;
+    const targetTop = Math.max(
+      0,
+      Math.min(maxScroll, relativeTop - Math.round((container.clientHeight - rRect.height) * 0.35))
+    );
+    if (Math.abs(container.scrollTop - targetTop) < 6) return;
+    programmaticTranscriptScrollAtRef.current = Date.now();
+    container.scrollTo({ top: targetTop, behavior: 'smooth' });
+  }, [activeCueIndex, rightTab, cues.length]);
+
   // Draggable Subtitle Box Mouse Listeners
   useEffect(() => {
     if (!isDraggingSubBox) return;
@@ -907,8 +934,16 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
           result.dedupSavedCount > 0
             ? ` • ${toPersianDigits(result.dedupSavedCount)} خط تکراری حذف شد`
             : '';
+        const fixParts: string[] = [];
+        if (result.realignedCount > 0) {
+          fixParts.push(`${toPersianDigits(result.realignedCount)} هم‌تراز`);
+        }
+        if (result.repairedCount > 0) {
+          fixParts.push(`${toPersianDigits(result.repairedCount)} اصلاح`);
+        }
+        const syncNote = fixParts.length > 0 ? ` • هم‌ترازی دقیق (${fixParts.join('، ')})` : '';
         const sec = (result.latencyMs / 1000).toFixed(1);
-        const msg = `✓ ${toPersianDigits(result.translatedCount)}/${toPersianDigits(result.totalLines)} خط فقط در ${toPersianDigits(result.apiCallsUsed)} درخواست AI با ${result.badge} ترجمه شد (${sec}s${dedupNote})`;
+        const msg = `✓ ${toPersianDigits(result.translatedCount)}/${toPersianDigits(result.totalLines)} خط در ${toPersianDigits(result.apiCallsUsed)} درخواست AI با ${result.badge} ترجمه شد (${sec}s${dedupNote}${syncNote})`;
         setAiTranslateStatus({ kind: 'success', text: msg });
         showToast(msg);
       }
@@ -2706,8 +2741,8 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
         </div>
 
         {/* RIGHT COLUMN (4 Cols): 3-Tab Cunt Academy Dock (Subtitles | Words | Saved) */}
-        <div className="lg:col-span-4 duo-card overflow-hidden flex flex-col h-[605px]">
-          <div className="px-2.5 py-2.5 duo-surface-secondary border-b duo-border flex flex-wrap items-center justify-between gap-1.5">
+        <div className="lg:col-span-4 duo-card overflow-hidden flex flex-col h-[605px] min-h-0">
+          <div className="shrink-0 px-2.5 py-2.5 duo-surface-secondary border-b duo-border flex flex-wrap items-center justify-between gap-1.5">
             <div className="flex items-center gap-1 flex-wrap">
               <button
                 type="button"
@@ -2759,7 +2794,27 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto divide-y duo-border">
+          <div
+            ref={transcriptScrollRef}
+            onWheel={() => {
+              userScrollingTranscriptUntilRef.current = Date.now() + 4500;
+            }}
+            onTouchMove={() => {
+              userScrollingTranscriptUntilRef.current = Date.now() + 4500;
+            }}
+            onPointerDown={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              if (e.clientX >= rect.right - 18) {
+                userScrollingTranscriptUntilRef.current = Date.now() + 4500;
+              }
+            }}
+            onScroll={() => {
+              if (Date.now() - programmaticTranscriptScrollAtRef.current > 250) {
+                userScrollingTranscriptUntilRef.current = Date.now() + 3500;
+              }
+            }}
+            className="flex-1 min-h-0 overflow-y-auto overscroll-contain divide-y duo-border"
+          >
             {rightTab === 'subtitles' &&
               cues.map((cue, idx) => {
                 const isActive = idx === activeCueIndex;
@@ -2770,7 +2825,11 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                 return (
                   <div
                     key={cue.id}
+                    ref={(el) => {
+                      cueRowRefs.current[idx] = el;
+                    }}
                     onClick={() => {
+                      userScrollingTranscriptUntilRef.current = 0;
                       setActiveCueIndex(idx);
                       setSpokenWordCursor(0);
                       setCueRevealedStep(0);

@@ -184,7 +184,7 @@ export async function requestOnDemandGeminiContextualAnalysis(params: {
   const aiCfg = loadAiProviderConfig();
   let aiError: string | undefined;
 
-  if (hasConfiguredAiKey(aiCfg) && aiCfg.enabledForDictionary) {
+  if (hasConfiguredAiKey(aiCfg)) {
     try {
       const prompt = `Analyze the English word or phrase "${cleanTarget}" inside this exact video subtitle sentence:
 "${cleanSentenceEn || cleanTarget}"

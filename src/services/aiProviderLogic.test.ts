@@ -3,20 +3,26 @@ import assert from 'node:assert/strict';
 import {
   aiFlashcardDraftToLeitnerCardPatch,
   buildAiFlashcardPrompt,
+  buildCueAnchor,
   buildDefaultAiConfig,
   buildOneShotBatchPrompt,
+  buildRepairBatchPrompt,
   buildSavedFlashcardIndex,
+  computeAnchorMatchScore,
   deduplicateSubtitleLines,
   describeAiStatusFa,
+  findLinesNeedingRepair,
   findSavedMatchesForWordList,
   formatAiCardExplanationFa,
   formatAiModelBadge,
   hasConfiguredAiKey,
+  isSuspiciouslyBloatedTranslation,
   mergeIncomingAiConfig,
   normalizeBaseUrl,
   parseAiFlashcardResponse,
   parseAiJsonArray,
   parseAiJsonObject,
+  parseAnchoredOneShotResponse,
   parseOneShotBatchResponse,
   planSubtitleTranslationBatches,
   resolveChatCompletionsUrl,
@@ -164,9 +170,9 @@ describe('oneShotSubtitleBatching', () => {
     assert.equal(batches.length, 1);
 
     const prompt = buildOneShotBatchPrompt(batches[0], 'en', 'fa');
-    assert.match(prompt, /0\|\|Hello everyone!/);
-    assert.match(prompt, /1\|\|\[Music\]/);
-    assert.match(prompt, /2\|\|We are learning fast\./);
+    assert.match(prompt, /0\|\|hello\.\.everyone\|\|Hello everyone!/);
+    assert.match(prompt, /1\|\|music\|\|\[Music\]/);
+    assert.match(prompt, /2\|\|we\.\.fast\|\|We are learning fast\./);
   });
 
   it('splits only very large transcripts into minimal batches', () => {
@@ -201,6 +207,68 @@ describe('oneShotSubtitleBatching', () => {
 
     const plainFallback = parseOneShotBatchResponse('خط اول\nخط دوم', [0, 1]);
     assert.deepEqual(plainFallback, { 0: 'خط اول', 1: 'خط دوم' });
+  });
+
+  it('builds word anchors and automatically re-aligns drifted cue IDs back to the true subtitle line', () => {
+    assert.equal(buildCueAnchor('So when you actually'), 'so..actually');
+    assert.equal(buildCueAnchor('Hello!'), 'hello');
+    assert.equal(computeAnchorMatchScore('so...actually', 'So when you actually'), 1);
+
+    const batch = [
+      { index: 0, text: 'So when you actually' },
+      { index: 1, text: 'look at the way' },
+      { index: 2, text: 'this model works' },
+      { index: 3, text: 'in real time' },
+    ];
+
+    // Simulate LLM slipping IDs by -1 on cues 2 and 3 (classic cascading drift!)
+    const driftedOutput = [
+      '0||so..actually||خب وقتی واقعاً',
+      '1||this..works||این مدل کار می‌کنه',
+      '2||in..time||در زمان واقعی',
+    ].join('\n');
+
+    const res = parseAnchoredOneShotResponse(driftedOutput, batch);
+    assert.equal(res.translations[0], 'خب وقتی واقعاً');
+    assert.equal(res.translations[1], undefined); // NOT polluted with cue #2's text!
+    assert.equal(res.translations[2], 'این مدل کار می‌کنه'); // SNAPPED back to cue #2!
+    assert.equal(res.translations[3], 'در زمان واقعی'); // SNAPPED back to cue #3!
+    assert.equal(res.realignedCount, 2);
+  });
+
+  it('detects bloated short-fragment bleed and builds a strict read-only context repair prompt', () => {
+    assert.equal(
+      isSuspiciouslyBloatedTranslation(
+        'And so',
+        'و بنابراین وقتی اون‌ها تصمیم گرفتن کل ساختار سیستم رو عوض کنن تا بهتر کار کنه'
+      ),
+      true
+    );
+    assert.equal(isSuspiciouslyBloatedTranslation('And so', 'و بنابراین'), false);
+    assert.equal(
+      isSuspiciouslyBloatedTranslation(
+        'We are going through a revolution right now.',
+        'ما همین الان در حال پشت سر گذاشتن یک انقلاب هستیم.'
+      ),
+      false
+    );
+
+    const lines = ['First line here', 'And so', 'they built something new'];
+    const plan = deduplicateSubtitleLines(lines);
+    const repair = findLinesNeedingRepair(lines, plan.originToUniqueIdx, plan.uniqueLines, {
+      0: 'خط اول اینجاست',
+      1: 'و بنابراین اون‌ها یه چیز کاملاً جدید و خفن ساختن که قبلاً نبود',
+      // 2 is missing!
+    });
+    assert.equal(repair.length, 2);
+    assert.equal(repair[0].index, 1);
+    assert.equal(repair[0].reason, 'bloated');
+    assert.equal(repair[1].index, 2);
+    assert.equal(repair[1].reason, 'missing');
+
+    const rp = buildRepairBatchPrompt(repair, 'en', 'fa');
+    assert.match(rp, /DO NOT translate/);
+    assert.match(rp, /1\|\|and\.\.so\|\|And so/);
   });
 });
 

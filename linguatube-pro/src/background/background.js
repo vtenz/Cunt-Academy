@@ -86,12 +86,12 @@
     return null;
   }
 
-  async function translateSentence(text, sourceLang = 'en', targetLang = 'fa', allowAi = true) {
+  async function translateSentence(text, sourceLang = 'en', targetLang = 'fa', allowAi = false) {
     const clean = String(text || '').trim();
     if (!clean) return '';
     const settings = globalThis.LTDatabase ? await globalThis.LTDatabase.getSettings() : {};
     const aiCfg = resolveEffectiveAiConfig(settings);
-    const useAi = allowAi && Boolean(aiCfg.apiKey && aiCfg.enabledForSubtitles);
+    const useAi = Boolean(allowAi) && Boolean(aiCfg.apiKey && aiCfg.enabledForSubtitles);
     const cacheKey = `${useAi ? `ai:${aiCfg.provider}:${aiCfg.model}` : 'gtx'}:${sourceLang}:${targetLang}:${clean}`;
     if (sentenceCache.has(cacheKey)) return sentenceCache.get(cacheKey);
 
@@ -143,8 +143,9 @@
   }
 
   const wholeVideoAiCache = new Map();
-  const ONE_SHOT_MAX_CHARS = 18000;
-  const ONE_SHOT_MAX_LINES = 250;
+  const ONE_SHOT_MAX_CHARS = 12000;
+  const ONE_SHOT_MAX_LINES = 140;
+  const MAX_REPAIR_ITEMS = 60;
   const PERSIAN_ARABIC_DIGITS = '۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩';
 
   function normalizeIdxDigits(raw) {
@@ -162,49 +163,307 @@
       .trim();
   }
 
-  function parseIndexedPipeBatchResponse(rawText, expectedIndices) {
-    const out = {};
-    if (!Array.isArray(expectedIndices) || !expectedIndices.length) return out;
-    const expectedSet = new Set(expectedIndices);
+  function extractAnchorTokens(text) {
+    return String(text || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9\u00C0-\u024F\u0600-\u06FF']+/gi, ' ')
+      .trim()
+      .split(/\s+/)
+      .map((t) => t.replace(/^'+|'+$/g, ''))
+      .filter(Boolean);
+  }
+
+  function buildCueAnchor(text) {
+    const tokens = extractAnchorTokens(text);
+    if (tokens.length === 0) return 'tag';
+    if (tokens.length === 1) return tokens[0].slice(0, 14);
+    return `${tokens[0].slice(0, 10)}..${tokens[tokens.length - 1].slice(0, 10)}`;
+  }
+
+  function computeAnchorMatchScore(returnedAnchor, sourceText) {
+    const retClean = String(returnedAnchor || '').trim().toLowerCase();
+    if (!retClean) return 0;
+
+    const expected = buildCueAnchor(sourceText);
+    const normRet = retClean.replace(/\s*\.{2,}\s*|\s*…\s*|\s+-\s+|\s+/g, '..');
+    if (normRet === expected) return 1.0;
+
+    const srcTokens = extractAnchorTokens(sourceText);
+    const retTokens = extractAnchorTokens(retClean);
+    if (!srcTokens.length || !retTokens.length) return 0;
+
+    if (srcTokens.length === 1) {
+      const r0 = retTokens[0].slice(0, 14);
+      if (r0 === srcTokens[0].slice(0, 14)) return 1.0;
+      if (srcTokens[0].startsWith(r0) || r0.startsWith(srcTokens[0])) return 0.85;
+      return 0;
+    }
+
+    const srcFirst = srcTokens[0].slice(0, 10);
+    const srcLast = srcTokens[srcTokens.length - 1].slice(0, 10);
+    const retFirst = retTokens[0].slice(0, 10);
+    const retLast = retTokens[retTokens.length - 1].slice(0, 10);
+    const firstMatch = retFirst === srcFirst || (retFirst.length >= 3 && srcFirst.startsWith(retFirst));
+    const lastMatch = retLast === srcLast || (retLast.length >= 3 && srcLast.startsWith(retLast));
+
+    if (firstMatch && lastMatch) return 0.95;
+    if (retTokens.length >= 2 && srcTokens.includes(retTokens[0]) && srcTokens.includes(retTokens[retTokens.length - 1])) {
+      return 0.8;
+    }
+    if (firstMatch || lastMatch) return 0.45;
+    return 0;
+  }
+
+  function isSuspiciouslyBloatedTranslation(sourceText, translationFa) {
+    const src = sanitizeLineForBatch(sourceText);
+    const fa = String(translationFa || '').trim();
+    if (!src || !fa) return false;
+
+    const enWords = Math.max(1, extractAnchorTokens(src).length);
+    const enLen = src.length;
+    const faWords = fa.split(/\s+/).filter(Boolean).length;
+    const faLen = fa.length;
+
+    if (enWords <= 4 && enLen <= 28) {
+      if (faWords >= Math.max(8, enWords * 3 + 1)) return true;
+      if (faLen >= Math.max(60, enLen * 4.2)) return true;
+    } else if (enWords <= 8) {
+      if (faWords >= enWords * 2.7 + 4 && faLen >= enLen * 3.2 + 25) return true;
+    } else if (faWords >= enWords * 2.5 + 6 && faLen >= enLen * 3.0 + 40) {
+      return true;
+    }
+    return false;
+  }
+
+  function buildOneShotAnchorPrompt(batch, sourceLang, targetLang) {
+    const payload = batch
+      .map((item) => `${item.index}||${buildCueAnchor(item.text)}||${item.text}`)
+      .join('\n');
+    const langLabel =
+      targetLang === 'fa'
+        ? 'natural, fluent, spoken Persian (فارسی روان و محاوره‌ای)'
+        : targetLang;
+
+    return `Translate ALL ${batch.length} TIME-SYNCED subtitle fragments below from ${sourceLang} into ${langLabel}.
+
+STRICT ZERO-DRIFT ALIGNMENT RULES (CRITICAL — READ CAREFULLY):
+1. Each line is displayed on screen for ONLY 1–3 seconds alongside the speaker's voice.
+2. NEVER borrow, pull, or move ANY words from the NEXT line into the CURRENT line! NEVER merge two lines together!
+3. Even if a line is an incomplete fragment (and Persian normally puts verbs at the end), translate ONLY the exact words printed ON THAT SPECIFIC LINE. Keeping exact timing with the speaker is 100x more important than joining fragments into one sentence.
+4. Keep every Persian line concise and proportional to its English line's length.
+5. Output STRICTLY 3 pipe-separated columns preserving BOTH the exact numeric ID and exact anchor word-pair verbatim:
+   ID||ANCHOR||Persian_translation
+6. Output EXACTLY ${batch.length} lines — no missing IDs, no extra lines, no markdown, no quotes, no commentary.
+
+EXAMPLE (notice how short fragments stay strictly separate without pulling ahead):
+Input:
+0||so..actually||So when you actually
+1||look..way||look at the way
+2||it..works||it works.
+Output:
+0||so..actually||خب وقتی واقعاً
+1||look..way||به این روش نگاه
+2||it..works||که کار می‌کنه.
+
+LINES:
+${payload}`;
+  }
+
+  function parseAnchoredOneShotResponse(rawText, batch) {
+    const translations = {};
+    const rejectedIds = [];
+    let verifiedCount = 0;
+    let realignedCount = 0;
+
+    if (!Array.isArray(batch) || !batch.length) {
+      return { translations, verifiedCount, realignedCount, rejectedIds };
+    }
     let text = String(rawText || '').trim();
-    if (!text) return out;
+    if (!text) return { translations, verifiedCount, realignedCount, rejectedIds };
+
     const fence = text.match(/```(?:text|txt|json|markdown)?\s*([\s\S]*?)```/i);
     if (fence && fence[1]) text = fence[1].trim();
+
+    const byId = new Map();
+    const posById = new Map();
+    for (let i = 0; i < batch.length; i++) {
+      byId.set(batch[i].index, batch[i]);
+      posById.set(batch[i].index, i);
+    }
+
     const rawLines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    const twoColumnCandidates = [];
+    let threeColumnHits = 0;
+
     for (const line of rawLines) {
-      const match = line.match(/^\[?([0-9۰-۹٠-٩]+)\]?\s*(?:\|\||\||::|:|\)|\.)\s*(.+)$/);
-      if (!match) continue;
-      const idx = Number(normalizeIdxDigits(match[1]));
-      const val = match[2].replace(/^\|\s*/, '').replace(/^["'«]|["'»]$/g, '').trim();
-      if (Number.isInteger(idx) && expectedSet.has(idx) && val) {
-        out[idx] = val;
+      const m3 = line.match(/^\[?([0-9۰-۹٠-٩]+)\]?\s*\|\|\s*([^|]*?)\s*\|\|\s*(.+)$/);
+      if (m3) {
+        threeColumnHits += 1;
+        const declaredId = Number(normalizeIdxDigits(m3[1]));
+        const anchor = m3[2].trim();
+        const val = m3[3].replace(/^["'«]|["'»]$/g, '').trim();
+        if (!val || !Number.isInteger(declaredId)) continue;
+
+        const declaredItem = byId.get(declaredId);
+        const declaredPos = posById.get(declaredId);
+        if (declaredItem) {
+          const directScore = computeAnchorMatchScore(anchor, declaredItem.text);
+          if (directScore >= 0.7) {
+            translations[declaredId] = val;
+            verifiedCount += 1;
+            continue;
+          }
+
+          let bestNeighbor = null;
+          let bestScore = 0;
+          const deltas = [-1, 1, -2, 2, -3, 3, -4, 4, -5, 5, -6, 6];
+          for (const d of deltas) {
+            const nPos = (declaredPos || 0) + d;
+            if (nPos < 0 || nPos >= batch.length) continue;
+            const candidate = batch[nPos];
+            const s = computeAnchorMatchScore(anchor, candidate.text);
+            if (s >= 0.8 && s > bestScore) {
+              bestScore = s;
+              bestNeighbor = candidate;
+              if (s === 1.0) break;
+            }
+          }
+
+          if (bestNeighbor && !(bestNeighbor.index in translations)) {
+            translations[bestNeighbor.index] = val;
+            realignedCount += 1;
+            verifiedCount += 1;
+            continue;
+          }
+
+          if (directScore >= 0.4 && !isSuspiciouslyBloatedTranslation(declaredItem.text, val)) {
+            translations[declaredId] = val;
+            continue;
+          }
+
+          rejectedIds.push(declaredId);
+          continue;
+        }
+
+        let matchedItem = null;
+        for (const candidate of batch) {
+          if (computeAnchorMatchScore(anchor, candidate.text) >= 0.9 && !(candidate.index in translations)) {
+            matchedItem = candidate;
+            break;
+          }
+        }
+        if (matchedItem) {
+          translations[matchedItem.index] = val;
+          realignedCount += 1;
+          verifiedCount += 1;
+        }
+        continue;
+      }
+
+      const m2 = line.match(/^\[?([0-9۰-۹٠-٩]+)\]?\s*(?:\|\||\||::|:|\)|\.)\s*(.+)$/);
+      if (m2) {
+        const idx = Number(normalizeIdxDigits(m2[1]));
+        const val = m2[2].replace(/^\|\s*/, '').replace(/^["'«]|["'»]$/g, '').trim();
+        if (Number.isInteger(idx) && byId.has(idx) && val) {
+          twoColumnCandidates.push({ idx, val });
+        }
       }
     }
-    if (Object.keys(out).length >= Math.max(1, Math.floor(expectedIndices.length * 0.5))) {
-      return out;
-    }
-    const jsonArr = parseJsonSafeFromAi(rawText, true);
-    if (Array.isArray(jsonArr) && jsonArr.length > 0) {
-      for (let i = 0; i < expectedIndices.length; i++) {
-        const v = String(jsonArr[i] || '').trim();
-        if (v && !(expectedIndices[i] in out)) out[expectedIndices[i]] = v;
-      }
-      if (Object.keys(out).length > 0) return out;
-    }
-    const cleanNonEmpty = rawLines.filter((l) => !/^(?:LINES|OUTPUT|TRANSLATIONS?):?$/i.test(l));
-    if (cleanNonEmpty.length === expectedIndices.length) {
-      for (let i = 0; i < expectedIndices.length; i++) {
-        const v = cleanNonEmpty[i].replace(/^\[?\d+\]?\s*(?:\|\||\||:)\s*/, '').trim();
-        if (v) out[expectedIndices[i]] = v;
+
+    if (threeColumnHits === 0 && twoColumnCandidates.length > 0) {
+      for (const c of twoColumnCandidates) {
+        if (!(c.idx in translations)) {
+          translations[c.idx] = c.val;
+        }
       }
     }
-    return out;
+
+    if (Object.keys(translations).length === 0) {
+      const jsonArr = parseJsonSafeFromAi(rawText, true);
+      if (Array.isArray(jsonArr) && jsonArr.length === batch.length) {
+        for (let i = 0; i < batch.length; i++) {
+          const val = String(jsonArr[i] || '').trim();
+          if (val) translations[batch[i].index] = val;
+        }
+      }
+    }
+
+    return { translations, verifiedCount, realignedCount, rejectedIds };
+  }
+
+  function findLinesNeedingRepair(allOriginLines, originToUnique, uniqueLines, uniqueTranslations) {
+    const firstOriginPos = new Map();
+    for (let i = 0; i < originToUnique.length; i++) {
+      const uid = originToUnique[i];
+      if (uid >= 0 && !firstOriginPos.has(uid)) {
+        firstOriginPos.set(uid, i);
+      }
+    }
+
+    const flagged = [];
+    for (const u of uniqueLines) {
+      const fa = uniqueTranslations[u.index] || '';
+      const originIdx = firstOriginPos.has(u.index) ? firstOriginPos.get(u.index) : -1;
+      const prevText = originIdx > 0 ? sanitizeLineForBatch(allOriginLines[originIdx - 1]) : '';
+      const nextText =
+        originIdx >= 0 && originIdx + 1 < allOriginLines.length
+          ? sanitizeLineForBatch(allOriginLines[originIdx + 1])
+          : '';
+
+      if (!fa) {
+        flagged.push({
+          index: u.index,
+          text: u.text,
+          anchor: buildCueAnchor(u.text),
+          prevText,
+          nextText,
+          reason: 'missing'
+        });
+      } else if (isSuspiciouslyBloatedTranslation(u.text, fa)) {
+        flagged.push({
+          index: u.index,
+          text: u.text,
+          anchor: buildCueAnchor(u.text),
+          prevText,
+          nextText,
+          reason: 'bloated'
+        });
+      }
+    }
+    return flagged;
+  }
+
+  function buildRepairBatchPrompt(items, sourceLang, targetLang) {
+    const langLabel =
+      targetLang === 'fa'
+        ? 'concise, natural spoken Persian (فارسی کوتاه و محاوره‌ای)'
+        : targetLang;
+    const blocks = items.map((item) => {
+      const ctxParts = [];
+      if (item.prevText) ctxParts.push(`(context prev, DO NOT translate: "${item.prevText}")`);
+      if (item.nextText) ctxParts.push(`(context next, DO NOT translate: "${item.nextText}")`);
+      const ctxNote = ctxParts.length ? `  ${ctxParts.join(' ')}` : '';
+      return `${item.index}||${item.anchor}||${item.text}${ctxNote}`;
+    }).join('\n');
+
+    return `Re-translate ONLY the ${items.length} standalone subtitle fragments below from ${sourceLang} into ${langLabel}.
+Each line failed strict sync/length checks (either missing or accidentally included words from the next line).
+
+CRITICAL RULES:
+- Use prev/next ONLY to understand meaning. NEVER include words from prev or next in your translation!
+- Translate ONLY the exact fragment printed between the second || and any "(context ...)" note.
+- Output STRICTLY one line per ID:
+  ID||ANCHOR||concise_Persian_translation
+- No markdown, quotes, explanations, or extra blank lines.
+
+ITEMS:
+${blocks}`;
   }
 
   async function translateWholeVideoWithAi(list, sourceLang = 'en', targetLang = 'fa', opts = {}) {
     const cleanList = (Array.isArray(list) ? list : []).map((t) => sanitizeLineForBatch(t));
     if (!cleanList.length) {
-      return { ok: true, translations: [], apiCallsUsed: 0, translatedCount: 0, totalLines: 0, dedupSavedCount: 0, badge: '', fromCache: false };
+      return { ok: true, translations: [], apiCallsUsed: 0, translatedCount: 0, totalLines: 0, dedupSavedCount: 0, realignedCount: 0, repairedCount: 0, badge: '', fromCache: false };
     }
     const settings = globalThis.LTDatabase ? await globalThis.LTDatabase.getSettings() : {};
     const aiCfg = resolveEffectiveAiConfig(settings);
@@ -220,7 +479,7 @@
 
     const videoId = String((opts && opts.videoId) || '').trim();
     const forceRefresh = Boolean(opts && opts.forceRefresh);
-    const cacheKey = `${videoId}::${aiCfg.provider}::${aiCfg.model}::${cleanList.length}`;
+    const cacheKey = `v2::${videoId}::${aiCfg.provider}::${aiCfg.model}::${cleanList.length}`;
     if (videoId && !forceRefresh && wholeVideoAiCache.has(cacheKey)) {
       const cached = wholeVideoAiCache.get(cacheKey);
       return Object.assign({}, cached, { fromCache: true, apiCallsUsed: 0, latencyMs: 0 });
@@ -249,12 +508,13 @@
       }
     }
 
-    // Pack into minimal batches (1 single request for almost every YouTube video!)
+    // Pack into zero-drift anchored batches (1 request for typical 5–10 min videos)
     const batches = [];
     let current = [];
     let currentChars = 0;
     for (const item of uniqueLines) {
-      const cost = String(item.index).length + 2 + item.text.length + 1;
+      const anchor = buildCueAnchor(item.text);
+      const cost = String(item.index).length + 2 + anchor.length + 2 + item.text.length + 1;
       if (current.length >= ONE_SHOT_MAX_LINES || (current.length > 0 && currentChars + cost > ONE_SHOT_MAX_CHARS)) {
         batches.push(current);
         current = [];
@@ -268,18 +528,20 @@
     const uniqueTranslations = {};
     const startedAt = Date.now();
     let apiCallsUsed = 0;
+    let realignedCount = 0;
+    let repairedCount = 0;
     let lastBadge = aiCfg.badge;
 
     for (const batch of batches) {
-      const payload = batch.map((item) => `${item.index}||${item.text}`).join('\n');
-      const prompt = `Translate ALL ${batch.length} subtitle lines below from ${sourceLang} into natural, fluent, spoken Persian (فارسی روان و محاوره‌ای، نه تحت‌اللفظی).\nCRITICAL FORMAT RULES:\n- Read full context across all lines so tone and idioms stay consistent.\n- Output EXACTLY one translated line per input line keeping each numeric ID verbatim.\n- Format strictly as: ID||translation\n- No explanations, markdown, quotes, or extra blank lines.\n\nLINES:\n${payload}`;
-      const maxTokens = Math.min(8192, Math.max(600, batch.length * 48));
+      const prompt = buildOneShotAnchorPrompt(batch, sourceLang, targetLang);
+      const maxTokens = Math.min(8192, Math.max(800, batch.length * 64));
       const aiRes = await invokeAiFromExtension(prompt, {
         expectJson: false,
-        temperature: 0.2,
+        temperature: 0.15,
         maxTokens,
-        timeoutMs: 60000,
-        systemPrompt: 'Translate the entire subtitle script in ONE pass. Output strictly ID||translation lines with no extra text.'
+        timeoutMs: 65000,
+        systemPrompt:
+          'You are a precision time-synced subtitle translator. NEVER borrow words from the next line or merge adjacent cues. Output strictly ID||ANCHOR||translation lines verbatim with zero commentary.'
       }, aiCfg);
 
       if (!aiRes.ok) {
@@ -293,11 +555,44 @@
       }
       apiCallsUsed += 1;
       lastBadge = aiRes.badge || lastBadge;
-      const parsedMap = parseIndexedPipeBatchResponse(aiRes.text, batch.map((b) => b.index));
-      for (const [k, v] of Object.entries(parsedMap)) {
+      const parsed = parseAnchoredOneShotResponse(aiRes.text, batch);
+      realignedCount += parsed.realignedCount;
+      for (const [k, v] of Object.entries(parsed.translations)) {
         const uid = Number(k);
         if (Number.isInteger(uid) && v) {
           uniqueTranslations[uid] = v;
+        }
+      }
+    }
+
+    // Targeted single repair pass ONLY for missing or bloated short-fragment lines
+    const repairQueue = findLinesNeedingRepair(cleanList, originToUnique, uniqueLines, uniqueTranslations);
+    if (repairQueue.length > 0 && repairQueue.length <= MAX_REPAIR_ITEMS) {
+      const repairPrompt = buildRepairBatchPrompt(repairQueue, sourceLang, targetLang);
+      const repairMaxTokens = Math.min(4096, Math.max(400, repairQueue.length * 56));
+      const repairRes = await invokeAiFromExtension(repairPrompt, {
+        expectJson: false,
+        temperature: 0.1,
+        maxTokens: repairMaxTokens,
+        timeoutMs: 45000,
+        systemPrompt:
+          'Repair only the requested subtitle fragments without borrowing words from surrounding context. Output strictly ID||ANCHOR||translation lines.'
+      }, aiCfg);
+      if (repairRes && repairRes.ok) {
+        apiCallsUsed += 1;
+        lastBadge = repairRes.badge || lastBadge;
+        const repairParsed = parseAnchoredOneShotResponse(
+          repairRes.text,
+          repairQueue.map((q) => ({ index: q.index, text: q.text }))
+        );
+        for (const item of repairQueue) {
+          const candidate = repairParsed.translations[item.index];
+          if (!candidate) continue;
+          const prevVal = uniqueTranslations[item.index] || '';
+          if (item.reason === 'missing' || candidate.length < prevVal.length) {
+            uniqueTranslations[item.index] = candidate;
+            repairedCount += 1;
+          }
         }
       }
     }
@@ -316,7 +611,7 @@
 
     translations.forEach((tr, i) => {
       if (tr && cleanList[i] && isValidPersianTranslation(tr, cleanList[i])) {
-        sentenceCache.set(`ai:${aiCfg.provider}:${aiCfg.model}:${sourceLang}:${targetLang}:${cleanList[i]}`, tr);
+        sentenceCache.set(`ai:v2:${aiCfg.provider}:${aiCfg.model}:${sourceLang}:${targetLang}:${cleanList[i]}`, tr);
       }
     });
 
@@ -328,6 +623,8 @@
       translatedCount,
       totalLines: cleanList.length,
       dedupSavedCount: duplicateCount,
+      realignedCount,
+      repairedCount,
       latencyMs: Date.now() - startedAt,
       fromCache: false
     };
@@ -335,15 +632,17 @@
     return result;
   }
 
-  async function translateBatchWithAi(list, sourceLang = 'en', targetLang = 'fa') {
+  async function translateBatchWithAi(list, sourceLang = 'en', targetLang = 'fa', allowAi = false) {
     const cleanList = (Array.isArray(list) ? list : []).map((t) => String(t || '').trim());
     if (!cleanList.length) return [];
-    const settings = globalThis.LTDatabase ? await globalThis.LTDatabase.getSettings() : {};
-    const aiCfg = resolveEffectiveAiConfig(settings);
-    if (aiCfg.apiKey && aiCfg.enabledForSubtitles && cleanList.length > 1) {
-      const whole = await translateWholeVideoWithAi(cleanList, sourceLang, targetLang, {});
-      if (whole.ok && Array.isArray(whole.translations) && whole.translations.length === cleanList.length) {
-        return whole.translations;
+    if (allowAi) {
+      const settings = globalThis.LTDatabase ? await globalThis.LTDatabase.getSettings() : {};
+      const aiCfg = resolveEffectiveAiConfig(settings);
+      if (aiCfg.apiKey && aiCfg.enabledForSubtitles && cleanList.length > 1) {
+        const whole = await translateWholeVideoWithAi(cleanList, sourceLang, targetLang, {});
+        if (whole.ok && Array.isArray(whole.translations) && whole.translations.length === cleanList.length) {
+          return whole.translations;
+        }
       }
     }
     return Promise.all(cleanList.map((t) => translateSentence(t, sourceLang, targetLang, false)));
@@ -384,7 +683,7 @@
       fetchWithTimeout(gtxUrl, 900).then((r) => (r.ok ? r.json() : null)).catch(() => null),
       gtxLemmaUrl ? fetchWithTimeout(gtxLemmaUrl, 900).then((r) => (r.ok ? r.json() : null)).catch(() => null) : Promise.resolve(null),
       fetchWithTimeout(dictUrl, 750).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-      contextSentence ? translateSentence(contextSentence, sourceLang, targetLang) : Promise.resolve('')
+      contextSentence ? translateSentence(contextSentence, sourceLang, targetLang, false) : Promise.resolve('')
     ]);
 
     let primaryTranslation = '';
@@ -593,7 +892,7 @@
     const extraEnExamples = examples.filter((enEx) => enEx && enEx !== contextSentence && !finalTatoeba.some((x) => x.en === enEx)).slice(0, 2);
     if (extraEnExamples.length > 0) {
       const extraFaTranslations = await Promise.all(
-        extraEnExamples.map((enEx) => translateSentence(enEx, sourceLang, targetLang).catch(() => ''))
+        extraEnExamples.map((enEx) => translateSentence(enEx, sourceLang, targetLang, false).catch(() => ''))
       );
       for (let i = 0; i < extraEnExamples.length; i++) {
         finalTatoeba.push({
@@ -702,7 +1001,7 @@
         // fallback
       }
       if (seedTerms.length > 0) return seedTerms.slice(0, 6);
-      const fallback = await translateSentence(queryText, sourceLang, targetLang);
+      const fallback = await translateSentence(queryText, sourceLang, targetLang, false);
       if (isValidPersianTranslation(fallback, lower)) return [fallback];
       return [`نام خاص / اصطلاح («${queryText}»)`];
     };
@@ -1215,7 +1514,8 @@ ${historyText ? `سابقه گفتگوی قبلی:\n${historyText}\n` : ''}
               const translation = await translateSentence(
                 message.text,
                 message.sourceLang || 'en',
-                message.targetLang || 'fa'
+                message.targetLang || 'fa',
+                Boolean(message.allowAi)
               );
               sendResponse({ ok: true, translation });
               break;
@@ -1226,7 +1526,8 @@ ${historyText ? `سابقه گفتگوی قبلی:\n${historyText}\n` : ''}
               const translations = await translateBatchWithAi(
                 list,
                 message.sourceLang || 'en',
-                message.targetLang || 'fa'
+                message.targetLang || 'fa',
+                Boolean(message.allowAi)
               );
               sendResponse({ ok: true, translations });
               break;

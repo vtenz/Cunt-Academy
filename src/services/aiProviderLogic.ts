@@ -638,11 +638,11 @@ export function findSavedMatchesForWordList(
 }
 
 // =============================================================================
-// Quota-Saving One-Shot Whole-Video AI Subtitle Translation (0||line Protocol)
+// Quota-Saving One-Shot Whole-Video AI Subtitle Translation (Zero-Drift Anchor Protocol)
 // =============================================================================
 
-export const ONE_SHOT_MAX_CHARS = 18000;
-export const ONE_SHOT_MAX_LINES = 250;
+export const ONE_SHOT_MAX_CHARS = 12000;
+export const ONE_SHOT_MAX_LINES = 140;
 
 export interface IndexedSubtitleLine {
   index: number;
@@ -654,6 +654,22 @@ export interface DeduplicatedSubtitlePlan {
   /** Maps each original cue index to the representative index in uniqueLines (or -1 if empty). */
   originToUniqueIdx: number[];
   duplicateCount: number;
+}
+
+export interface AnchoredParseResult {
+  translations: Record<number, string>;
+  verifiedCount: number;
+  realignedCount: number;
+  rejectedIds: number[];
+}
+
+export interface SubtitleRepairItem {
+  index: number;
+  text: string;
+  anchor: string;
+  prevText: string;
+  nextText: string;
+  reason: 'missing' | 'bloated';
 }
 
 const PERSIAN_ARABIC_DIGITS = '۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩';
@@ -671,6 +687,96 @@ export function sanitizeSubtitleLineForBatch(raw: string): string {
     .replace(/\|\|/g, '|')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+function extractAnchorTokens(text: string): string[] {
+  return String(text || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\u00C0-\u024F\u0600-\u06FF']+/gi, ' ')
+    .trim()
+    .split(/\s+/)
+    .map((t) => t.replace(/^'+|'+$/g, ''))
+    .filter(Boolean);
+}
+
+/**
+ * Generates a compact, unmistakable start..end word anchor for a subtitle cue.
+ * Forces the LLM to attend to the exact boundaries of each fragment before translating it,
+ * and allows our parser to verify alignment & snap drifted lines back to their true ID.
+ */
+export function buildCueAnchor(text: string): string {
+  const tokens = extractAnchorTokens(text);
+  if (tokens.length === 0) return 'tag';
+  if (tokens.length === 1) return tokens[0].slice(0, 14);
+  const first = tokens[0].slice(0, 10);
+  const last = tokens[tokens.length - 1].slice(0, 10);
+  return `${first}..${last}`;
+}
+
+export function computeAnchorMatchScore(returnedAnchor: string, sourceText: string): number {
+  const retClean = String(returnedAnchor || '').trim().toLowerCase();
+  if (!retClean) return 0;
+
+  const expected = buildCueAnchor(sourceText);
+  const normRet = retClean.replace(/\s*\.{2,}\s*|\s*…\s*|\s+-\s+|\s+/g, '..');
+  if (normRet === expected) return 1.0;
+
+  const srcTokens = extractAnchorTokens(sourceText);
+  if (srcTokens.length === 0) return 0;
+
+  const retTokens = extractAnchorTokens(retClean);
+  if (retTokens.length === 0) return 0;
+
+  const srcFirst = srcTokens[0].slice(0, 10);
+  const srcLast = srcTokens[srcTokens.length - 1].slice(0, 10);
+
+  if (srcTokens.length === 1) {
+    const r0 = retTokens[0].slice(0, 14);
+    if (r0 === srcTokens[0].slice(0, 14)) return 1.0;
+    if (srcTokens[0].startsWith(r0) || r0.startsWith(srcTokens[0])) return 0.85;
+    return 0;
+  }
+
+  const retFirst = retTokens[0].slice(0, 10);
+  const retLast = retTokens[retTokens.length - 1].slice(0, 10);
+  const firstMatch = retFirst === srcFirst || (retFirst.length >= 3 && srcFirst.startsWith(retFirst));
+  const lastMatch = retLast === srcLast || (retLast.length >= 3 && srcLast.startsWith(retLast));
+
+  if (firstMatch && lastMatch) return 0.95;
+  if (retTokens.length >= 2 && srcTokens.includes(retTokens[0]) && srcTokens.includes(retTokens[retTokens.length - 1])) {
+    return 0.8;
+  }
+  if (firstMatch || lastMatch) return 0.45;
+  return 0;
+}
+
+export function isSuspiciouslyBloatedTranslation(
+  sourceText: string,
+  translationFa: string
+): boolean {
+  const src = sanitizeSubtitleLineForBatch(sourceText);
+  const fa = String(translationFa || '').trim();
+  if (!src || !fa) return false;
+
+  const enTokens = extractAnchorTokens(src);
+  const enWords = Math.max(1, enTokens.length);
+  const enLen = src.length;
+
+  const faWords = fa.split(/\s+/).filter(Boolean).length;
+  const faLen = fa.length;
+
+  // Classic YouTube short-fragment bleed: English cue is 1–4 words ("And so")
+  // and Persian swallowed the next 1–2 lines (8+ words / 60+ chars).
+  if (enWords <= 4 && enLen <= 28) {
+    if (faWords >= Math.max(8, enWords * 3 + 1)) return true;
+    if (faLen >= Math.max(60, enLen * 4.2)) return true;
+  } else if (enWords <= 8) {
+    if (faWords >= enWords * 2.7 + 4 && faLen >= enLen * 3.2 + 25) return true;
+  } else {
+    if (faWords >= enWords * 2.5 + 6 && faLen >= enLen * 3.0 + 40) return true;
+  }
+
+  return false;
 }
 
 export function deduplicateSubtitleLines(lines: string[]): DeduplicatedSubtitlePlan {
@@ -711,7 +817,8 @@ export function planSubtitleTranslationBatches(
   let currentChars = 0;
 
   for (const item of indexedLines) {
-    const lineCost = String(item.index).length + 2 + item.text.length + 1;
+    const anchor = buildCueAnchor(item.text);
+    const lineCost = String(item.index).length + 2 + anchor.length + 2 + item.text.length + 1;
     const exceedsLines = current.length >= maxLines;
     const exceedsChars = current.length > 0 && currentChars + lineCost > maxChars;
     if (exceedsLines || exceedsChars) {
@@ -734,21 +841,258 @@ export function buildOneShotBatchPrompt(
   sourceLang = 'en',
   targetLang = 'fa'
 ): string {
-  const payload = batch.map((item) => `${item.index}||${item.text}`).join('\n');
+  const payload = batch
+    .map((item) => `${item.index}||${buildCueAnchor(item.text)}||${item.text}`)
+    .join('\n');
   const langLabel =
     targetLang === 'fa'
-      ? 'natural, fluent, spoken Persian (فارسی روان و محاوره‌ای، نه تحت‌اللفظی)'
+      ? 'natural, fluent, spoken Persian (فارسی روان و محاوره‌ای)'
       : targetLang;
-  return `Translate ALL ${batch.length} subtitle lines below from ${sourceLang} into ${langLabel}.
-CRITICAL FORMAT RULES:
-- Read the full context across all lines so pronouns, idioms, and tone stay consistent across the entire video.
-- Output EXACTLY one translated line per input line, preserving each numeric ID verbatim.
-- Format strictly as: ID||translation
-- Do NOT add explanations, headings, bullet points, quotes, markdown, or extra blank lines.
-- Do NOT merge or split lines.
+
+  return `Translate ALL ${batch.length} TIME-SYNCED subtitle fragments below from ${sourceLang} into ${langLabel}.
+
+STRICT ZERO-DRIFT ALIGNMENT RULES (CRITICAL — READ CAREFULLY):
+1. Each line is displayed on screen for ONLY 1–3 seconds alongside the speaker's voice.
+2. NEVER borrow, pull, or move ANY words from the NEXT line into the CURRENT line! NEVER merge two lines together!
+3. Even if a line is an incomplete fragment (and Persian normally puts verbs at the end), translate ONLY the exact words printed ON THAT SPECIFIC LINE. Keeping exact timing with the speaker is 100x more important than joining fragments into one sentence.
+4. Keep every Persian line concise and proportional to its English line's length.
+5. Output STRICTLY 3 pipe-separated columns preserving BOTH the exact numeric ID and exact anchor word-pair verbatim:
+   ID||ANCHOR||Persian_translation
+6. Output EXACTLY ${batch.length} lines — no missing IDs, no extra lines, no markdown, no quotes, no commentary.
+
+EXAMPLE (notice how short fragments stay strictly separate without pulling ahead):
+Input:
+0||so..actually||So when you actually
+1||look..way||look at the way
+2||it..works||it works.
+Output:
+0||so..actually||خب وقتی واقعاً
+1||look..way||به این روش نگاه
+2||it..works||که کار می‌کنه.
 
 LINES:
 ${payload}`;
+}
+
+export function parseAnchoredOneShotResponse(
+  rawText: string,
+  batch: IndexedSubtitleLine[]
+): AnchoredParseResult {
+  const translations: Record<number, string> = {};
+  const rejectedIds: number[] = [];
+  let verifiedCount = 0;
+  let realignedCount = 0;
+
+  if (!batch.length) {
+    return { translations, verifiedCount, realignedCount, rejectedIds };
+  }
+
+  let text = String(rawText || '').trim();
+  if (!text) {
+    return { translations, verifiedCount, realignedCount, rejectedIds };
+  }
+
+  const fenceMatch = text.match(/```(?:text|txt|json|markdown)?\s*([\s\S]*?)```/i);
+  if (fenceMatch && fenceMatch[1]) {
+    text = fenceMatch[1].trim();
+  }
+
+  const byId = new Map<number, IndexedSubtitleLine>();
+  const posById = new Map<number, number>();
+  for (let i = 0; i < batch.length; i++) {
+    byId.set(batch[i].index, batch[i]);
+    posById.set(batch[i].index, i);
+  }
+
+  const rawLines = text
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  const twoColumnCandidates: Array<{ idx: number; val: string }> = [];
+  let threeColumnHits = 0;
+
+  for (const line of rawLines) {
+    // Primary 3-column anchored format: ID||anchor||translation
+    const m3 = line.match(/^\[?([0-9۰-۹٠-٩]+)\]?\s*\|\|\s*([^|]*?)\s*\|\|\s*(.+)$/);
+    if (m3) {
+      threeColumnHits += 1;
+      const declaredId = Number(normalizeIndexDigits(m3[1]));
+      const anchor = m3[2].trim();
+      const val = m3[3].replace(/^["'«]|["'»]$/g, '').trim();
+      if (!val || !Number.isInteger(declaredId)) continue;
+
+      const declaredItem = byId.get(declaredId);
+      const declaredPos = posById.get(declaredId);
+      if (declaredItem) {
+        const directScore = computeAnchorMatchScore(anchor, declaredItem.text);
+        if (directScore >= 0.7) {
+          translations[declaredId] = val;
+          verifiedCount += 1;
+          continue;
+        }
+
+        // Anchor mismatch! Search nearby cues (±6) to snap drifted translation back to its TRUE line
+        let bestNeighbor: IndexedSubtitleLine | null = null;
+        let bestScore = 0;
+        const deltas = [-1, 1, -2, 2, -3, 3, -4, 4, -5, 5, -6, 6];
+        for (const d of deltas) {
+          const nPos = (declaredPos ?? 0) + d;
+          if (nPos < 0 || nPos >= batch.length) continue;
+          const candidate = batch[nPos];
+          const s = computeAnchorMatchScore(anchor, candidate.text);
+          if (s >= 0.8 && s > bestScore) {
+            bestScore = s;
+            bestNeighbor = candidate;
+            if (s === 1.0) break;
+          }
+        }
+
+        if (bestNeighbor && !(bestNeighbor.index in translations)) {
+          translations[bestNeighbor.index] = val;
+          realignedCount += 1;
+          verifiedCount += 1;
+          continue;
+        }
+
+        // Weak single-word partial match: accept only if length isn't bloated
+        if (directScore >= 0.4 && !isSuspiciouslyBloatedTranslation(declaredItem.text, val)) {
+          translations[declaredId] = val;
+          continue;
+        }
+
+        rejectedIds.push(declaredId);
+        continue;
+      }
+
+      // Declared ID out of batch bounds — still try matching anchor to any batch cue
+      let matchedItem: IndexedSubtitleLine | null = null;
+      for (const candidate of batch) {
+        if (computeAnchorMatchScore(anchor, candidate.text) >= 0.9 && !(candidate.index in translations)) {
+          matchedItem = candidate;
+          break;
+        }
+      }
+      if (matchedItem) {
+        translations[matchedItem.index] = val;
+        realignedCount += 1;
+        verifiedCount += 1;
+      }
+      continue;
+    }
+
+    // Secondary 2-column format fallback (when model drops the anchor column)
+    const m2 = line.match(/^\[?([0-9۰-۹٠-٩]+)\]?\s*(?:\|\||\||::|:|\)|\.)\s*(.+)$/);
+    if (m2) {
+      const idx = Number(normalizeIndexDigits(m2[1]));
+      const val = m2[2].replace(/^\|\s*/, '').replace(/^["'«]|["'»]$/g, '').trim();
+      if (Number.isInteger(idx) && byId.has(idx) && val) {
+        twoColumnCandidates.push({ idx, val });
+      }
+    }
+  }
+
+  // Only apply 2-column rows if the model didn't use 3-column anchors for the majority of the response
+  if (threeColumnHits === 0 && twoColumnCandidates.length > 0) {
+    for (const c of twoColumnCandidates) {
+      if (!(c.idx in translations)) {
+        translations[c.idx] = c.val;
+      }
+    }
+  }
+
+  // Last-resort JSON fallback ONLY if pipe parsing got nothing at all AND array length matches strictly
+  if (Object.keys(translations).length === 0) {
+    const jsonArr = parseAiJsonArray<string>(rawText);
+    if (Array.isArray(jsonArr) && jsonArr.length === batch.length) {
+      for (let i = 0; i < batch.length; i++) {
+        const val = String(jsonArr[i] || '').trim();
+        if (val) translations[batch[i].index] = val;
+      }
+    }
+  }
+
+  return { translations, verifiedCount, realignedCount, rejectedIds };
+}
+
+export function findLinesNeedingRepair(
+  allOriginLines: string[],
+  originToUniqueIdx: number[],
+  uniqueLines: IndexedSubtitleLine[],
+  uniqueTranslations: Record<number, string>
+): SubtitleRepairItem[] {
+  const uniqueById = new Map<number, IndexedSubtitleLine>();
+  for (const u of uniqueLines) uniqueById.set(u.index, u);
+
+  // Map each unique id to its first occurrence position in the original video so PREV/NEXT context is accurate
+  const firstOriginPos = new Map<number, number>();
+  for (let i = 0; i < originToUniqueIdx.length; i++) {
+    const uid = originToUniqueIdx[i];
+    if (uid >= 0 && !firstOriginPos.has(uid)) {
+      firstOriginPos.set(uid, i);
+    }
+  }
+
+  const flagged: SubtitleRepairItem[] = [];
+  for (const u of uniqueLines) {
+    const fa = uniqueTranslations[u.index] || '';
+    const originIdx = firstOriginPos.get(u.index) ?? -1;
+    const prevText = originIdx > 0 ? sanitizeSubtitleLineForBatch(allOriginLines[originIdx - 1]) : '';
+    const nextText =
+      originIdx >= 0 && originIdx + 1 < allOriginLines.length
+        ? sanitizeSubtitleLineForBatch(allOriginLines[originIdx + 1])
+        : '';
+
+    if (!fa) {
+      flagged.push({
+        index: u.index,
+        text: u.text,
+        anchor: buildCueAnchor(u.text),
+        prevText,
+        nextText,
+        reason: 'missing',
+      });
+    } else if (isSuspiciouslyBloatedTranslation(u.text, fa)) {
+      flagged.push({
+        index: u.index,
+        text: u.text,
+        anchor: buildCueAnchor(u.text),
+        prevText,
+        nextText,
+        reason: 'bloated',
+      });
+    }
+  }
+
+  return flagged;
+}
+
+export function buildRepairBatchPrompt(
+  items: SubtitleRepairItem[],
+  sourceLang = 'en',
+  targetLang = 'fa'
+): string {
+  const blocks = items
+    .map((item) => {
+      const ctxParts: string[] = [];
+      if (item.prevText) ctxParts.push(`(context prev, DO NOT translate: "${item.prevText}")`);
+      if (item.nextText) ctxParts.push(`(context next, DO NOT translate: "${item.nextText}")`);
+      return `${item.index}||${item.anchor}||${item.text}${ctxParts.length ? `   ${ctxParts.join(' ')}` : ''}`;
+    })
+    .join('\n');
+
+  const langLabel =
+    targetLang === 'fa' ? 'natural, concise, spoken Persian (فارسی روان و کوتاه)' : targetLang;
+
+  return `Fix these ${items.length} subtitle lines by translating ONLY each line's own English words from ${sourceLang} into ${langLabel}.
+CRITICAL:
+- NEVER include words from "(context prev)" or "(context next)". Those are ONLY for understanding tone/meaning.
+- Keep each translation strictly proportional and short so it matches the speaker's exact timing.
+- Output EXACTLY ${items.length} lines strictly in this format:
+  ID||ANCHOR||Persian_translation
+
+ITEMS:
+${blocks}`;
 }
 
 export function parseOneShotBatchResponse(
@@ -762,19 +1106,27 @@ export function parseOneShotBatchResponse(
   let text = String(rawText || '').trim();
   if (!text) return out;
 
-  // Strip optional markdown code fences
   const fenceMatch = text.match(/```(?:text|txt|json|markdown)?\s*([\s\S]*?)```/i);
   if (fenceMatch && fenceMatch[1]) {
     text = fenceMatch[1].trim();
   }
 
-  // 1. Primary ultra-reliable indexed parser: `12||ترجمه` (accepts |, ||, [12], 12:, 12) too)
   const rawLines = text
     .split(/\r?\n/)
     .map((l) => l.trim())
     .filter(Boolean);
 
   for (const line of rawLines) {
+    // Support 3-column anchored lines (ID||anchor||translation)
+    const m3 = line.match(/^\[?([0-9۰-۹٠-٩]+)\]?\s*\|\|\s*[^|]*?\s*\|\|\s*(.+)$/);
+    if (m3) {
+      const idx = Number(normalizeIndexDigits(m3[1]));
+      const value = m3[2].replace(/^["'«]|["'»]$/g, '').trim();
+      if (Number.isInteger(idx) && expectedSet.has(idx) && value) {
+        out[idx] = value;
+      }
+      continue;
+    }
     const match = line.match(
       /^\[?([0-9۰-۹٠-٩]+)\]?\s*(?:\|\||\||::|:|\)|\.)\s*(.+)$/
     );
@@ -793,7 +1145,6 @@ export function parseOneShotBatchResponse(
     return out;
   }
 
-  // 2. Fallback: JSON array/object if provider insisted on JSON
   const jsonArr = parseAiJsonArray<string>(rawText);
   if (Array.isArray(jsonArr) && jsonArr.length > 0) {
     for (let i = 0; i < expectedIndices.length; i++) {
@@ -805,13 +1156,15 @@ export function parseOneShotBatchResponse(
     if (Object.keys(out).length > 0) return out;
   }
 
-  // 3. Fallback: exact line count without IDs
-  const cleanNonEmpty = rawLines.filter((l) => !/^(?:LINES|OUTPUT|TRANSLATIONS?):?$/i.test(l));
-  if (cleanNonEmpty.length === expectedIndices.length) {
-    for (let i = 0; i < expectedIndices.length; i++) {
-      const stripped = cleanNonEmpty[i].replace(/^\[?\d+\]?\s*(?:\|\||\||:)\s*/, '').trim();
-      if (stripped) {
-        out[expectedIndices[i]] = stripped;
+  // Only allow unverified line-count fallback for tiny batches (<= 3 lines) to prevent cascading drift
+  if (expectedIndices.length <= 3) {
+    const cleanNonEmpty = rawLines.filter((l) => !/^(?:LINES|OUTPUT|TRANSLATIONS?):?$/i.test(l));
+    if (cleanNonEmpty.length === expectedIndices.length) {
+      for (let i = 0; i < expectedIndices.length; i++) {
+        const stripped = cleanNonEmpty[i].replace(/^\[?\d+\]?\s*(?:\|\||\||:)\s*/, '').trim();
+        if (stripped) {
+          out[expectedIndices[i]] = stripped;
+        }
       }
     }
   }

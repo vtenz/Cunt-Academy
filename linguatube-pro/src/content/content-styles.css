@@ -1094,6 +1094,11 @@
 
 /* 8. Right-Side 3-Tab Subtitles / Words / Saved Dock */
 .lt-right-dock {
+  display: flex;
+  flex-direction: column;
+  max-height: min(560px, 72vh);
+  position: relative;
+  z-index: 20;
   background: #12131a;
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 10px;
@@ -1104,6 +1109,7 @@
 }
 
 .lt-dock-header {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1149,8 +1155,33 @@
 }
 
 .lt-dock-body {
-  max-height: 400px;
-  overflow-y: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: 460px;
+  overflow-y: auto !important;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  position: relative;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.55) rgba(15, 23, 42, 0.6);
+}
+
+.lt-dock-body::-webkit-scrollbar {
+  width: 8px;
+}
+
+.lt-dock-body::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.6);
+}
+
+.lt-dock-body::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.5);
+  border-radius: 999px;
+}
+
+.lt-dock-body::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.78);
 }
 
 .lt-dock-cue-row {
@@ -1292,6 +1323,9 @@
 
 /* One-Shot Whole-Video AI Translation Bar inside Right Dock */
 .lt-dock-ai-bar {
+  position: sticky;
+  top: 0;
+  z-index: 4;
   display: flex;
   flex-direction: column;
   gap: 5px;

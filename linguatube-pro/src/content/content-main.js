@@ -128,6 +128,9 @@
   let hoverTooltipEl = null;
   let floatingDictEl = null;
   let dockRoot = null;
+  let dockRenderedTab = '';
+  let dockUserScrollUntil = 0;
+  let dockProgrammaticScrollAt = 0;
   let settingsModalEl = null;
   let exportModalEl = null;
   let ytpLrWidgetEl = null;
@@ -299,10 +302,14 @@
           };
         } else {
           const dedupTxt = res.dedupSavedCount > 0 ? ` • ${res.dedupSavedCount} خط تکراری حذف شد` : '';
+          const fixParts = [];
+          if (res.realignedCount > 0) fixParts.push(`${res.realignedCount} هم‌تراز`);
+          if (res.repairedCount > 0) fixParts.push(`${res.repairedCount} اصلاح`);
+          const syncTxt = fixParts.length ? ` • هم‌ترازی دقیق (${fixParts.join('، ')})` : '';
           const sec = ((res.latencyMs || 0) / 1000).toFixed(1);
           state.aiWholeVideoStatus = {
             kind: 'success',
-            text: `✓ ${res.translatedCount}/${res.totalLines} خط در ${res.apiCallsUsed || 1} درخواست AI با ${res.badge || 'AI'} (${sec}s${dedupTxt})`
+            text: `✓ ${res.translatedCount}/${res.totalLines} خط در ${res.apiCallsUsed || 1} درخواست AI با ${res.badge || 'AI'} (${sec}s${dedupTxt}${syncTxt})`
           };
         }
         renderSubtitleOverlay(true);
@@ -819,7 +826,7 @@
     state.activeCueIndex = state.cues.length - 1;
     state.cueRevealedStep = 0;
     renderSubtitleOverlay(true);
-    renderRightDock();
+    appendLiveCueToDock(newCue, state.activeCueIndex);
     ensureCueTranslated(state.activeCueIndex);
   }
 
@@ -2203,7 +2210,7 @@
     videoEl.currentTime = cue.startMs / 1000;
     videoEl.play().catch(() => {});
     renderSubtitleOverlay(true);
-    highlightActiveCueInDock();
+    highlightActiveCueInDock(true);
   }
 
   function bindKeyboardShortcuts() {
@@ -2303,6 +2310,69 @@
     return Array.from(map.values()).sort((a, b) => a.rank - b.rank);
   }
 
+  function buildDockCueRowHtml(c, i, dockSavedIdx) {
+    const hl = renderHighlightedCueTextHtml(c.text, dockSavedIdx);
+    const pill = hl.count > 0 ? `<span class="lt-cue-saved-pill">★ ${hl.count}</span>` : '';
+    return `
+      <div class="lt-dock-cue-row ${i === state.activeCueIndex ? 'is-active' : ''}" data-lt-cue-idx="${i}">
+        <button type="button" class="lt-cue-play-btn" data-lt-cue-seek="${i}">▶ ${formatTime(c.startMs / 1000)}</button>
+        <div class="lt-cue-texts">
+          <div class="lt-cue-en">${hl.html}${pill}</div>
+          ${
+            c.translation
+              ? `<div class="lt-cue-fa" dir="rtl">${escapeHtml(c.translation)}</div>`
+              : `<div class="lt-cue-fa is-muted" dir="rtl" id="lt-dock-trans-${i}">...</div>`
+          }
+        </div>
+      </div>`;
+  }
+
+  function bindDockCueRowEvents(rowEl) {
+    if (!rowEl) return;
+    rowEl.querySelectorAll('[data-lt-saved-word]').forEach((el) => {
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const w = el.getAttribute('data-lt-saved-word');
+        const idx = Number(rowEl.getAttribute('data-lt-cue-idx'));
+        const ctx = (idx >= 0 && state.cues[idx] && state.cues[idx].text) || '';
+        openWordDictionaryPopup(w, ctx, -1, -1);
+      });
+    });
+    rowEl.querySelectorAll('[data-lt-cue-seek]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.getAttribute('data-lt-cue-seek'));
+        if (state.cues[idx] && videoEl) {
+          state.activeCueIndex = idx;
+          videoEl.currentTime = state.cues[idx].startMs / 1000;
+          videoEl.play().catch(() => {});
+          renderSubtitleOverlay(true);
+          highlightActiveCueInDock(true);
+        }
+      });
+    });
+  }
+
+  function appendLiveCueToDock(cue, idx) {
+    if (!dockRoot || state.activeTab !== 'subtitles') {
+      return;
+    }
+    const listEl = dockRoot.querySelector('#lt-dock-cue-list');
+    if (!listEl) {
+      renderRightDock();
+      highlightActiveCueInDock(false);
+      return;
+    }
+    const dockSavedIdx = buildExtensionSavedIndex();
+    const wrap = document.createElement('div');
+    wrap.innerHTML = buildDockCueRowHtml(cue, idx, dockSavedIdx).trim();
+    const newRow = wrap.firstElementChild;
+    if (newRow) {
+      listEl.appendChild(newRow);
+      bindDockCueRowEvents(newRow);
+    }
+    highlightActiveCueInDock(false);
+  }
+
   function renderRightDock() {
     if (!ensureRightDockMounted() || !dockRoot) return;
     if (!state.settings.enabled || state.settings.showSubtitlesListView === false) {
@@ -2310,6 +2380,10 @@
       return;
     }
     dockRoot.classList.remove('lt-hidden');
+
+    const prevBodyEl = dockRoot.querySelector('.lt-dock-body');
+    const prevScrollTop = prevBodyEl ? prevBodyEl.scrollTop : 0;
+    const isSameTab = dockRenderedTab === state.activeTab;
 
     const totalSavedCount = state.savedCardsMap.size + state.savedSentences.length;
 
@@ -2335,24 +2409,7 @@
 
       bodyHtml = state.cues.length
         ? `${aiBarHtml}<div class="lt-dock-cue-list" id="lt-dock-cue-list">
-            ${state.cues
-              .map((c, i) => {
-                const hl = renderHighlightedCueTextHtml(c.text, dockSavedIdx);
-                const pill = hl.count > 0 ? `<span class="lt-cue-saved-pill">★ ${hl.count}</span>` : '';
-                return `
-              <div class="lt-dock-cue-row ${i === state.activeCueIndex ? 'is-active' : ''}" data-lt-cue-idx="${i}">
-                <button type="button" class="lt-cue-play-btn" data-lt-cue-seek="${i}">▶ ${formatTime(c.startMs / 1000)}</button>
-                <div class="lt-cue-texts">
-                  <div class="lt-cue-en">${hl.html}${pill}</div>
-                  ${
-                    c.translation
-                      ? `<div class="lt-cue-fa" dir="rtl">${escapeHtml(c.translation)}</div>`
-                      : `<div class="lt-cue-fa is-muted" dir="rtl" id="lt-dock-trans-${i}">...</div>`
-                  }
-                </div>
-              </div>`;
-              })
-              .join('')}
+            ${state.cues.map((c, i) => buildDockCueRowHtml(c, i, dockSavedIdx)).join('')}
           </div>`
         : `<div class="lt-dock-empty" style="padding:14px;color:#a1a1aa;font-size:12px;">در انتظار بارگذاری زیرنویس ویدیو...</div>`;
     } else if (state.activeTab === 'words') {
@@ -2426,6 +2483,32 @@
       <div class="lt-dock-body">${bodyHtml}</div>
     `;
 
+    dockRenderedTab = state.activeTab;
+
+    const newBodyEl = dockRoot.querySelector('.lt-dock-body');
+    if (newBodyEl) {
+      const markUserScroll = () => {
+        dockUserScrollUntil = Date.now() + 4500;
+      };
+      newBodyEl.addEventListener('wheel', markUserScroll, { passive: true });
+      newBodyEl.addEventListener('touchmove', markUserScroll, { passive: true });
+      newBodyEl.addEventListener('pointerdown', (e) => {
+        // Detect dragging the vertical scrollbar area on the right edge
+        const rect = newBodyEl.getBoundingClientRect();
+        if (e.clientX >= rect.right - 16) markUserScroll();
+      }, { passive: true });
+      newBodyEl.addEventListener('scroll', () => {
+        if (Date.now() - dockProgrammaticScrollAt > 250) {
+          dockUserScrollUntil = Date.now() + 3500;
+        }
+      }, { passive: true });
+
+      if (isSameTab && prevScrollTop > 0) {
+        dockProgrammaticScrollAt = Date.now();
+        newBodyEl.scrollTop = Math.min(prevScrollTop, Math.max(0, newBodyEl.scrollHeight - newBodyEl.clientHeight));
+      }
+    }
+
     dockRoot.querySelector('#lt-dock-ai-translate-all-btn')?.addEventListener('click', () => {
       runWholeVideoAiTranslation(false);
     });
@@ -2434,22 +2517,19 @@
       runWholeVideoAiTranslation(true);
     });
 
-    dockRoot.querySelectorAll('[data-lt-saved-word]').forEach((el) => {
-      el.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const w = el.getAttribute('data-lt-saved-word');
-        const row = el.closest('[data-lt-cue-idx]');
-        const idx = row ? Number(row.getAttribute('data-lt-cue-idx')) : -1;
-        const ctx = (idx >= 0 && state.cues[idx] && state.cues[idx].text) || '';
-        openWordDictionaryPopup(w, ctx, -1, -1);
-      });
+    dockRoot.querySelectorAll('.lt-dock-cue-row').forEach((rowEl) => {
+      bindDockCueRowEvents(rowEl);
     });
 
     dockRoot.querySelectorAll('[data-lt-tab]').forEach((tabBtn) => {
       tabBtn.addEventListener('click', async () => {
         state.activeTab = tabBtn.getAttribute('data-lt-tab');
+        dockUserScrollUntil = 0;
         await Database.saveSettings({ activeRightTab: state.activeTab });
         renderRightDock();
+        if (state.activeTab === 'subtitles') {
+          highlightActiveCueInDock(true);
+        }
       });
     });
 
@@ -2465,19 +2545,6 @@
 
     dockRoot.querySelector('#lt-open-portal-btn')?.addEventListener('click', () => {
       sendExtMessage({ type: 'LT_OPEN_DASHBOARD', tab: 'phrasepump' });
-    });
-
-    dockRoot.querySelectorAll('[data-lt-cue-seek]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const idx = Number(btn.getAttribute('data-lt-cue-seek'));
-        if (state.cues[idx] && videoEl) {
-          state.activeCueIndex = idx;
-          videoEl.currentTime = state.cues[idx].startMs / 1000;
-          videoEl.play().catch(() => {});
-          renderSubtitleOverlay(true);
-          highlightActiveCueInDock();
-        }
-      });
     });
 
     dockRoot.querySelectorAll('[data-lt-wf]').forEach((btn) => {
@@ -2496,15 +2563,50 @@
     });
   }
 
-  function highlightActiveCueInDock() {
+  function scrollActiveCueIntoDockView(row, forceScroll = false) {
+    if (!dockRoot || !row || state.activeTab !== 'subtitles') return;
+    if (!forceScroll && Date.now() < dockUserScrollUntil) return;
+    const bodyEl = dockRoot.querySelector('.lt-dock-body');
+    if (!bodyEl) return;
+
+    const maxScroll = Math.max(0, bodyEl.scrollHeight - bodyEl.clientHeight);
+    if (maxScroll <= 0) return;
+
+    const bodyRect = bodyEl.getBoundingClientRect();
+    const rowRect = row.getBoundingClientRect();
+    if (bodyRect.height <= 0) return;
+
+    const stickyBar = bodyEl.querySelector('.lt-dock-ai-bar');
+    const stickyOffset = stickyBar ? stickyBar.getBoundingClientRect().height : 0;
+    const relativeTop = rowRect.top - bodyRect.top + bodyEl.scrollTop;
+    const visibleHeight = Math.max(40, bodyEl.clientHeight - stickyOffset);
+    const targetTop = Math.max(
+      0,
+      Math.min(maxScroll, relativeTop - stickyOffset - Math.round((visibleHeight - rowRect.height) * 0.35))
+    );
+
+    if (!forceScroll && Math.abs(bodyEl.scrollTop - targetTop) < 8) return;
+    dockProgrammaticScrollAt = Date.now();
+    try {
+      bodyEl.scrollTo({ top: targetTop, behavior: forceScroll ? 'auto' : 'smooth' });
+    } catch (_e) {
+      bodyEl.scrollTop = targetTop;
+    }
+  }
+
+  function highlightActiveCueInDock(forceScroll = false) {
     if (!dockRoot || state.activeTab !== 'subtitles') return;
+    if (forceScroll) dockUserScrollUntil = 0;
+    let activeRow = null;
     dockRoot.querySelectorAll('.lt-dock-cue-row').forEach((row) => {
       const idx = Number(row.getAttribute('data-lt-cue-idx'));
-      row.classList.toggle('is-active', idx === state.activeCueIndex);
-      if (idx === state.activeCueIndex) {
-        row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-      }
+      const isAct = idx === state.activeCueIndex;
+      row.classList.toggle('is-active', isAct);
+      if (isAct) activeRow = row;
     });
+    if (activeRow) {
+      scrollActiveCueIntoDockView(activeRow, forceScroll);
+    }
   }
 
   function updateCueTranslationInDock(idx, translation) {
@@ -2975,6 +3077,7 @@
 
     renderSubtitleOverlay(true);
     renderRightDock();
+    highlightActiveCueInDock(true);
     ensureCueTranslated(state.activeCueIndex);
     if (state.activeCueIndex + 1 < normalized.length) {
       ensureCueTranslated(state.activeCueIndex + 1);
