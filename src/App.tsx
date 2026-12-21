@@ -690,6 +690,7 @@ export default function App() {
         translationFa: cardInput.translationFa,
         miniMeaningsFa: cardInput.miniMeaningsFa || (existing ? existing.miniMeaningsFa : []),
         aiExplanationFa: cardInput.aiExplanationFa || (existing ? existing.aiExplanationFa : ''),
+        aiCard: cardInput.aiCard !== undefined ? cardInput.aiCard : existing?.aiCard,
         posEntries: cardInput.posEntries || (existing ? existing.posEntries : []),
         englishDefinition:
           cardInput.englishDefinition || (existing ? existing.englishDefinition : ''),
@@ -731,6 +732,13 @@ export default function App() {
       contextSentenceFa?: string;
       aiExplanationFa?: string;
       miniMeaningsFa?: string[];
+      posEntries?: LeitnerCard['posEntries'];
+      tatoebaExamples?: LeitnerCard['tatoebaExamples'];
+      englishDefinition?: string;
+      phonetic?: string;
+      cefr?: string;
+      lemma?: string;
+      aiCard?: LeitnerCard['aiCard'];
     }
   ) => {
     setCards((prev) =>

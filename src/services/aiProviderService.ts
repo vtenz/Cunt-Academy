@@ -1,16 +1,22 @@
 import {
   AI_PROVIDER_PRESETS,
+  AiFlashcardDesignInput,
+  AiFlashcardDraft,
   AiProviderConfig,
   AiProviderId,
+  buildAiFlashcardPrompt,
   buildDefaultAiConfig,
+  buildOneShotBatchPrompt,
+  deduplicateSubtitleLines,
   describeAiStatusFa,
   formatAiModelBadge,
   hasConfiguredAiKey,
   isValidProviderId,
   mergeIncomingAiConfig,
   normalizeBaseUrl,
-  parseAiJsonArray,
-  parseAiJsonObject,
+  parseAiFlashcardResponse,
+  parseOneShotBatchResponse,
+  planSubtitleTranslationBatches,
   resolveChatCompletionsUrl,
 } from './aiProviderLogic';
 
@@ -321,44 +327,246 @@ export async function testAiProviderConnection(
   }
 }
 
+const SUBTITLE_CACHE_STORAGE_KEY = 'cunt_academy_ai_subtitle_cache_v1';
+
+interface CachedVideoSubtitles {
+  hash: string;
+  translations: string[];
+  badge: string;
+  savedAt: number;
+}
+
+function hashSubtitleLines(lines: string[]): string {
+  const joined = lines.map((l) => String(l || '').trim()).join('\n');
+  let h = 2166136261;
+  for (let i = 0; i < joined.length; i++) {
+    h ^= joined.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return `${lines.length}:${(h >>> 0).toString(36)}`;
+}
+
+function readSubtitleCacheMap(): Record<string, CachedVideoSubtitles> {
+  try {
+    const raw = localStorage.getItem(SUBTITLE_CACHE_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+export function getCachedAiSubtitles(
+  videoId: string,
+  englishLines: string[]
+): { translations: string[]; badge: string; savedAt: number } | null {
+  if (!videoId || !englishLines.length) return null;
+  const map = readSubtitleCacheMap();
+  const entry = map[videoId];
+  if (!entry) return null;
+  const expectedHash = hashSubtitleLines(englishLines);
+  if (entry.hash !== expectedHash || !Array.isArray(entry.translations)) return null;
+  if (entry.translations.length !== englishLines.length) return null;
+  return {
+    translations: entry.translations,
+    badge: entry.badge || 'AI Cache',
+    savedAt: entry.savedAt || Date.now(),
+  };
+}
+
+function saveCachedAiSubtitles(
+  videoId: string,
+  englishLines: string[],
+  translations: string[],
+  badge: string
+): void {
+  if (!videoId || !englishLines.length) return;
+  try {
+    const map = readSubtitleCacheMap();
+    map[videoId] = {
+      hash: hashSubtitleLines(englishLines),
+      translations,
+      badge,
+      savedAt: Date.now(),
+    };
+    // Keep only the 15 most recent videos to avoid filling localStorage
+    const keys = Object.keys(map).sort((a, b) => (map[b].savedAt || 0) - (map[a].savedAt || 0));
+    const pruned: Record<string, CachedVideoSubtitles> = {};
+    for (const k of keys.slice(0, 15)) {
+      pruned[k] = map[k];
+    }
+    localStorage.setItem(SUBTITLE_CACHE_STORAGE_KEY, JSON.stringify(pruned));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+export interface BatchSubtitleTranslationResult {
+  translations: string[];
+  badge: string;
+  latencyMs: number;
+  apiCallsUsed: number;
+  translatedCount: number;
+  totalLines: number;
+  dedupSavedCount: number;
+  fromCache: boolean;
+}
+
 export async function translateSubtitlesWithAi(
   englishLines: string[],
-  configOverride?: Partial<AiProviderConfig>
-): Promise<{ translations: string[]; badge: string; latencyMs: number }> {
+  configOverride?: Partial<AiProviderConfig>,
+  opts?: {
+    videoId?: string;
+    forceRefresh?: boolean;
+    onProgress?: (info: { batchIndex: number; totalBatches: number; linesCount: number }) => void;
+  }
+): Promise<BatchSubtitleTranslationResult> {
   const cleanLines = englishLines.map((line) => String(line || '').trim());
   if (cleanLines.length === 0) {
-    return { translations: [], badge: '', latencyMs: 0 };
+    return {
+      translations: [],
+      badge: '',
+      latencyMs: 0,
+      apiCallsUsed: 0,
+      translatedCount: 0,
+      totalLines: 0,
+      dedupSavedCount: 0,
+      fromCache: false,
+    };
   }
 
-  const prompt = `Translate each English video subtitle line below into natural, idiomatic, spoken Persian (فارسی روان و محاوره‌ای، نه ترجمه تحت‌اللفظی رباتی).
-Keep the exact same array length (${cleanLines.length}) and preserve meaning, tone, and slang accurately.
-Return ONLY a valid JSON object in this exact shape:
-{"translations": ["ترجمه خط 1", "ترجمه خط 2", ...]}
+  // 1. Zero-quota cache hit if this exact video transcript was already translated!
+  if (opts?.videoId && !opts.forceRefresh) {
+    const cached = getCachedAiSubtitles(opts.videoId, cleanLines);
+    if (cached) {
+      const filled = cached.translations.filter(Boolean).length;
+      return {
+        translations: cached.translations,
+        badge: cached.badge,
+        latencyMs: 0,
+        apiCallsUsed: 0,
+        translatedCount: filled,
+        totalLines: cleanLines.length,
+        dedupSavedCount: 0,
+        fromCache: true,
+      };
+    }
+  }
 
-Input JSON array:
-${JSON.stringify(cleanLines)}`;
+  // 2. Deduplicate repeated lines inside the same video so identical cues are translated only once
+  const plan = deduplicateSubtitleLines(cleanLines);
+  const batches = planSubtitleTranslationBatches(plan.uniqueLines);
+  const uniqueTranslations: Record<number, string> = {};
 
+  const startedAt = Date.now();
+  let lastBadge = '';
+  let apiCallsUsed = 0;
+
+  for (let bIdx = 0; bIdx < batches.length; bIdx++) {
+    const batch = batches[bIdx];
+    opts?.onProgress?.({
+      batchIndex: bIdx + 1,
+      totalBatches: batches.length,
+      linesCount: batch.length,
+    });
+
+    const prompt = buildOneShotBatchPrompt(batch, 'en', 'fa');
+    const estimatedTokens = Math.min(8192, Math.max(600, batch.length * 48));
+
+    const res = await callAiChatCompletion(
+      prompt,
+      {
+        systemPrompt:
+          'You are a top English-to-Persian subtitle translator. Translate the entire script in ONE pass preserving every numeric ID strictly as ID||translation with no commentary.',
+        expectJson: false,
+        temperature: 0.2,
+        maxTokens: estimatedTokens,
+        timeoutMs: 60000,
+      },
+      configOverride
+    );
+
+    apiCallsUsed += 1;
+    lastBadge = res.badge;
+    const expectedIds = batch.map((item) => item.index);
+    const parsedMap = parseOneShotBatchResponse(res.text, expectedIds);
+
+    for (const [idStr, faText] of Object.entries(parsedMap)) {
+      const uid = Number(idStr);
+      if (Number.isInteger(uid) && faText) {
+        uniqueTranslations[uid] = faText;
+      }
+    }
+  }
+
+  // 3. Fan the translated unique lines back out onto every exact original cue position
+  const translations = plan.originToUniqueIdx.map((uid) =>
+    uid >= 0 ? uniqueTranslations[uid] || '' : ''
+  );
+  const translatedCount = translations.filter(Boolean).length;
+
+  if (translatedCount === 0) {
+    throw new Error('پاسخ ترجمه AI قابل تفکیک به خطوط زیرنویس نبود. لطفاً دوباره امتحان کنید یا مدل دیگری انتخاب نمایید.');
+  }
+
+  if (opts?.videoId) {
+    saveCachedAiSubtitles(opts.videoId, cleanLines, translations, lastBadge);
+  }
+
+  return {
+    translations,
+    badge: lastBadge,
+    latencyMs: Date.now() - startedAt,
+    apiCallsUsed,
+    translatedCount,
+    totalLines: cleanLines.length,
+    dedupSavedCount: plan.duplicateCount,
+    fromCache: false,
+  };
+}
+
+export async function designFlashcardWithAi(
+  input: AiFlashcardDesignInput,
+  configOverride?: Partial<AiProviderConfig>
+): Promise<{ draft: AiFlashcardDraft; latencyMs: number; badge: string }> {
+  const baseCfg = loadAiProviderConfig();
+  const cfg = configOverride ? mergeIncomingAiConfig(baseCfg, configOverride) : baseCfg;
+  if (!hasConfiguredAiKey(cfg)) {
+    throw new Error(
+      'کلید API هوش مصنوعی ثبت نشده است. لطفاً ابتدا از دکمه «تنظیمات AI» کلید پرووایدر دلخواه خود (OpenRouter، OpenAI، DeepSeek، Groq یا Gemini) را وارد کنید.'
+    );
+  }
+  const cleanWord = String(input.word || '').trim();
+  if (!cleanWord) {
+    throw new Error('کلمه‌ای برای طراحی فلش‌کارت انتخاب نشده است.');
+  }
+
+  const prompt = buildAiFlashcardPrompt(input);
   const res = await callAiChatCompletion(
     prompt,
     {
       systemPrompt:
-        'You are a top English-to-Persian subtitle translator for YouTube language learners. Always respond strictly with valid JSON.',
+        'You are an expert English-to-Persian lexicographer and flashcard designer. Respond strictly with valid JSON containing accurate, natural Persian meanings and examples.',
       expectJson: true,
-      temperature: 0.2,
-      maxTokens: Math.min(4096, Math.max(400, cleanLines.length * 140)),
-      timeoutMs: 30000,
+      temperature: 0.25,
+      maxTokens: 1600,
+      timeoutMs: 35000,
     },
-    configOverride
+    cfg
   );
 
-  const parsedArr = parseAiJsonArray<string>(res.text);
-  if (parsedArr && parsedArr.length > 0) {
-    return {
-      translations: cleanLines.map((_, idx) => String(parsedArr[idx] || '').trim()),
-      badge: res.badge,
-      latencyMs: res.latencyMs,
-    };
+  const draft = parseAiFlashcardResponse(res.text, input, res.badge);
+  if (!draft) {
+    throw new Error(
+      'خروجی هوش مصنوعی برای ساخت فلش‌کارت قابل خواندن نبود. لطفاً دوباره تلاش کنید یا مدل دیگری انتخاب نمایید.'
+    );
   }
 
-  throw new Error('پاسخ ترجمه AI در قالب JSON معتبر نبود.');
+  return {
+    draft,
+    latencyMs: res.latencyMs,
+    badge: res.badge,
+  };
 }
+

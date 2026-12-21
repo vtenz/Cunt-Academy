@@ -91,6 +91,10 @@
     dictEditBackOpen: false,
     dictAiResult: null,
     dictAiLoading: false,
+    dictAiFlashcardOpen: false,
+    dictAiFlashcardLoading: false,
+    dictAiFlashcardError: '',
+    dictAiFlashcardDraft: null,
     selectedRangeStartIdx: -1,
     selectedRangeEndIdx: -1,
     isSelectingWordsDrag: false,
@@ -112,7 +116,9 @@
     dragStartXPercent: 50,
     dragStartBottomPx: 62,
     videoId: '',
-    videoTitle: ''
+    videoTitle: '',
+    aiTranslatingWholeVideo: false,
+    aiWholeVideoStatus: null
   };
 
   let playerEl = null;
@@ -139,6 +145,177 @@
     const mins = Math.floor(s / 60);
     const secs = s % 60;
     return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }
+
+  function getSavedCardLemma(raw) {
+    const clean = Constants.normalizeWord(raw);
+    if (!clean) return '';
+    if (Constants && typeof Constants.lemmatizeWord === 'function') {
+      return Constants.lemmatizeWord(clean);
+    }
+    return clean;
+  }
+
+  function buildExtensionSavedIndex() {
+    const byExact = new Map();
+    const byLemma = new Map();
+    const phrases = [];
+    for (const card of state.savedCardsMap.values()) {
+      if (!card || !card.word) continue;
+      const parts = String(card.word)
+        .trim()
+        .split(/\s+/)
+        .map((w) => Constants.normalizeWord(w))
+        .filter(Boolean);
+      if (!parts.length) continue;
+      const key = parts.join(' ');
+      const status = card.status === 'known' ? 'known' : card.status === 'ignored' ? 'ignored' : 'learning';
+      const entry = {
+        key,
+        word: String(card.word).trim(),
+        status,
+        translation: String(card.translation || card.translationFa || '').trim(),
+        isPhrase: Boolean(card.isPhrase || parts.length > 1),
+        tokens: parts,
+        stems: parts.map(getSavedCardLemma)
+      };
+      if (entry.isPhrase && parts.length > 1) {
+        phrases.push(entry);
+        byExact.set(key, entry);
+        continue;
+      }
+      if (!byExact.has(key) || (byExact.get(key).status !== 'learning' && status === 'learning')) {
+        byExact.set(key, entry);
+      }
+      const lemma = getSavedCardLemma(card.lemma || key);
+      if (lemma && lemma.length >= 3) {
+        if (!byLemma.has(lemma) || (byLemma.get(lemma).status !== 'learning' && status === 'learning')) {
+          byLemma.set(lemma, entry);
+        }
+      }
+    }
+    phrases.sort((a, b) => b.tokens.length - a.tokens.length);
+    return { byExact, byLemma, phrases };
+  }
+
+  function matchWordsAgainstSavedIndex(rawWords, idxObj) {
+    const n = rawWords.length;
+    const out = new Array(n).fill(null);
+    if (!n || (!idxObj.byExact.size && !idxObj.phrases.length)) return out;
+    const norms = rawWords.map((w) => Constants.normalizeWord(w));
+    const stems = norms.map(getSavedCardLemma);
+
+    for (let i = 0; i < n; i++) {
+      if (out[i]) continue;
+      for (const ph of idxObj.phrases) {
+        const len = ph.tokens.length;
+        if (i + len > n) continue;
+        let ok = true;
+        for (let k = 0; k < len; k++) {
+          if (norms[i + k] !== ph.tokens[k] && (!stems[i + k] || stems[i + k] !== ph.stems[k])) {
+            ok = false;
+            break;
+          }
+        }
+        if (ok) {
+          const hit = { entry: ph, spanStart: i, spanEnd: i + len - 1 };
+          for (let k = 0; k < len; k++) out[i + k] = hit;
+          break;
+        }
+      }
+    }
+
+    for (let i = 0; i < n; i++) {
+      if (out[i] || !norms[i]) continue;
+      const ex = idxObj.byExact.get(norms[i]);
+      if (ex && !ex.isPhrase) {
+        out[i] = { entry: ex, spanStart: i, spanEnd: i };
+        continue;
+      }
+      const lm = stems[i];
+      if (lm && lm.length >= 3 && idxObj.byLemma.has(lm)) {
+        out[i] = { entry: idxObj.byLemma.get(lm), spanStart: i, spanEnd: i };
+      }
+    }
+    return out;
+  }
+
+  function renderHighlightedCueTextHtml(text, idxObj) {
+    const rawParts = String(text || '').split(/(\s+)/);
+    const wordPositions = [];
+    const wordList = [];
+    for (let i = 0; i < rawParts.length; i++) {
+      if (rawParts[i] && !/^\s+$/.test(rawParts[i])) {
+        wordPositions.push(i);
+        wordList.push(rawParts[i]);
+      }
+    }
+    const matches = matchWordsAgainstSavedIndex(wordList, idxObj);
+    const uniqueHits = new Set();
+    for (let wIdx = 0; wIdx < wordPositions.length; wIdx++) {
+      const pIdx = wordPositions[wIdx];
+      const m = matches[wIdx];
+      const safe = escapeHtml(rawParts[pIdx]);
+      if (!m) {
+        rawParts[pIdx] = safe;
+      } else {
+        uniqueHits.add(m.entry.key);
+        const title = `★ فلش‌کارت ذخیره‌شده: ${m.entry.word}${m.entry.translation ? ` — ${m.entry.translation}` : ''}`;
+        rawParts[pIdx] = `<span class="lt-cue-saved-hl is-${m.entry.status}" data-lt-saved-word="${escapeHtml(m.entry.word)}" title="${escapeHtml(title)}">${safe}</span>`;
+      }
+    }
+    return { html: rawParts.join(''), count: uniqueHits.size };
+  }
+
+  async function runWholeVideoAiTranslation(forceRefresh = false) {
+    if (!state.cues.length || state.aiTranslatingWholeVideo) return;
+    state.aiTranslatingWholeVideo = true;
+    state.aiWholeVideoStatus = null;
+    renderRightDock();
+    try {
+      const res = await sendExtMessage({
+        type: 'LT_TRANSLATE_WHOLE_VIDEO_AI',
+        videoId: state.videoId || '',
+        texts: state.cues.map((c) => c.text),
+        sourceLang: state.settings.sourceLang || 'en',
+        targetLang: state.settings.translationLang || 'fa',
+        forceRefresh
+      });
+      if (!res || !res.ok || !Array.isArray(res.translations)) {
+        state.aiWholeVideoStatus = {
+          kind: 'error',
+          text: (res && res.error) || 'خطا در ترجمه یکجای زیرنویس با AI.'
+        };
+      } else {
+        for (let i = 0; i < state.cues.length; i++) {
+          if (res.translations[i]) {
+            state.cues[i].translation = res.translations[i];
+          }
+        }
+        if (res.fromCache) {
+          state.aiWholeVideoStatus = {
+            kind: 'cache',
+            text: `✓ ${res.translatedCount} خط از کش بازیابی شد (۰ درخواست مصرف شد)`
+          };
+        } else {
+          const dedupTxt = res.dedupSavedCount > 0 ? ` • ${res.dedupSavedCount} خط تکراری حذف شد` : '';
+          const sec = ((res.latencyMs || 0) / 1000).toFixed(1);
+          state.aiWholeVideoStatus = {
+            kind: 'success',
+            text: `✓ ${res.translatedCount}/${res.totalLines} خط در ${res.apiCallsUsed || 1} درخواست AI با ${res.badge || 'AI'} (${sec}s${dedupTxt})`
+          };
+        }
+        renderSubtitleOverlay(true);
+      }
+    } catch (err) {
+      state.aiWholeVideoStatus = {
+        kind: 'error',
+        text: String((err && err.message) || err)
+      };
+    } finally {
+      state.aiTranslatingWholeVideo = false;
+      renderRightDock();
+    }
   }
 
   function speakText(text, lang = 'en-US') {
@@ -837,18 +1014,31 @@
     const selMax = Math.max(state.selectedRangeStartIdx, state.selectedRangeEndIdx);
     const hasMultiSel = state.selectedRangeStartIdx !== -1 && state.selectedRangeEndIdx !== -1;
 
+    const savedIdxObj = buildExtensionSavedIndex();
+    const overlaySavedMatches = matchWordsAgainstSavedIndex(rawWords, savedIdxObj);
+
     const tokensHtml = wordTimings
       .map((wt, idx) => {
         const part = wt.word;
         const clean = Constants.normalizeWord(part);
         if (!clean) return escapeHtml(part);
+        const savedMatch = overlaySavedMatches[idx];
         const saved = state.savedCardsMap.get(clean);
-        const cat = Constants.resolveTokenVisualCategory(clean, saved, s);
-        const inlineStyle = getTokenInlineStyle(cat, isSubBlurred);
+        const cat = savedMatch ? savedMatch.entry.status : Constants.resolveTokenVisualCategory(clean, saved, s);
+        const inlineStyle = savedMatch
+          ? (isSubBlurred ? 'filter: blur(6px); opacity: 0.78;' : '')
+          : getTokenInlineStyle(cat, isSubBlurred);
+        const savedCls = savedMatch ? `lt-saved-flashcard-${savedMatch.entry.status}` : '';
+        const savedTitle = savedMatch
+          ? ` title="${escapeHtml(`★ فلش‌کارت ذخیره‌شده: ${savedMatch.entry.word}${savedMatch.entry.translation ? ` — ${savedMatch.entry.translation}` : ''}`)}"`
+          : '';
+        const phraseAttr = savedMatch && savedMatch.entry.isPhrase
+          ? ` data-lt-saved-phrase="${escapeHtml(savedMatch.entry.word)}"`
+          : '';
         const isSelected = hasMultiSel && idx >= selMin && idx <= selMax;
         const meta = s.showTagsInText ? Constants.getWordDifficultyMeta(clean) : null;
         const tagHtml = meta && meta.rank > 1000 ? `<sup class="lt-word-inline-tag">${escapeHtml(meta.cefr)}</sup>` : '';
-        return `<span class="lt-sub-word lt-cat-${cat} ${isSelected ? 'is-multi-selected' : ''}" data-lt-word="${escapeHtml(clean)}" data-lt-widx="${idx}" data-start-ms="${wt.startMs}" data-end-ms="${wt.endMs}" style="${inlineStyle}">${escapeHtml(part)}${tagHtml}</span>`;
+        return `<span class="lt-sub-word lt-cat-${cat} ${savedCls} ${isSelected ? 'is-multi-selected' : ''}" data-lt-word="${escapeHtml(clean)}" data-lt-widx="${idx}" data-start-ms="${wt.startMs}" data-end-ms="${wt.endMs}"${phraseAttr}${savedTitle} style="${inlineStyle}">${escapeHtml(part)}${tagHtml}</span>`;
       })
       .join(' ');
 
@@ -940,6 +1130,11 @@
           state.selectedRangeEndIdx !== -1 &&
           state.selectedRangeEndIdx !== state.selectedRangeStartIdx
         ) {
+          return;
+        }
+        const savedPhraseAttr = wordSpan.getAttribute('data-lt-saved-phrase');
+        if (savedPhraseAttr) {
+          openWordDictionaryPopup(savedPhraseAttr, activeCue.text, idx, idx);
           return;
         }
         openWordDictionaryPopup(word, activeCue.text, idx, idx);
@@ -1120,6 +1315,10 @@
     state.dictKeySetupOpen = false;
     state.dictAiResult = null;
     state.dictAiLoading = false;
+    state.dictAiFlashcardOpen = false;
+    state.dictAiFlashcardLoading = false;
+    state.dictAiFlashcardError = '';
+    state.dictAiFlashcardDraft = null;
     state.dictAiQaHistory = [];
     state.dictAiQaLoading = false;
     if (hoverTooltipEl) hoverTooltipEl.classList.add('lt-hidden');
@@ -1351,7 +1550,70 @@
           </div>
         </div>
 
+        <div class="lt-dict-ai-fc-bar" dir="rtl">
+          <button type="button" class="lt-dict-ai-fc-cta" id="lt-design-ai-flashcard-btn" ${state.dictAiFlashcardLoading ? 'disabled' : ''}>
+            <span>✦</span>
+            <span>${state.dictAiFlashcardLoading ? 'در حال طراحی فلش‌کارت حرفه‌ای با AI...' : 'ساخت فلش‌کارت حرفه‌ای با AI (پیش‌نمایش قبل از ذخیره)'}</span>
+          </button>
+        </div>
+
         <div class="lt-dict-body">
+          <!-- 3.5 AI Flashcard Designer Preview & Confirm Panel -->
+          ${
+            state.dictAiFlashcardOpen
+              ? `
+            <div class="lt-ai-fc-preview" dir="rtl" id="lt-ai-fc-preview-panel">
+              ${
+                state.dictAiFlashcardLoading
+                  ? `<div style="text-align:center;padding:14px 6px;font-size:11.5px;color:#cbd5e1;">در حال ساخت فلش‌کارت دقیق و کامل برای «${escapeHtml(info.word)}»...</div>`
+                  : state.dictAiFlashcardError
+                    ? `<div style="padding:8px;border-radius:8px;background:rgba(239,68,68,0.18);border:1px solid rgba(248,113,113,0.4);color:#fca5a5;font-size:11px;line-height:1.5;">${escapeHtml(state.dictAiFlashcardError)}</div>
+                       <div class="lt-ai-fc-actions">
+                         <button type="button" class="lt-ai-fc-cancel-btn" id="lt-ai-fc-cancel-btn">بستن</button>
+                         <button type="button" class="lt-ai-fc-confirm-btn" id="lt-ai-fc-regen-btn">تلاش دوباره</button>
+                       </div>`
+                    : state.dictAiFlashcardDraft
+                      ? (() => {
+                          const d = state.dictAiFlashcardDraft;
+                          const posPreviewHtml = (d.posGroups || [])
+                            .map((g) => `<div style="display:flex;justify-content:space-between;gap:8px;font-size:11px;"><span>${escapeHtml((g.terms || []).join('، '))}</span><span dir="ltr" style="color:#6ee7b7;font-family:monospace;font-size:10px;flex-shrink:0;">${escapeHtml(g.pos || '')}</span></div>`)
+                            .join('');
+                          const exPreviewHtml = (d.examples || [])
+                            .slice(0, 3)
+                            .map((ex) => `<div style="padding:5px 6px;border-radius:6px;background:rgba(0,0,0,0.35);margin-top:4px;"><div dir="ltr" style="text-align:left;color:#f8fafc;font-size:10.5px;">&ldquo;${escapeHtml(ex.en)}&rdquo;</div>${ex.fa ? `<div style="color:#fde68a;font-size:10.5px;margin-top:2px;">${escapeHtml(ex.fa)}</div>` : ''}</div>`)
+                            .join('');
+                          const colHtml = (d.collocations || [])
+                            .map((c) => `<span style="display:inline-block;margin:2px;padding:2px 6px;border-radius:5px;background:rgba(20,184,166,0.18);border:1px solid rgba(45,212,191,0.35);font-size:10px;color:#99f6e4;">${escapeHtml(c.phrase)}${c.meaningFa ? ` (${escapeHtml(c.meaningFa)})` : ''}</span>`)
+                            .join('');
+                          return `
+                            <div class="lt-ai-fc-hero">
+                              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;">
+                                <span style="font-size:10px;font-weight:800;color:#6ee7b7;">پیش‌نمایش پشت فلش‌کارت AI</span>
+                                <span class="lt-ai-fc-badge" dir="ltr">${escapeHtml(d.aiBadge || 'AI')} · ${escapeHtml(d.cefr || 'B2')}</span>
+                              </div>
+                              <input type="text" id="lt-ai-fc-meaning-input" dir="rtl" value="${escapeHtml(d.primaryMeaningFa)}" style="width:100%;background:rgba(0,0,0,0.35);border:1px solid rgba(52,211,153,0.45);border-radius:7px;padding:5px 8px;color:#6ee7b7;font-size:13px;font-weight:900;box-sizing:border-box;" />
+                              ${d.englishDefinition ? `<div dir="ltr" style="text-align:left;font-size:10.5px;color:#cbd5e1;font-style:italic;margin-top:4px;">${escapeHtml(d.englishDefinition)}</div>` : ''}
+                            </div>
+                            ${d.contextualNuanceFa ? `<div class="lt-ai-fc-section"><div class="lt-ai-fc-section-title">چرا در این جمله این معنی را می‌دهد؟</div>${escapeHtml(d.contextualNuanceFa)}</div>` : ''}
+                            ${posPreviewHtml ? `<div class="lt-ai-fc-section"><div class="lt-ai-fc-section-title">معانی مختلف به تفکیک نقش دستوری</div>${posPreviewHtml}</div>` : ''}
+                            ${exPreviewHtml ? `<div class="lt-ai-fc-section"><div class="lt-ai-fc-section-title">جمله‌های کاربردی در بافت واقعی</div>${exPreviewHtml}</div>` : ''}
+                            ${colHtml ? `<div class="lt-ai-fc-section"><div class="lt-ai-fc-section-title">هم‌نشینی‌های پرکاربرد</div><div>${colHtml}</div></div>` : ''}
+                            ${d.synonyms && d.synonyms.length ? `<div class="lt-ai-fc-section"><div class="lt-ai-fc-section-title">مترادف / متضاد</div><div dir="ltr" style="text-align:left;font-family:monospace;font-size:10.5px;">${escapeHtml(d.synonyms.join(' · '))}${d.antonyms && d.antonyms.length ? `  |  ≠ ${escapeHtml(d.antonyms.join(' · '))}` : ''}</div></div>` : ''}
+                            ${d.commonMistakeFa ? `<div class="lt-ai-fc-section" style="border-color:rgba(245,158,11,0.4);"><strong style="color:#fcd34d;">اشتباه رایج:</strong> ${escapeHtml(d.commonMistakeFa)}</div>` : ''}
+                            ${d.mnemonicFa ? `<div class="lt-ai-fc-section" style="border-color:rgba(129,140,248,0.4);"><strong style="color:#a5b4fc;">ترفند حفظ:</strong> ${escapeHtml(d.mnemonicFa)}</div>` : ''}
+                            <input type="text" id="lt-ai-fc-notes-input" dir="rtl" placeholder="یادداشت شخصی اختیاری برای پشت کارت..." style="width:100%;background:#090d16;border:1px solid rgba(148,163,184,0.3);border-radius:7px;padding:5px 8px;color:#fde68a;font-size:11px;box-sizing:border-box;" />
+                            <div class="lt-ai-fc-actions">
+                              <button type="button" class="lt-ai-fc-confirm-btn" id="lt-ai-fc-confirm-save-btn">✓ تایید و ذخیره در فلش‌کارت‌ها</button>
+                              <button type="button" class="lt-ai-fc-cancel-btn" id="lt-ai-fc-regen-btn">بازطراحی</button>
+                              <button type="button" class="lt-ai-fc-cancel-btn" id="lt-ai-fc-cancel-btn">انصراف</button>
+                            </div>
+                          `;
+                        })()
+                      : ''
+              }
+            </div>`
+              : ''
+          }
           <!-- 4. Collapsible Back-of-Card Customizer -->
           ${
             state.dictEditBackOpen
@@ -1626,6 +1888,85 @@
       renderFloatingDictionaryContent(info);
     });
 
+    const triggerDesignAiFlashcard = async () => {
+      if (state.dictAiFlashcardLoading) return;
+      state.dictAiFlashcardOpen = true;
+      state.dictAiFlashcardLoading = true;
+      state.dictAiFlashcardError = '';
+      state.dictAiFlashcardDraft = null;
+      renderFloatingDictionaryContent(info);
+
+      const activeCue = state.cues[state.activeCueIndex];
+      const resp = await sendExtMessage({
+        type: 'LT_DESIGN_AI_FLASHCARD',
+        word: info.word,
+        contextSentence: info.contextSentence || (activeCue ? activeCue.text : ''),
+        contextTranslation: info.contextTranslation || (activeCue ? activeCue.translation : ''),
+        videoTitle: resolveCurrentYouTubeVideoTitle()
+      });
+
+      state.dictAiFlashcardLoading = false;
+      if (resp && resp.ok && resp.data) {
+        state.dictAiFlashcardDraft = resp.data;
+      } else {
+        state.dictAiFlashcardError = (resp && resp.error) || 'خطا در ساخت فلش‌کارت با AI. لطفاً کلید API را بررسی کنید.';
+      }
+      renderFloatingDictionaryContent(info);
+    };
+
+    floatingDictEl.querySelector('#lt-design-ai-flashcard-btn')?.addEventListener('click', triggerDesignAiFlashcard);
+    floatingDictEl.querySelector('#lt-ai-fc-regen-btn')?.addEventListener('click', triggerDesignAiFlashcard);
+    floatingDictEl.querySelector('#lt-ai-fc-cancel-btn')?.addEventListener('click', () => {
+      state.dictAiFlashcardOpen = false;
+      renderFloatingDictionaryContent(info);
+    });
+    floatingDictEl.querySelector('#lt-ai-fc-confirm-save-btn')?.addEventListener('click', async () => {
+      const d = state.dictAiFlashcardDraft;
+      if (!d) return;
+      const customMeaning = floatingDictEl.querySelector('#lt-ai-fc-meaning-input')?.value?.trim() || d.primaryMeaningFa;
+      const customNotes = floatingDictEl.querySelector('#lt-ai-fc-notes-input')?.value?.trim() || '';
+      const aiExplanationLines = [
+        d.contextualNuanceFa || '',
+        d.mnemonicFa ? `ترفند حفظ: ${d.mnemonicFa}` : '',
+        d.commonMistakeFa ? `نکته مهم: ${d.commonMistakeFa}` : ''
+      ].filter(Boolean).join('\n');
+
+      await saveWordWithStatus(
+        Object.assign({}, info, {
+          word: d.word || info.word,
+          lemma: d.lemma || info.word,
+          phonetic: d.phonetic || info.phonetic,
+          cefr: d.cefr || info.cefr,
+          translation: customMeaning,
+          customNotes,
+          posGroups: d.posGroups || posGroupsList,
+          definitions: d.englishDefinition ? [d.englishDefinition] : info.definitions,
+          synonyms: d.synonyms || info.synonyms,
+          tatoebaExamples: d.examples || tatoebaList,
+          contextSentence: d.contextSentenceEn || info.contextSentence,
+          contextTranslation: d.contextSentenceFa || info.contextTranslation,
+          aiExplanation: aiExplanationLines,
+          aiCard: {
+            contextualNuanceFa: d.contextualNuanceFa,
+            registerFa: d.registerFa,
+            collocations: d.collocations,
+            synonyms: d.synonyms,
+            antonyms: d.antonyms,
+            wordFamily: d.wordFamily,
+            commonMistakeFa: d.commonMistakeFa,
+            mnemonicFa: d.mnemonicFa,
+            aiBadge: d.aiBadge,
+            generatedAt: d.generatedAt
+          }
+        }),
+        'learning'
+      );
+      info.translation = customMeaning;
+      state.dictAiFlashcardOpen = false;
+      state.dictAiFlashcardDraft = null;
+      renderFloatingDictionaryContent(info);
+    });
+
     const submitWordQaQuestion = async (rawQuestion) => {
       const qText = String(rawQuestion || '').trim();
       if (!qText || state.dictAiQaLoading) return;
@@ -1803,6 +2144,7 @@
       contextSentence: info.contextSentence || (activeCue ? activeCue.text : ''),
       contextTranslation: info.contextTranslation || (activeCue ? activeCue.translation : ''),
       aiExplanation: info.aiExplanation || '',
+      aiCard: info.aiCard || null,
       videoId: resolvedVideoId,
       videoTitle: resolvedVideoTitle,
       timestamp: activeCue ? Math.floor(activeCue.startMs / 1000) : (videoEl ? Math.floor(videoEl.currentTime || 0) : 0),
@@ -1973,23 +2315,43 @@
 
     let bodyHtml = '';
     if (state.activeTab === 'subtitles') {
+      const dockSavedIdx = buildExtensionSavedIndex();
+      const statusHtml = state.aiWholeVideoStatus
+        ? `<div class="lt-dock-ai-status is-${state.aiWholeVideoStatus.kind}">${escapeHtml(state.aiWholeVideoStatus.text)}</div>`
+        : '';
+      const aiBarHtml = state.cues.length
+        ? `<div class="lt-dock-ai-bar">
+            <div class="lt-dock-ai-bar-row">
+              <button type="button" class="lt-dock-ai-translate-btn" id="lt-dock-ai-translate-all-btn" ${state.aiTranslatingWholeVideo ? 'disabled' : ''}>
+                ${state.aiTranslatingWholeVideo ? 'در حال ترجمه یکجای کل ویدیو...' : `ترجمه یکجای کل زیرنویس (${state.cues.length} خط · ۱ درخواست)`}
+              </button>
+              ${state.aiWholeVideoStatus && state.aiWholeVideoStatus.kind !== 'error'
+                ? `<button type="button" class="lt-dock-ai-refresh-btn" id="lt-dock-ai-retranslate-btn" title="ترجمه مجدد بدون کش" ${state.aiTranslatingWholeVideo ? 'disabled' : ''}>↻</button>`
+                : ''}
+            </div>
+            ${statusHtml}
+          </div>`
+        : '';
+
       bodyHtml = state.cues.length
-        ? `<div class="lt-dock-cue-list" id="lt-dock-cue-list">
+        ? `${aiBarHtml}<div class="lt-dock-cue-list" id="lt-dock-cue-list">
             ${state.cues
-              .map(
-                (c, i) => `
+              .map((c, i) => {
+                const hl = renderHighlightedCueTextHtml(c.text, dockSavedIdx);
+                const pill = hl.count > 0 ? `<span class="lt-cue-saved-pill">★ ${hl.count}</span>` : '';
+                return `
               <div class="lt-dock-cue-row ${i === state.activeCueIndex ? 'is-active' : ''}" data-lt-cue-idx="${i}">
                 <button type="button" class="lt-cue-play-btn" data-lt-cue-seek="${i}">▶ ${formatTime(c.startMs / 1000)}</button>
                 <div class="lt-cue-texts">
-                  <div class="lt-cue-en">${escapeHtml(c.text)}</div>
+                  <div class="lt-cue-en">${hl.html}${pill}</div>
                   ${
                     c.translation
                       ? `<div class="lt-cue-fa" dir="rtl">${escapeHtml(c.translation)}</div>`
                       : `<div class="lt-cue-fa is-muted" dir="rtl" id="lt-dock-trans-${i}">...</div>`
                   }
                 </div>
-              </div>`
-              )
+              </div>`;
+              })
               .join('')}
           </div>`
         : `<div class="lt-dock-empty" style="padding:14px;color:#a1a1aa;font-size:12px;">در انتظار بارگذاری زیرنویس ویدیو...</div>`;
@@ -2063,6 +2425,25 @@
       </div>
       <div class="lt-dock-body">${bodyHtml}</div>
     `;
+
+    dockRoot.querySelector('#lt-dock-ai-translate-all-btn')?.addEventListener('click', () => {
+      runWholeVideoAiTranslation(false);
+    });
+
+    dockRoot.querySelector('#lt-dock-ai-retranslate-btn')?.addEventListener('click', () => {
+      runWholeVideoAiTranslation(true);
+    });
+
+    dockRoot.querySelectorAll('[data-lt-saved-word]').forEach((el) => {
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const w = el.getAttribute('data-lt-saved-word');
+        const row = el.closest('[data-lt-cue-idx]');
+        const idx = row ? Number(row.getAttribute('data-lt-cue-idx')) : -1;
+        const ctx = (idx >= 0 && state.cues[idx] && state.cues[idx].text) || '';
+        openWordDictionaryPopup(w, ctx, -1, -1);
+      });
+    });
 
     dockRoot.querySelectorAll('[data-lt-tab]').forEach((tabBtn) => {
       tabBtn.addEventListener('click', async () => {
@@ -2666,6 +3047,8 @@
       state.videoId = newVid;
       state.cues = [];
       state.activeCueIndex = -1;
+      state.aiTranslatingWholeVideo = false;
+      state.aiWholeVideoStatus = null;
       renderSubtitleOverlay(true);
       renderRightDock();
       window.dispatchEvent(new CustomEvent('LINGUATUBE_REQUEST_PROBE'));

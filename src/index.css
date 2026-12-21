@@ -297,3 +297,50 @@
   font-variant-numeric: tabular-nums;
   font-family: 'JetBrains Mono', 'Vazirmatn', monospace;
 }
+
+/* Saved Flashcard Highlighting (Always visible across all video transcripts & subtitles) */
+@layer components {
+  .saved-hl-transcript-learning {
+    background-color: rgba(245, 158, 11, 0.22);
+    border-bottom: 2px solid #d97706;
+    color: inherit;
+    border-radius: 4px;
+    padding: 0 3px;
+    cursor: pointer;
+    transition: background-color 120ms ease;
+  }
+  .saved-hl-transcript-learning:hover {
+    background-color: rgba(245, 158, 11, 0.36);
+  }
+  [data-theme="dark"] .saved-hl-transcript-learning {
+    background-color: rgba(245, 158, 11, 0.24);
+    border-bottom-color: #fbbf24;
+    color: #fef3c7;
+  }
+
+  .saved-hl-transcript-known {
+    background-color: rgba(16, 185, 129, 0.18);
+    border-bottom: 2px solid #059669;
+    color: inherit;
+    border-radius: 4px;
+    padding: 0 3px;
+    cursor: pointer;
+    transition: background-color 120ms ease;
+  }
+  .saved-hl-transcript-known:hover {
+    background-color: rgba(16, 185, 129, 0.3);
+  }
+  [data-theme="dark"] .saved-hl-transcript-known {
+    background-color: rgba(16, 185, 129, 0.22);
+    border-bottom-color: #34d399;
+    color: #d1fae5;
+  }
+
+  .saved-hl-transcript-ignored {
+    border-bottom: 1.5px dashed #94a3b8;
+    border-radius: 3px;
+    padding: 0 2px;
+    cursor: pointer;
+  }
+}
+

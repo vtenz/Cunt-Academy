@@ -7,6 +7,7 @@ import {
   formatTimestamp,
   toPersianDigits,
 } from '../utils/linguatubeLogic';
+import { RichFlashcardBack } from './RichFlashcardBack';
 
 interface VideoVocabularyViewProps {
   cards: LeitnerCard[];
@@ -24,6 +25,15 @@ interface VideoVocabularyViewProps {
       customNotesFa?: string;
       contextSentenceEn?: string;
       contextSentenceFa?: string;
+      aiExplanationFa?: string;
+      miniMeaningsFa?: string[];
+      posEntries?: LeitnerCard['posEntries'];
+      tatoebaExamples?: LeitnerCard['tatoebaExamples'];
+      englishDefinition?: string;
+      phonetic?: string;
+      cefr?: string;
+      lemma?: string;
+      aiCard?: LeitnerCard['aiCard'];
     }
   ) => void;
   onDeleteCard: (cardId: string) => void;
@@ -414,8 +424,16 @@ export const VideoVocabularyView: React.FC<VideoVocabularyViewProps> = ({
                             🔊
                           </button>
                           <div>
-                            <div className="text-lg font-black duo-text-main leading-tight">
-                              {card.word}
+                            <div className="text-lg font-black duo-text-main leading-tight flex flex-wrap items-center gap-1.5">
+                              <span>{card.word}</span>
+                              {card.aiCard && (
+                                <span
+                                  className="px-1.5 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/35 text-emerald-300 text-[9.5px] font-mono font-bold"
+                                  title="طراحی‌شده با هوش مصنوعی"
+                                >
+                                  AI
+                                </span>
+                              )}
                             </div>
                             <div className="text-xs font-mono duo-text-muted">
                               {card.phonetic} · {card.cefr || 'B1'} · جعبه {card.box}
@@ -476,8 +494,29 @@ export const VideoVocabularyView: React.FC<VideoVocabularyViewProps> = ({
                         </div>
                       )}
 
-                      {/* Expandable Full Back-of-Card Details (Multi-POS Meanings + Usage Examples) */}
-                      {(isExpanded || (card.posEntries && card.posEntries.length > 0)) && (
+                      {/* Expandable Full Back-of-Card Details (Rich AI Layout when available) */}
+                      {isExpanded && card.aiCard ? (
+                        <RichFlashcardBack
+                          compact
+                          data={{
+                            word: card.word,
+                            lemma: card.lemma,
+                            phonetic: card.phonetic,
+                            cefr: card.cefr,
+                            freqTag: card.freqTag,
+                            translationFa: card.translationFa,
+                            englishDefinition: card.englishDefinition,
+                            posEntries: card.posEntries,
+                            contextSentenceEn: card.contextSentenceEn,
+                            contextSentenceFa: card.contextSentenceFa,
+                            examples: card.tatoebaExamples,
+                            customNotesFa: card.customNotesFa,
+                            aiExplanationFa: card.aiExplanationFa,
+                            aiCard: card.aiCard,
+                          }}
+                          onSpeak={speakWord}
+                        />
+                      ) : (isExpanded || (card.posEntries && card.posEntries.length > 0)) && (
                         <div
                           dir="rtl"
                           className="p-3 rounded-xl duo-surface-main border-2 duo-border-color space-y-2 text-xs"

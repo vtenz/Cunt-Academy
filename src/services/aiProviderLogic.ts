@@ -357,3 +357,745 @@ export function parseAiJsonArray<T = string>(rawText: string): T[] | null {
   }
   return null;
 }
+
+// =============================================================================
+// Saved Flashcard Highlighting Across All Videos (Exact + Lemma + Phrases)
+// =============================================================================
+
+export interface SavedCardLike {
+  id?: string;
+  word: string;
+  lemma?: string;
+  status?: 'learning' | 'known' | 'ignored' | string;
+  translationFa?: string;
+  translation?: string;
+  box?: number;
+  isPhrase?: boolean;
+}
+
+export interface SavedFlashcardEntry {
+  key: string;
+  word: string;
+  lemma: string;
+  status: 'learning' | 'known' | 'ignored';
+  translationFa: string;
+  isPhrase: boolean;
+  tokens: string[];
+  tokenStems: string[];
+}
+
+export interface SavedFlashcardIndex {
+  byExact: Map<string, SavedFlashcardEntry>;
+  byLemma: Map<string, SavedFlashcardEntry>;
+  phrases: SavedFlashcardEntry[];
+}
+
+export interface TokenSavedMatch {
+  entry: SavedFlashcardEntry;
+  matchType: 'exact' | 'lemma' | 'phrase';
+  spanStart: number;
+  spanEnd: number;
+}
+
+const IRREGULAR_STEM_MAP: Record<string, string> = {
+  went: 'go', gone: 'go', goes: 'go', going: 'go',
+  was: 'be', were: 'be', been: 'be', am: 'be', is: 'be', are: 'be',
+  had: 'have', has: 'have', having: 'have',
+  did: 'do', does: 'do', done: 'do',
+  said: 'say', says: 'say',
+  made: 'make', makes: 'make', making: 'make',
+  took: 'take', taken: 'take', taking: 'take',
+  came: 'come', comes: 'come', coming: 'come',
+  saw: 'see', seen: 'see', sees: 'see', seeing: 'see',
+  knew: 'know', known: 'know', knows: 'know', knowing: 'know',
+  thought: 'think', thinking: 'think', thinks: 'think',
+  found: 'find', finds: 'find', finding: 'find',
+  told: 'tell', tells: 'tell', telling: 'tell',
+  became: 'become', becomes: 'become', becoming: 'become',
+  left: 'leave', leaves: 'leave', leaving: 'leave',
+  felt: 'feel', feels: 'feel', feeling: 'feel',
+  brought: 'bring', brings: 'bring', bringing: 'bring',
+  began: 'begin', begun: 'begin', beginning: 'begin',
+  kept: 'keep', keeps: 'keep', keeping: 'keep',
+  held: 'hold', holds: 'hold', holding: 'hold',
+  wrote: 'write', written: 'write', writes: 'write', writing: 'write',
+  stood: 'stand', stands: 'stand', standing: 'stand',
+  heard: 'hear', hears: 'hear', hearing: 'hear',
+  meant: 'mean', means: 'mean', meaning: 'mean',
+  met: 'meet', meets: 'meet', meeting: 'meet',
+  ran: 'run', runs: 'run', running: 'run',
+  paid: 'pay', pays: 'pay', paying: 'pay',
+  sat: 'sit', sits: 'sit', sitting: 'sit',
+  spoke: 'speak', spoken: 'speak', speaks: 'speak', speaking: 'speak',
+  got: 'get', gotten: 'get', gets: 'get', getting: 'get',
+  gave: 'give', given: 'give', gives: 'give', giving: 'give',
+  bought: 'buy', buys: 'buy', buying: 'buy',
+  caught: 'catch', catches: 'catch', catching: 'catch',
+  taught: 'teach', teaches: 'teach', teaching: 'teach',
+  won: 'win', wins: 'win', winning: 'win',
+  lost: 'lose', loses: 'lose', losing: 'lose',
+  built: 'build', builds: 'build', building: 'build',
+  sent: 'send', sends: 'send', sending: 'send',
+  spent: 'spend', spends: 'spend', spending: 'spend',
+  understood: 'understand', understands: 'understand', understanding: 'understand',
+  chosen: 'choose', chose: 'choose', chooses: 'choose', choosing: 'choose',
+  broken: 'break', broke: 'break', breaks: 'break', breaking: 'break',
+  driven: 'drive', drove: 'drive', drives: 'drive', driving: 'drive',
+  fallen: 'fall', fell: 'fall', falls: 'fall', falling: 'fall',
+  forgotten: 'forget', forgot: 'forget', forgets: 'forget', forgetting: 'forget',
+  hidden: 'hide', hid: 'hide', hides: 'hide', hiding: 'hide',
+  children: 'child', men: 'man', women: 'woman', people: 'person',
+  better: 'good', best: 'good', worse: 'bad', worst: 'bad',
+};
+
+export function normalizeSubtitleWord(raw: string): string {
+  return String(raw || '')
+    .toLowerCase()
+    .replace(/^[^a-z0-9\u00C0-\u024F']+|[^a-z0-9\u00C0-\u024F']+$/gi, '')
+    .replace(/^'+|'+$/g, '')
+    .trim();
+}
+
+export function stemEnglishWordBasic(raw: string): string {
+  const clean = normalizeSubtitleWord(raw);
+  if (!clean) return '';
+  if (IRREGULAR_STEM_MAP[clean]) return IRREGULAR_STEM_MAP[clean];
+  if (clean.length <= 3) return clean;
+
+  if (clean.length > 5 && clean.endsWith('ies')) {
+    return clean.slice(0, -3) + 'y';
+  }
+  if (clean.length > 5 && clean.endsWith('ied')) {
+    return clean.slice(0, -3) + 'y';
+  }
+  if (clean.length > 5 && clean.endsWith('ing')) {
+    const base = clean.slice(0, -3);
+    if (base.length >= 3 && base[base.length - 1] === base[base.length - 2]) {
+      return base.slice(0, -1);
+    }
+    return base;
+  }
+  if (clean.length > 4 && clean.endsWith('ed')) {
+    const base = clean.slice(0, -2);
+    if (base.length >= 3 && base[base.length - 1] === base[base.length - 2]) {
+      return base.slice(0, -1);
+    }
+    return base;
+  }
+  if (clean.length > 4 && /(ches|shes|sses|xes|zes|oes)$/.test(clean)) {
+    return clean.slice(0, -2);
+  }
+  if (clean.length > 3 && clean.endsWith('s') && !/(ss|us|is)$/.test(clean)) {
+    return clean.slice(0, -1);
+  }
+  return clean;
+}
+
+export function buildSavedFlashcardIndex(cards: SavedCardLike[]): SavedFlashcardIndex {
+  const byExact = new Map<string, SavedFlashcardEntry>();
+  const byLemma = new Map<string, SavedFlashcardEntry>();
+  const phrases: SavedFlashcardEntry[] = [];
+
+  for (const card of cards || []) {
+    if (!card || !card.word) continue;
+    const rawWords = String(card.word)
+      .trim()
+      .split(/\s+/)
+      .map(normalizeSubtitleWord)
+      .filter(Boolean);
+    if (rawWords.length === 0) continue;
+
+    const key = rawWords.join(' ');
+    const status: 'learning' | 'known' | 'ignored' =
+      card.status === 'known'
+        ? 'known'
+        : card.status === 'ignored'
+          ? 'ignored'
+          : 'learning';
+    const isPhrase = Boolean(card.isPhrase || rawWords.length > 1);
+    const explicitLemma = card.lemma ? normalizeSubtitleWord(card.lemma) : '';
+    const lemma = isPhrase
+      ? rawWords.map(stemEnglishWordBasic).join(' ')
+      : stemEnglishWordBasic(explicitLemma || key);
+
+    const entry: SavedFlashcardEntry = {
+      key,
+      word: String(card.word).trim(),
+      lemma,
+      status,
+      translationFa: String(card.translationFa || card.translation || '').trim(),
+      isPhrase,
+      tokens: rawWords,
+      tokenStems: rawWords.map(stemEnglishWordBasic),
+    };
+
+    if (isPhrase && rawWords.length > 1) {
+      if (!byExact.has(key)) {
+        phrases.push(entry);
+      }
+      byExact.set(key, entry);
+      continue;
+    }
+
+    const existing = byExact.get(key);
+    // Prioritize learning flashcards if duplicates exist
+    if (!existing || (existing.status !== 'learning' && entry.status === 'learning')) {
+      byExact.set(key, entry);
+    }
+
+    const lemmaKeys = [lemma];
+    if (explicitLemma) lemmaKeys.push(explicitLemma);
+    for (const lk of lemmaKeys) {
+      if (!lk || lk.length < 3) continue;
+      const existingLemma = byLemma.get(lk);
+      if (!existingLemma || (existingLemma.status !== 'learning' && entry.status === 'learning')) {
+        byLemma.set(lk, entry);
+      }
+    }
+  }
+
+  // Sort multi-word phrases longest-first so "in the long run" beats "long run"
+  phrases.sort((a, b) => b.tokens.length - a.tokens.length);
+
+  return { byExact, byLemma, phrases };
+}
+
+export function findSavedMatchesForWordList(
+  wordList: string[],
+  index: SavedFlashcardIndex
+): Array<TokenSavedMatch | null> {
+  const n = wordList.length;
+  const matches: Array<TokenSavedMatch | null> = new Array(n).fill(null);
+  if (n === 0 || (index.byExact.size === 0 && index.phrases.length === 0)) {
+    return matches;
+  }
+
+  const norms = wordList.map(normalizeSubtitleWord);
+  const stems = norms.map(stemEnglishWordBasic);
+
+  // 1. Multi-word phrase matches first (supports inflections like "going through" -> "go through")
+  if (index.phrases.length > 0) {
+    for (let i = 0; i < n; i++) {
+      if (matches[i]) continue;
+      for (const phrase of index.phrases) {
+        const len = phrase.tokens.length;
+        if (i + len > n) continue;
+        let ok = true;
+        for (let k = 0; k < len; k++) {
+          const wNorm = norms[i + k];
+          const wStem = stems[i + k];
+          if (wNorm !== phrase.tokens[k] && (!wStem || wStem !== phrase.tokenStems[k])) {
+            ok = false;
+            break;
+          }
+        }
+        if (ok) {
+          const spanMatch: TokenSavedMatch = {
+            entry: phrase,
+            matchType: 'phrase',
+            spanStart: i,
+            spanEnd: i + len - 1,
+          };
+          for (let k = 0; k < len; k++) {
+            matches[i + k] = spanMatch;
+          }
+          break;
+        }
+      }
+    }
+  }
+
+  // 2. Single-word exact then lemma/inflection matches
+  for (let i = 0; i < n; i++) {
+    if (matches[i]) continue;
+    const norm = norms[i];
+    if (!norm) continue;
+    const exactHit = index.byExact.get(norm);
+    if (exactHit && !exactHit.isPhrase) {
+      matches[i] = {
+        entry: exactHit,
+        matchType: 'exact',
+        spanStart: i,
+        spanEnd: i,
+      };
+      continue;
+    }
+    const stem = stems[i];
+    if (stem && stem.length >= 3) {
+      const lemmaHit = index.byLemma.get(stem);
+      if (lemmaHit) {
+        matches[i] = {
+          entry: lemmaHit,
+          matchType: 'lemma',
+          spanStart: i,
+          spanEnd: i,
+        };
+      }
+    }
+  }
+
+  return matches;
+}
+
+// =============================================================================
+// Quota-Saving One-Shot Whole-Video AI Subtitle Translation (0||line Protocol)
+// =============================================================================
+
+export const ONE_SHOT_MAX_CHARS = 18000;
+export const ONE_SHOT_MAX_LINES = 250;
+
+export interface IndexedSubtitleLine {
+  index: number;
+  text: string;
+}
+
+export interface DeduplicatedSubtitlePlan {
+  uniqueLines: IndexedSubtitleLine[];
+  /** Maps each original cue index to the representative index in uniqueLines (or -1 if empty). */
+  originToUniqueIdx: number[];
+  duplicateCount: number;
+}
+
+const PERSIAN_ARABIC_DIGITS = '۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩';
+
+function normalizeIndexDigits(rawDigits: string): string {
+  return rawDigits.replace(/[۰-۹٠-٩]/g, (ch) => {
+    const pos = PERSIAN_ARABIC_DIGITS.indexOf(ch);
+    return pos === -1 ? ch : String(pos % 10);
+  });
+}
+
+export function sanitizeSubtitleLineForBatch(raw: string): string {
+  return String(raw || '')
+    .replace(/\r?\n+/g, ' ')
+    .replace(/\|\|/g, '|')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function deduplicateSubtitleLines(lines: string[]): DeduplicatedSubtitlePlan {
+  const uniqueLines: IndexedSubtitleLine[] = [];
+  const seen = new Map<string, number>();
+  const originToUniqueIdx: number[] = [];
+  let duplicateCount = 0;
+
+  for (let i = 0; i < lines.length; i++) {
+    const cleaned = sanitizeSubtitleLineForBatch(lines[i]);
+    if (!cleaned) {
+      originToUniqueIdx.push(-1);
+      continue;
+    }
+    const dedupKey = cleaned.toLowerCase();
+    if (seen.has(dedupKey)) {
+      originToUniqueIdx.push(seen.get(dedupKey)!);
+      duplicateCount += 1;
+    } else {
+      const uid = uniqueLines.length;
+      seen.set(dedupKey, uid);
+      uniqueLines.push({ index: uid, text: cleaned });
+      originToUniqueIdx.push(uid);
+    }
+  }
+
+  return { uniqueLines, originToUniqueIdx, duplicateCount };
+}
+
+export function planSubtitleTranslationBatches(
+  indexedLines: IndexedSubtitleLine[],
+  maxChars = ONE_SHOT_MAX_CHARS,
+  maxLines = ONE_SHOT_MAX_LINES
+): IndexedSubtitleLine[][] {
+  if (!indexedLines.length) return [];
+  const batches: IndexedSubtitleLine[][] = [];
+  let current: IndexedSubtitleLine[] = [];
+  let currentChars = 0;
+
+  for (const item of indexedLines) {
+    const lineCost = String(item.index).length + 2 + item.text.length + 1;
+    const exceedsLines = current.length >= maxLines;
+    const exceedsChars = current.length > 0 && currentChars + lineCost > maxChars;
+    if (exceedsLines || exceedsChars) {
+      batches.push(current);
+      current = [];
+      currentChars = 0;
+    }
+    current.push(item);
+    currentChars += lineCost;
+  }
+
+  if (current.length > 0) {
+    batches.push(current);
+  }
+  return batches;
+}
+
+export function buildOneShotBatchPrompt(
+  batch: IndexedSubtitleLine[],
+  sourceLang = 'en',
+  targetLang = 'fa'
+): string {
+  const payload = batch.map((item) => `${item.index}||${item.text}`).join('\n');
+  const langLabel =
+    targetLang === 'fa'
+      ? 'natural, fluent, spoken Persian (فارسی روان و محاوره‌ای، نه تحت‌اللفظی)'
+      : targetLang;
+  return `Translate ALL ${batch.length} subtitle lines below from ${sourceLang} into ${langLabel}.
+CRITICAL FORMAT RULES:
+- Read the full context across all lines so pronouns, idioms, and tone stay consistent across the entire video.
+- Output EXACTLY one translated line per input line, preserving each numeric ID verbatim.
+- Format strictly as: ID||translation
+- Do NOT add explanations, headings, bullet points, quotes, markdown, or extra blank lines.
+- Do NOT merge or split lines.
+
+LINES:
+${payload}`;
+}
+
+export function parseOneShotBatchResponse(
+  rawText: string,
+  expectedIndices: number[]
+): Record<number, string> {
+  const out: Record<number, string> = {};
+  if (!expectedIndices.length) return out;
+  const expectedSet = new Set(expectedIndices);
+
+  let text = String(rawText || '').trim();
+  if (!text) return out;
+
+  // Strip optional markdown code fences
+  const fenceMatch = text.match(/```(?:text|txt|json|markdown)?\s*([\s\S]*?)```/i);
+  if (fenceMatch && fenceMatch[1]) {
+    text = fenceMatch[1].trim();
+  }
+
+  // 1. Primary ultra-reliable indexed parser: `12||ترجمه` (accepts |, ||, [12], 12:, 12) too)
+  const rawLines = text
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  for (const line of rawLines) {
+    const match = line.match(
+      /^\[?([0-9۰-۹٠-٩]+)\]?\s*(?:\|\||\||::|:|\)|\.)\s*(.+)$/
+    );
+    if (!match) continue;
+    const idx = Number(normalizeIndexDigits(match[1]));
+    const value = match[2]
+      .replace(/^\|\s*/, '')
+      .replace(/^["'«]|["'»]$/g, '')
+      .trim();
+    if (Number.isInteger(idx) && expectedSet.has(idx) && value) {
+      out[idx] = value;
+    }
+  }
+
+  if (Object.keys(out).length >= Math.max(1, Math.floor(expectedIndices.length * 0.5))) {
+    return out;
+  }
+
+  // 2. Fallback: JSON array/object if provider insisted on JSON
+  const jsonArr = parseAiJsonArray<string>(rawText);
+  if (Array.isArray(jsonArr) && jsonArr.length > 0) {
+    for (let i = 0; i < expectedIndices.length; i++) {
+      const val = String(jsonArr[i] || '').trim();
+      if (val && !(expectedIndices[i] in out)) {
+        out[expectedIndices[i]] = val;
+      }
+    }
+    if (Object.keys(out).length > 0) return out;
+  }
+
+  // 3. Fallback: exact line count without IDs
+  const cleanNonEmpty = rawLines.filter((l) => !/^(?:LINES|OUTPUT|TRANSLATIONS?):?$/i.test(l));
+  if (cleanNonEmpty.length === expectedIndices.length) {
+    for (let i = 0; i < expectedIndices.length; i++) {
+      const stripped = cleanNonEmpty[i].replace(/^\[?\d+\]?\s*(?:\|\||\||:)\s*/, '').trim();
+      if (stripped) {
+        out[expectedIndices[i]] = stripped;
+      }
+    }
+  }
+
+  return out;
+}
+
+// =============================================================================
+// Pro AI Flashcard Designer (Prompt Builder + Resilient Parser + Formatter)
+// =============================================================================
+
+export interface AiFlashcardExample {
+  en: string;
+  fa: string;
+  contextTag?: string;
+}
+
+export interface AiFlashcardPosEntry {
+  pos: string;
+  terms: string[];
+}
+
+export interface AiFlashcardCollocationItem {
+  phrase: string;
+  meaningFa: string;
+}
+
+export interface AiFlashcardDraft {
+  word: string;
+  lemma: string;
+  isPhrase: boolean;
+  phonetic: string;
+  cefr: string;
+  registerFa: string;
+  primaryMeaningFa: string;
+  contextualNuanceFa: string;
+  englishDefinition: string;
+  posEntries: AiFlashcardPosEntry[];
+  contextSentenceEn: string;
+  contextSentenceFa: string;
+  examples: AiFlashcardExample[];
+  collocations: AiFlashcardCollocationItem[];
+  synonyms: string[];
+  antonyms: string[];
+  wordFamily: string[];
+  commonMistakeFa: string;
+  mnemonicFa: string;
+  aiBadge: string;
+  generatedAt: number;
+}
+
+export interface AiFlashcardDesignInput {
+  word: string;
+  contextSentenceEn?: string;
+  contextSentenceFa?: string;
+  videoTitle?: string;
+  currentMeaningFa?: string;
+  fallbackPhonetic?: string;
+  fallbackCefr?: string;
+}
+
+export function buildAiFlashcardPrompt(input: AiFlashcardDesignInput): string {
+  const word = String(input.word || '').trim();
+  const ctxEn = String(input.contextSentenceEn || '').trim();
+  const ctxFa = String(input.contextSentenceFa || '').trim();
+  const videoTitle = String(input.videoTitle || '').trim();
+
+  return `You are a world-class English-to-Persian lexicographer and flashcard designer for advanced language learners.
+Design ONE ultra-clear, deeply accurate, beautifully organized study flashcard for the English word or phrase: "${word}"
+
+Context from the video the learner is watching:
+${videoTitle ? `- Video title: "${videoTitle}"\n` : ''}- Subtitle sentence (EN): "${ctxEn || word}"
+${ctxFa ? `- Rough subtitle translation (may be imperfect, fix it if wrong!): "${ctxFa}"\n` : ''}
+CRITICAL ACCURACY RULES:
+- Prioritize the TRUE contextual meaning in that exact sentence (never blindly copy a dumb word-for-word translation).
+- Write all Persian meanings and explanations in natural, fluent, modern Persian (فارسی روان و دقیق، نه تحت‌اللفظی و ماشینی).
+- Include ALL important distinct meanings of this word/phrase grouped by part of speech (noun, verb, adjective, idiom, etc.).
+- Give 2–3 natural, everyday English example sentences using the target word/phrase with accurate Persian translations.
+- Keep every field concise, crisp, and visually scannable on the back of a flashcard.
+
+Return ONLY valid JSON with these exact keys:
+{
+  "lemma": "base dictionary form in English",
+  "phonetic": "IPA transcription like /rɪˈzɪl.jənt/",
+  "cefr": "A1 | A2 | B1 | B2 | C1 | C2",
+  "registerFa": "لحن و سطح کاربرد (مثلاً: روزمره و محاوره‌ای / نیمه‌رسمی / رسمی / اصطلاح عامیانه)",
+  "primaryMeaningFa": "دقیق‌ترین و طبیعی‌ترین معنی فارسی دقیقاً در همین جمله (کوتاه و شفاف، ۱ تا ۴ کلمه)",
+  "contextualNuanceFa": "توضیح شفاف در ۱–۲ جمله که چرا در این دیالوگ دقیقاً این معنی را می‌دهد، بار معنایی‌اش چیست و چه تفاوتی با معانی دیگرش دارد",
+  "englishDefinition": "One crisp learner-friendly English definition matching the contextual meaning",
+  "contextSentenceFa": "ترجمه روان و طبیعی کل جمله زیرنویس انگلیسی به فارسی",
+  "posEntries": [
+    { "pos": "noun / verb / adj / phrasal verb / idiom", "terms": ["معنی اول", "معنی دوم", "معنی سوم"] }
+  ],
+  "examples": [
+    { "en": "Natural everyday English sentence using the word", "fa": "ترجمه فارسی روان و دقیق", "contextTag": "روزمره / کاری / فیلم" }
+  ],
+  "collocations": [
+    { "phrase": "natural collocation with the word", "meaningFa": "معنی فارسی هم‌نشینی" }
+  ],
+  "synonyms": ["synonym1", "synonym2", "synonym3"],
+  "antonyms": ["antonym1", "antonym2"],
+  "wordFamily": ["noun form (n)", "verb form (v)", "adverb form (adv)"],
+  "commonMistakeFa": "اشتباه رایج فارسی‌زبانان با این کلمه یا خالی بگذارید اگر ندارد",
+  "mnemonicFa": "یک ترفند کوتاه، خلاقانه و به یادماندنی (تصویرسازی ذهنی یا ریشه‌شناسی) برای حفظ دائمی کلمه"
+}`;
+}
+
+function cleanStringList(raw: unknown, maxItems = 6, maxLen = 80): string[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of raw) {
+    const str = String(item || '').trim().slice(0, maxLen);
+    if (!str) continue;
+    const key = str.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(str);
+    if (out.length >= maxItems) break;
+  }
+  return out;
+}
+
+export function parseAiFlashcardResponse(
+  rawText: string,
+  input: AiFlashcardDesignInput,
+  aiBadge = 'AI'
+): AiFlashcardDraft | null {
+  const parsed = parseAiJsonObject<Record<string, unknown>>(rawText);
+  if (!parsed) return null;
+
+  const word = String(input.word || '').trim().toLowerCase();
+  if (!word) return null;
+
+  const primaryMeaningFa = String(parsed.primaryMeaningFa || parsed.translationFa || '').trim();
+  if (!primaryMeaningFa) return null;
+
+  const validCefr = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+  const rawCefr = String(parsed.cefr || input.fallbackCefr || 'B2').trim().toUpperCase();
+  const cefr = validCefr.includes(rawCefr) ? rawCefr : String(input.fallbackCefr || 'B2');
+
+  const rawPos = Array.isArray(parsed.posEntries) ? parsed.posEntries : [];
+  const posEntries: AiFlashcardPosEntry[] = [];
+  for (const entry of rawPos) {
+    if (!entry || typeof entry !== 'object') continue;
+    const e = entry as { pos?: unknown; terms?: unknown };
+    const pos = String(e.pos || 'word').trim().slice(0, 40);
+    const terms = cleanStringList(e.terms, 6, 80);
+    if (terms.length > 0) {
+      posEntries.push({ pos, terms });
+    }
+    if (posEntries.length >= 5) break;
+  }
+  if (posEntries.length === 0) {
+    posEntries.push({
+      pos: /\s+/.test(word) ? 'phrase / idiom' : 'word',
+      terms: [primaryMeaningFa],
+    });
+  }
+
+  const rawExamples = Array.isArray(parsed.examples) ? parsed.examples : [];
+  const examples: AiFlashcardExample[] = [];
+  for (const ex of rawExamples) {
+    if (!ex || typeof ex !== 'object') continue;
+    const item = ex as { en?: unknown; fa?: unknown; contextTag?: unknown };
+    const en = String(item.en || '').trim().slice(0, 260);
+    const fa = String(item.fa || '').trim().slice(0, 320);
+    const contextTag = String(item.contextTag || '').trim().slice(0, 30);
+    if (en) {
+      examples.push({ en, fa, ...(contextTag ? { contextTag } : {}) });
+    }
+    if (examples.length >= 4) break;
+  }
+
+  const rawCollocations = Array.isArray(parsed.collocations) ? parsed.collocations : [];
+  const collocations: AiFlashcardCollocationItem[] = [];
+  for (const c of rawCollocations) {
+    if (typeof c === 'string') {
+      const s = c.trim().slice(0, 80);
+      if (s) collocations.push({ phrase: s, meaningFa: '' });
+    } else if (c && typeof c === 'object') {
+      const item = c as { phrase?: unknown; meaningFa?: unknown };
+      const phrase = String(item.phrase || '').trim().slice(0, 80);
+      const meaningFa = String(item.meaningFa || '').trim().slice(0, 120);
+      if (phrase) collocations.push({ phrase, meaningFa });
+    }
+    if (collocations.length >= 5) break;
+  }
+
+  const lemma = String(parsed.lemma || word).trim().toLowerCase() || word;
+  const phoneticRaw = String(parsed.phonetic || input.fallbackPhonetic || '').trim();
+  const phonetic = phoneticRaw || `/${word}/`;
+
+  return {
+    word,
+    lemma,
+    isPhrase: /\s+/.test(word),
+    phonetic,
+    cefr,
+    registerFa: String(parsed.registerFa || '').trim().slice(0, 80),
+    primaryMeaningFa: primaryMeaningFa.slice(0, 200),
+    contextualNuanceFa: String(parsed.contextualNuanceFa || '').trim().slice(0, 600),
+    englishDefinition: String(parsed.englishDefinition || '').trim().slice(0, 300),
+    posEntries,
+    contextSentenceEn: String(input.contextSentenceEn || '').trim().slice(0, 320),
+    contextSentenceFa: String(parsed.contextSentenceFa || input.contextSentenceFa || '').trim().slice(0, 360),
+    examples,
+    collocations,
+    synonyms: cleanStringList(parsed.synonyms, 5, 48),
+    antonyms: cleanStringList(parsed.antonyms, 4, 48),
+    wordFamily: cleanStringList(parsed.wordFamily, 5, 60),
+    commonMistakeFa: String(parsed.commonMistakeFa || '').trim().slice(0, 320),
+    mnemonicFa: String(parsed.mnemonicFa || '').trim().slice(0, 360),
+    aiBadge,
+    generatedAt: Date.now(),
+  };
+}
+
+export function formatAiCardExplanationFa(draft: AiFlashcardDraft): string {
+  const parts: string[] = [];
+  if (draft.contextualNuanceFa) parts.push(draft.contextualNuanceFa);
+  if (draft.mnemonicFa) parts.push(`ترفند حفظ: ${draft.mnemonicFa}`);
+  if (draft.commonMistakeFa) parts.push(`نکته مهم: ${draft.commonMistakeFa}`);
+  if (draft.collocations.length > 0) {
+    const colStr = draft.collocations
+      .slice(0, 3)
+      .map((c) => (c.meaningFa ? `${c.phrase} (${c.meaningFa})` : c.phrase))
+      .join('، ');
+    parts.push(`هم‌نشینی‌ها: ${colStr}`);
+  }
+  return parts.join('\n').slice(0, 1900);
+}
+
+export function aiFlashcardDraftToLeitnerCardPatch(
+  draft: AiFlashcardDraft,
+  overrides?: {
+    translationFa?: string;
+    customNotesFa?: string;
+    videoId?: string;
+    videoTitle?: string;
+    videoTimestampSec?: number;
+  }
+) {
+  const finalTranslation = String(overrides?.translationFa ?? draft.primaryMeaningFa).trim() || draft.primaryMeaningFa;
+  const miniMeaningsFa = Array.from(
+    new Set([finalTranslation, ...draft.posEntries.flatMap((p) => p.terms)])
+  ).slice(0, 6);
+
+  const tatoebaExamples: Array<{ en: string; fa: string; source: 'Tatoeba' | 'Corpus' }> = [];
+  for (const ex of draft.examples) {
+    tatoebaExamples.push({ en: ex.en, fa: ex.fa, source: 'Corpus' });
+  }
+
+  return {
+    word: draft.word,
+    lemma: draft.lemma || draft.word,
+    isPhrase: draft.isPhrase,
+    phonetic: draft.phonetic,
+    cefr: draft.cefr,
+    translationFa: finalTranslation,
+    miniMeaningsFa,
+    englishDefinition: draft.englishDefinition,
+    posEntries: draft.posEntries,
+    tatoebaExamples,
+    contextSentenceEn: draft.contextSentenceEn,
+    contextSentenceFa: draft.contextSentenceFa,
+    aiExplanationFa: formatAiCardExplanationFa(draft),
+    customNotesFa: overrides?.customNotesFa !== undefined ? overrides.customNotesFa.trim() : undefined,
+    aiCard: {
+      contextualNuanceFa: draft.contextualNuanceFa,
+      registerFa: draft.registerFa,
+      collocations: draft.collocations,
+      synonyms: draft.synonyms,
+      antonyms: draft.antonyms,
+      wordFamily: draft.wordFamily,
+      commonMistakeFa: draft.commonMistakeFa,
+      mnemonicFa: draft.mnemonicFa,
+      aiBadge: draft.aiBadge,
+      generatedAt: draft.generatedAt,
+    },
+    ...(overrides?.videoId ? { videoId: overrides.videoId } : {}),
+    ...(overrides?.videoTitle ? { videoTitle: overrides.videoTitle } : {}),
+    ...(overrides?.videoTimestampSec !== undefined ? { videoTimestampSec: overrides.videoTimestampSec } : {}),
+  };
+}
+
+

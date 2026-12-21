@@ -15,6 +15,16 @@ import {
   DAY_MS,
 } from '../utils/linguatubeLogic';
 import { requestOnDemandGeminiCoachTip } from '../services/geminiService';
+import {
+  AiFlashcardDraft,
+  aiFlashcardDraftToLeitnerCardPatch,
+  designFlashcardWithAi,
+  formatAiModelBadge,
+  hasConfiguredAiKey,
+  loadAiProviderConfig,
+} from '../services/aiProviderService';
+import { RichFlashcardBack } from './RichFlashcardBack';
+import { AiFlashcardPreviewModal } from './AiFlashcardPreviewModal';
 
 export type PortalSubView = 'phrasepump' | 'saved' | 'drills' | 'settings';
 export type PracticeStudioMode = 'flashcards' | 'cloze' | 'dictation' | 'builder' | 'match';
@@ -36,6 +46,13 @@ interface LeitnerCenterViewProps {
       contextSentenceFa?: string;
       aiExplanationFa?: string;
       miniMeaningsFa?: string[];
+      posEntries?: LeitnerCard['posEntries'];
+      tatoebaExamples?: LeitnerCard['tatoebaExamples'];
+      englishDefinition?: string;
+      phonetic?: string;
+      cefr?: string;
+      lemma?: string;
+      aiCard?: LeitnerCard['aiCard'];
     }
   ) => void;
   onUpdateCardStatus: (cardId: string, status: 'learning' | 'known' | 'ignored') => void;
@@ -75,6 +92,14 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
   const [editBackContextFa, setEditBackContextFa] = useState<string>('');
   const [flashcardAiLoadingId, setFlashcardAiLoadingId] = useState<string | null>(null);
   const [flashcardAiGeneratedMap, setFlashcardAiGeneratedMap] = useState<Record<string, string>>({});
+
+  // Upgrade existing flashcard back with AI + Preview & Confirm Modal
+  const [upgradeModalCard, setUpgradeModalCard] = useState<LeitnerCard | null>(null);
+  const [upgradeLoading, setUpgradeLoading] = useState<boolean>(false);
+  const [upgradeError, setUpgradeError] = useState<string | null>(null);
+  const [upgradeDraft, setUpgradeDraft] = useState<AiFlashcardDraft | null>(null);
+  const [upgradeLatencyMs, setUpgradeLatencyMs] = useState<number | null>(null);
+  const [upgradeBadge, setUpgradeBadge] = useState<string>('');
 
   // Saved Table Row Editor State
   const [editingSavedRowId, setEditingSavedRowId] = useState<string | null>(null);
@@ -137,6 +162,70 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
     setIsEditingCardBack(false);
     setLastGradedFeedback(`✓ معنی و یادداشت پشت کارت «${activePumpCard.word}» ذخیره شد`);
     setTimeout(() => setLastGradedFeedback(null), 3000);
+  };
+
+  const handleOpenUpgradeWithAi = async (card: LeitnerCard) => {
+    const cfg = loadAiProviderConfig();
+    setUpgradeModalCard(card);
+    setUpgradeBadge(hasConfiguredAiKey(cfg) ? formatAiModelBadge(cfg) : '');
+    setUpgradeError(null);
+    setUpgradeDraft(null);
+    setUpgradeLatencyMs(null);
+    setUpgradeLoading(true);
+    try {
+      const res = await designFlashcardWithAi(
+        {
+          word: card.word,
+          contextSentenceEn: card.contextSentenceEn,
+          contextSentenceFa: card.contextSentenceFa,
+          videoTitle: card.videoTitle,
+          currentMeaningFa: card.translationFa,
+          fallbackPhonetic: card.phonetic,
+          fallbackCefr: card.cefr,
+        },
+        cfg
+      );
+      setUpgradeDraft(res.draft);
+      setUpgradeLatencyMs(res.latencyMs);
+      setUpgradeBadge(res.badge);
+    } catch (err) {
+      setUpgradeError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setUpgradeLoading(false);
+    }
+  };
+
+  const handleConfirmUpgradeCard = ({
+    draft,
+    translationFa,
+    customNotesFa,
+  }: {
+    draft: AiFlashcardDraft;
+    translationFa: string;
+    customNotesFa: string;
+  }) => {
+    if (!upgradeModalCard) return;
+    const patch = aiFlashcardDraftToLeitnerCardPatch(draft, {
+      translationFa,
+      customNotesFa: customNotesFa || upgradeModalCard.customNotesFa,
+    });
+    onUpdateCardBack(upgradeModalCard.id, {
+      translationFa: patch.translationFa,
+      customNotesFa: patch.customNotesFa,
+      contextSentenceFa: patch.contextSentenceFa,
+      aiExplanationFa: patch.aiExplanationFa,
+      miniMeaningsFa: patch.miniMeaningsFa,
+      posEntries: patch.posEntries,
+      tatoebaExamples: patch.tatoebaExamples,
+      englishDefinition: patch.englishDefinition,
+      phonetic: patch.phonetic,
+      cefr: patch.cefr,
+      lemma: patch.lemma,
+      aiCard: patch.aiCard,
+    });
+    setUpgradeModalCard(null);
+    setLastGradedFeedback(`پشت کارت «${draft.word}» با طراحی حرفه‌ای AI به‌روزرسانی شد`);
+    setTimeout(() => setLastGradedFeedback(null), 3500);
   };
 
   const speakText = (text: string) => {
@@ -646,191 +735,84 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                             </div>
                           </form>
                         ) : (
-                          <>
-                            <span className="text-[11px] font-bold uppercase tracking-widest text-emerald-400 mb-2">
-                              BACK • معانی کامل به تفکیک نقش دستوری، جملات کاربردی و یادداشت شخصی
-                            </span>
-                            <div className="text-xl font-black text-white mb-1">
-                              {activePumpCard.word}
-                            </div>
-                            <div
-                              dir="rtl"
-                              data-testid="flashcard-back-translation"
-                              className="text-2xl font-black text-emerald-400 mb-3"
-                            >
-                              {activePumpCard.translationFa}
-                            </div>
+                          <div className="w-full max-w-2xl mx-auto space-y-3">
+                            <RichFlashcardBack
+                              data={{
+                                word: activePumpCard.word,
+                                lemma: activePumpCard.lemma,
+                                phonetic: activePumpCard.phonetic,
+                                cefr: activePumpCard.cefr,
+                                freqTag: activePumpCard.freqTag,
+                                translationFa: activePumpCard.translationFa,
+                                englishDefinition: activePumpCard.englishDefinition,
+                                posEntries: activePumpCard.posEntries,
+                                contextSentenceEn: activePumpCard.contextSentenceEn,
+                                contextSentenceFa: activePumpCard.contextSentenceFa,
+                                examples: activePumpCard.tatoebaExamples,
+                                customNotesFa: activePumpCard.customNotesFa,
+                                aiExplanationFa:
+                                  flashcardAiGeneratedMap[activePumpCard.id] ||
+                                  activePumpCard.aiExplanationFa,
+                                aiCard: activePumpCard.aiCard,
+                              }}
+                              onSpeak={speakText}
+                            />
 
-                            {/* Detailed Multi-POS Meanings Box on the Back of the Card */}
-                            {activePumpCard.posEntries && activePumpCard.posEntries.length > 0 && (
-                              <div
-                                dir="rtl"
-                                data-testid="flashcard-back-pos-groups"
-                                className="w-full max-w-xl bg-[#0B0D14]/90 border border-white/15 rounded-xl p-3 mb-3 text-right space-y-1.5"
-                              >
-                                <div className="text-[11px] font-extrabold text-sky-300 mb-1">
-                                  📚 معانی مختلف واژه به تفکیک نقش دستوری (Part of Speech):
-                                </div>
-                                {activePumpCard.posEntries.map((pe, idx) => (
-                                  <div
-                                    key={idx}
-                                    className="flex items-baseline justify-between gap-3 py-1 border-b border-white/5 last:border-none text-xs"
-                                  >
-                                    <span className="text-slate-100 font-bold">
-                                      {pe.terms.join('، ')}
-                                    </span>
-                                    <span
-                                      dir="ltr"
-                                      className="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-mono text-[10px] font-bold shrink-0"
-                                    >
-                                      {pe.pos}
-                                    </span>
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-
-                            {/* User's Editable Custom Notes on the Back of the Card */}
-                            {activePumpCard.customNotesFa && (
-                              <div
-                                dir="rtl"
-                                data-testid="flashcard-back-custom-notes"
-                                className="text-xs font-bold text-amber-200 bg-amber-500/15 border border-amber-500/35 px-3.5 py-2 rounded-xl mb-3 max-w-xl w-full text-right"
-                              >
-                                📝 یادداشت شما: {activePumpCard.customNotesFa}
-                              </div>
-                            )}
-
-                            {/* Usage Example Sentences at the Bottom of the Flashcard Back */}
-                            <div
-                              dir="rtl"
-                              data-testid="flashcard-back-usage-examples"
-                              onClick={(e) => e.stopPropagation()}
-                              className="w-full max-w-xl bg-violet-950/35 border border-violet-500/35 rounded-xl p-3 mb-3 text-right space-y-2"
-                            >
-                              <div className="text-[11px] font-extrabold text-violet-300">
-                                💬 جمله‌های نمونه کاربردی که واژه با این منظور در آن‌ها استفاده شده:
-                              </div>
-                              {activePumpCard.contextSentenceEn && (
-                                <div className="p-2 rounded-lg bg-[#0B0D14]/80 border border-white/10 space-y-1">
-                                  <div
-                                    dir="ltr"
-                                    className="flex items-center justify-between gap-2 text-left text-xs text-slate-100 font-semibold"
-                                  >
-                                    <span>1. &ldquo;{activePumpCard.contextSentenceEn}&rdquo;</span>
-                                    <button
-                                      type="button"
-                                      onClick={() => speakText(activePumpCard.contextSentenceEn)}
-                                      className="px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 text-[10px] text-sky-300 shrink-0"
-                                    >
-                                      🔊
-                                    </button>
-                                  </div>
-                                  {activePumpCard.contextSentenceFa && (
-                                    <div className="text-xs font-bold text-amber-300">
-                                      {activePumpCard.contextSentenceFa}
-                                    </div>
-                                  )}
-                                </div>
-                              )}
-                              {activePumpCard.tatoebaExamples &&
-                                activePumpCard.tatoebaExamples
-                                  .filter(
-                                    (tex) =>
-                                      tex.en &&
-                                      tex.en.toLowerCase() !==
-                                        (activePumpCard.contextSentenceEn || '').toLowerCase()
-                                  )
-                                  .slice(0, 2)
-                                  .map((tex, idx) => (
-                                    <div
-                                      key={idx}
-                                      className="p-2 rounded-lg bg-[#0B0D14]/80 border border-white/10 space-y-1"
-                                    >
-                                      <div
-                                        dir="ltr"
-                                        className="flex items-center justify-between gap-2 text-left text-xs text-slate-100 font-semibold"
-                                      >
-                                        <span>
-                                          {idx + 2}. &ldquo;{tex.en}&rdquo;
-                                        </span>
-                                        <button
-                                          type="button"
-                                          onClick={() => speakText(tex.en)}
-                                          className="px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 text-[10px] text-sky-300 shrink-0"
-                                        >
-                                          🔊
-                                        </button>
-                                      </div>
-                                      {tex.fa && (
-                                        <div className="text-xs font-bold text-amber-300">
-                                          {tex.fa}
-                                        </div>
-                                      )}
-                                    </div>
-                                  ))}
-                            </div>
-
-                            {/* Strictly On-Demand Gemini AI Coach Button on Flashcard Back */}
+                            {/* Action Row: Upgrade / Redesign Back with AI (Preview & Confirm) */}
                             <div
                               dir="rtl"
                               onClick={(e) => e.stopPropagation()}
-                              className="mt-1 max-w-xl w-full flex flex-col items-center gap-2"
+                              className="flex flex-wrap items-center justify-center gap-2 pt-1"
                             >
-                              {flashcardAiGeneratedMap[activePumpCard.id] ? (
-                                <div
-                                  data-testid="flashcard-gemini-result"
-                                  className="text-xs text-violet-100 bg-violet-950/60 border border-violet-500/40 px-3.5 py-2.5 rounded-xl w-full text-right leading-relaxed space-y-1"
-                                >
-                                  <div className="font-black text-emerald-300 text-[11px]">
-                                    ✨ پاسخ هوش مصنوعی Google Gemini:
-                                  </div>
-                                  <div>{flashcardAiGeneratedMap[activePumpCard.id]}</div>
-                                </div>
-                              ) : (
-                                <button
-                                  type="button"
-                                  data-testid="flashcard-ask-gemini-btn"
-                                  disabled={flashcardAiLoadingId === activePumpCard.id}
-                                  onClick={async () => {
-                                    setFlashcardAiLoadingId(activePumpCard.id);
-                                    try {
-                                      const res = await requestOnDemandGeminiCoachTip({
-                                        word: activePumpCard.word,
-                                        translationFa: activePumpCard.translationFa,
-                                        contextSentenceEn: activePumpCard.contextSentenceEn,
-                                        contextSentenceFa: activePumpCard.contextSentenceFa,
-                                      });
-                                      const fullNote = `${res.mnemonicFa} — ${res.usageTipFa}`;
-                                      setFlashcardAiGeneratedMap((prev) => ({
-                                        ...prev,
-                                        [activePumpCard.id]: fullNote,
-                                      }));
-                                      onUpdateCardBack(activePumpCard.id, {
-                                        aiExplanationFa: fullNote,
-                                      });
-                                    } catch (err) {
-                                      setFlashcardAiGeneratedMap((prev) => ({
-                                        ...prev,
-                                        [activePumpCard.id]:
-                                          err instanceof Error ? `⚠️ ${err.message}` : 'خطا در ارتباط با Gemini',
-                                      }));
-                                    } finally {
-                                      setFlashcardAiLoadingId(null);
-                                    }
-                                  }}
-                                  className="duo-btn duo-btn-purple px-4 py-2 text-xs"
-                                >
-                                  <span>✨</span>
-                                  <span>
-                                    {flashcardAiLoadingId === activePumpCard.id
-                                      ? 'در حال دریافت نکته از Gemini AI...'
-                                      : 'دریافت ترفند حفظ کردن با Gemini AI (فقط با کلیک شما)'}
-                                  </span>
-                                </button>
-                              )}
+                              <button
+                                type="button"
+                                data-testid="flashcard-upgrade-ai-btn"
+                                onClick={() => handleOpenUpgradeWithAi(activePumpCard)}
+                                className="duo-btn duo-btn-purple px-4 py-2 text-xs"
+                              >
+                                {activePumpCard.aiCard
+                                  ? '✦ بازطراحی پشت کارت با AI'
+                                  : '✦ ارتقای حرفه‌ای پشت کارت با AI (پیش‌نمایش)'}
+                              </button>
+                              <button
+                                type="button"
+                                data-testid="flashcard-ask-gemini-btn"
+                                disabled={flashcardAiLoadingId === activePumpCard.id}
+                                onClick={async () => {
+                                  setFlashcardAiLoadingId(activePumpCard.id);
+                                  try {
+                                    const res = await requestOnDemandGeminiCoachTip({
+                                      word: activePumpCard.word,
+                                      translationFa: activePumpCard.translationFa,
+                                      contextSentenceEn: activePumpCard.contextSentenceEn,
+                                      contextSentenceFa: activePumpCard.contextSentenceFa,
+                                    });
+                                    const fullNote = `${res.mnemonicFa} — ${res.usageTipFa}`;
+                                    setFlashcardAiGeneratedMap((prev) => ({
+                                      ...prev,
+                                      [activePumpCard.id]: fullNote,
+                                    }));
+                                    onUpdateCardBack(activePumpCard.id, {
+                                      aiExplanationFa: fullNote,
+                                    });
+                                  } catch (err) {
+                                    setFlashcardAiGeneratedMap((prev) => ({
+                                      ...prev,
+                                      [activePumpCard.id]:
+                                        err instanceof Error ? `⚠️ ${err.message}` : 'خطا در ارتباط با AI',
+                                    }));
+                                  } finally {
+                                    setFlashcardAiLoadingId(null);
+                                  }
+                                }}
+                                className="duo-btn duo-btn-neutral px-3.5 py-2 text-xs"
+                              >
+                                {flashcardAiLoadingId === activePumpCard.id
+                                  ? 'در حال دریافت نکته...'
+                                  : 'دریافت نکته کوتاه حفظ'}
+                              </button>
                             </div>
-                          </>
+                          </div>
                         )}
                       </div>
 
@@ -2112,6 +2094,23 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
           </div>
         </div>
       )}
+
+      <AiFlashcardPreviewModal
+        open={Boolean(upgradeModalCard)}
+        word={upgradeModalCard?.word || ''}
+        loading={upgradeLoading}
+        latencyMs={upgradeLatencyMs}
+        providerBadge={upgradeBadge}
+        error={upgradeError}
+        draft={upgradeDraft}
+        alreadySaved
+        onClose={() => setUpgradeModalCard(null)}
+        onRegenerate={() => {
+          if (upgradeModalCard) handleOpenUpgradeWithAi(upgradeModalCard);
+        }}
+        onOpenSettings={() => onChangeSubView('settings')}
+        onConfirmSave={handleConfirmUpgradeCard}
+      />
     </div>
   );
 };

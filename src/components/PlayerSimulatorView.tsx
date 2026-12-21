@@ -35,11 +35,18 @@ import {
   getStoredUserGeminiApiKey,
 } from '../services/geminiService';
 import {
+  AiFlashcardDraft,
+  aiFlashcardDraftToLeitnerCardPatch,
+  buildSavedFlashcardIndex,
+  designFlashcardWithAi,
+  findSavedMatchesForWordList,
   formatAiModelBadge,
+  getCachedAiSubtitles,
   hasConfiguredAiKey,
   loadAiProviderConfig,
   translateSubtitlesWithAi,
 } from '../services/aiProviderService';
+import { AiFlashcardPreviewModal } from './AiFlashcardPreviewModal';
 
 interface PlayerSimulatorViewProps {
   cards: LeitnerCard[];
@@ -56,6 +63,13 @@ interface PlayerSimulatorViewProps {
       contextSentenceFa?: string;
       aiExplanationFa?: string;
       miniMeaningsFa?: string[];
+      posEntries?: LeitnerCard['posEntries'];
+      tatoebaExamples?: LeitnerCard['tatoebaExamples'];
+      englishDefinition?: string;
+      phonetic?: string;
+      cefr?: string;
+      lemma?: string;
+      aiCard?: LeitnerCard['aiCard'];
     }
   ) => void;
   onSaveSentence: (sentence: Omit<SavedSentence, 'id' | 'createdAt'>) => void;
@@ -161,11 +175,24 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
   const [wordQaInput, setWordQaInput] = useState<string>('');
   const [wordQaLoading, setWordQaLoading] = useState<boolean>(false);
   const [aiTranslatingSubs, setAiTranslatingSubs] = useState<boolean>(false);
+  const [aiTranslateProgress, setAiTranslateProgress] = useState<string>('');
+  const [aiTranslateStatus, setAiTranslateStatus] = useState<{
+    kind: 'success' | 'cache' | 'error';
+    text: string;
+  } | null>(null);
 
   // Inline Custom Back-of-Card Editor inside Dictionary Drawer
   const [drawerEditOpen, setDrawerEditOpen] = useState<boolean>(false);
   const [drawerCustomTranslationFa, setDrawerCustomTranslationFa] = useState<string>('');
   const [drawerCustomNotesFa, setDrawerCustomNotesFa] = useState<string>('');
+
+  // Pro AI Flashcard Designer + Preview Modal State
+  const [aiCardModalOpen, setAiCardModalOpen] = useState<boolean>(false);
+  const [aiCardLoading, setAiCardLoading] = useState<boolean>(false);
+  const [aiCardError, setAiCardError] = useState<string | null>(null);
+  const [aiCardDraft, setAiCardDraft] = useState<AiFlashcardDraft | null>(null);
+  const [aiCardLatencyMs, setAiCardLatencyMs] = useState<number | null>(null);
+  const [aiCardBadge, setAiCardBadge] = useState<string>('');
 
   // Modals
   const [exportModalOpen, setExportModalOpen] = useState<boolean>(false);
@@ -180,6 +207,37 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
     () => tokens.filter((t) => t.isWord).map((t) => t.text),
     [tokens]
   );
+
+  // Saved flashcard index across ALL videos (exact + lemma/inflection + multi-word phrases)
+  const savedFlashcardIndex = useMemo(() => buildSavedFlashcardIndex(cards), [cards]);
+
+  const activeCueSavedMatches = useMemo(
+    () => findSavedMatchesForWordList(wordOnlyList, savedFlashcardIndex),
+    [wordOnlyList, savedFlashcardIndex]
+  );
+
+  const transcriptSavedMatchesByCue = useMemo(
+    () =>
+      cues.map((cue) => {
+        const cueTokens = tokenizeSubtitleLine(cue.textEn);
+        const cueWords = cueTokens.filter((t) => t.isWord).map((t) => t.text);
+        return {
+          cueTokens,
+          matches: findSavedMatchesForWordList(cueWords, savedFlashcardIndex),
+        };
+      }),
+    [cues, savedFlashcardIndex]
+  );
+
+  const savedFlashcardsInCurrentVideoCount = useMemo(() => {
+    const foundKeys = new Set<string>();
+    for (const item of transcriptSavedMatchesByCue) {
+      for (const m of item.matches) {
+        if (m) foundKeys.add(m.entry.key);
+      }
+    }
+    return foundKeys.size;
+  }, [transcriptSavedMatchesByCue]);
 
   const currentVideoSavedCardsCount = useMemo(
     () => cards.filter((c) => (c.videoId || DEMO_VIDEO_METADATA.videoId) === currentVideo.videoId).length,
@@ -270,7 +328,25 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
     );
     if (matchCurated) {
       setCurrentVideo(matchCurated);
-      setCues(matchCurated.cues);
+      const cached = getCachedAiSubtitles(
+        matchCurated.videoId,
+        matchCurated.cues.map((c) => c.textEn)
+      );
+      if (cached) {
+        setCues(
+          matchCurated.cues.map((cue, idx) => ({
+            ...cue,
+            textFa: cached.translations[idx] || cue.textFa,
+          }))
+        );
+        setAiTranslateStatus({
+          kind: 'cache',
+          text: `ترجمه ذخیره‌شده ${cached.badge} فعال است (۰ درخواست AI مصرف شد)`,
+        });
+      } else {
+        setCues(matchCurated.cues);
+        setAiTranslateStatus(null);
+      }
       if (typeof selectedStudioVideo.timestampSec === 'number') {
         const targetMs = selectedStudioVideo.timestampSec * 1000;
         const cueIdx = matchCurated.cues.findIndex(
@@ -297,14 +373,51 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
       categoryFa: '🎬 ویدیوی اختصاصی شما',
       cues: generatedCues,
     });
-    setCues(generatedCues);
+    const dynCached = getCachedAiSubtitles(
+      selectedStudioVideo.videoId,
+      generatedCues.map((c) => c.textEn)
+    );
+    if (dynCached) {
+      setCues(
+        generatedCues.map((cue, idx) => ({
+          ...cue,
+          textFa: dynCached.translations[idx] || cue.textFa,
+        }))
+      );
+      setAiTranslateStatus({
+        kind: 'cache',
+        text: `ترجمه ذخیره‌شده ${dynCached.badge} فعال است (۰ درخواست AI مصرف شد)`,
+      });
+    } else {
+      setCues(generatedCues);
+      setAiTranslateStatus(null);
+    }
     setActiveCueIndex(0);
     setSpokenWordCursor(0);
   }, [selectedStudioVideo]);
 
+  const applyCachedAiTranslationsIfAny = (videoId: string, baseCues: SubtitleCue[]): SubtitleCue[] => {
+    const cached = getCachedAiSubtitles(
+      videoId,
+      baseCues.map((c) => c.textEn)
+    );
+    if (!cached) {
+      setAiTranslateStatus(null);
+      return baseCues;
+    }
+    setAiTranslateStatus({
+      kind: 'cache',
+      text: `ترجمه ذخیره‌شده ${cached.badge} فعال است (۰ درخواست AI مصرف شد)`,
+    });
+    return baseCues.map((cue, idx) => ({
+      ...cue,
+      textFa: cached.translations[idx] || cue.textFa,
+    }));
+  };
+
   const handleSelectCuratedVideo = (vid: StudioVideoPreset) => {
     setCurrentVideo(vid);
-    setCues(vid.cues);
+    setCues(applyCachedAiTranslationsIfAny(vid.videoId, vid.cues));
     setActiveCueIndex(0);
     setSpokenWordCursor(0);
     setPhraseRange(null);
@@ -388,7 +501,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
       };
 
       setCurrentVideo(newStudioVideo);
-      setCues(loadedCues);
+      setCues(applyCachedAiTranslationsIfAny(extractedId, loadedCues));
       setActiveCueIndex(0);
       setSpokenWordCursor(0);
       setPhraseRange(null);
@@ -751,18 +864,33 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
     }
   };
 
-  const handleTranslateSubtitlesWithAi = async () => {
+  const handleTranslateSubtitlesWithAi = async (forceRefresh = false) => {
     const cfg = loadAiProviderConfig();
     if (!hasConfiguredAiKey(cfg)) {
-      showToast('ابتدا کلید API هوش مصنوعی را از دکمه «تنظیمات AI» بالای صفحه وارد کنید.');
+      const msg = 'ابتدا کلید API هوش مصنوعی را از دکمه «تنظیمات AI» بالای صفحه وارد کنید.';
+      setAiTranslateStatus({ kind: 'error', text: msg });
+      showToast(msg);
       return;
     }
     if (!cues.length || aiTranslatingSubs) return;
     setAiTranslatingSubs(true);
+    setAiTranslateStatus(null);
+    setAiTranslateProgress('ارسال یکجا...');
     try {
       const result = await translateSubtitlesWithAi(
         cues.map((c) => c.textEn),
-        cfg
+        cfg,
+        {
+          videoId: currentVideo.videoId,
+          forceRefresh,
+          onProgress: ({ batchIndex, totalBatches, linesCount }) => {
+            setAiTranslateProgress(
+              totalBatches > 1
+                ? `دسته ${toPersianDigits(batchIndex)}/${toPersianDigits(totalBatches)} (${toPersianDigits(linesCount)} خط)...`
+                : `در حال ترجمه یکجای ${toPersianDigits(linesCount)} خط...`
+            );
+          },
+        }
       );
       setCues((prev) =>
         prev.map((cue, idx) => ({
@@ -770,15 +898,27 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
           textFa: result.translations[idx] || cue.textFa,
         }))
       );
-      showToast(
-        `ترجمه زیرنویس‌ها با ${result.badge} (${result.latencyMs}ms) انجام شد.`
-      );
+      if (result.fromCache) {
+        const msg = `✓ ${toPersianDigits(result.translatedCount)} خط از حافظه کش بازیابی شد — ۰ درخواست AI مصرف شد (${result.badge})`;
+        setAiTranslateStatus({ kind: 'cache', text: msg });
+        showToast(msg);
+      } else {
+        const dedupNote =
+          result.dedupSavedCount > 0
+            ? ` • ${toPersianDigits(result.dedupSavedCount)} خط تکراری حذف شد`
+            : '';
+        const sec = (result.latencyMs / 1000).toFixed(1);
+        const msg = `✓ ${toPersianDigits(result.translatedCount)}/${toPersianDigits(result.totalLines)} خط فقط در ${toPersianDigits(result.apiCallsUsed)} درخواست AI با ${result.badge} ترجمه شد (${sec}s${dedupNote})`;
+        setAiTranslateStatus({ kind: 'success', text: msg });
+        showToast(msg);
+      }
     } catch (err) {
-      showToast(
-        `خطا در ترجمه AI: ${err instanceof Error ? err.message : String(err)}`
-      );
+      const errText = err instanceof Error ? err.message : String(err);
+      setAiTranslateStatus({ kind: 'error', text: `خطا در ترجمه یکجای AI: ${errText}` });
+      showToast(`خطا در ترجمه AI: ${errText}`);
     } finally {
       setAiTranslatingSubs(false);
+      setAiTranslateProgress('');
     }
   };
 
@@ -950,6 +1090,67 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
     showToast(`«${targetWord}» در دسته ویدیوی «${currentVideo.videoTitle}» ذخیره شد`);
   };
 
+  const handleDesignAiFlashcard = async () => {
+    const word = currentDictEntry.word.trim();
+    if (!word) return;
+    const cfg = loadAiProviderConfig();
+    setAiCardBadge(hasConfiguredAiKey(cfg) ? formatAiModelBadge(cfg) : '');
+    setAiCardError(null);
+    setAiCardDraft(null);
+    setAiCardLatencyMs(null);
+    setAiCardModalOpen(true);
+    setAiCardLoading(true);
+    try {
+      const res = await designFlashcardWithAi(
+        {
+          word,
+          contextSentenceEn: activeCue.textEn,
+          contextSentenceFa: activeCue.textFa,
+          videoTitle: currentVideo.videoTitle,
+          currentMeaningFa: savedCardForSelected?.translationFa || currentDictEntry.translationFa,
+          fallbackPhonetic: currentDictEntry.phonetic,
+          fallbackCefr: currentDictEntry.cefr,
+        },
+        cfg
+      );
+      setAiCardDraft(res.draft);
+      setAiCardLatencyMs(res.latencyMs);
+      setAiCardBadge(res.badge);
+    } catch (err) {
+      setAiCardError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setAiCardLoading(false);
+    }
+  };
+
+  const handleConfirmSaveAiFlashcard = ({
+    draft,
+    translationFa,
+    customNotesFa,
+  }: {
+    draft: AiFlashcardDraft;
+    translationFa: string;
+    customNotesFa: string;
+  }) => {
+    const meta = getWordDifficultyMeta(draft.word);
+    const patch = aiFlashcardDraftToLeitnerCardPatch(draft, {
+      translationFa,
+      customNotesFa: customNotesFa || undefined,
+      videoId: currentVideo.videoId,
+      videoTitle: currentVideo.videoTitle,
+      videoTimestampSec: Number((activeCue.tStartMs / 1000).toFixed(1)),
+    });
+    onSaveCard({
+      ...patch,
+      status: 'learning',
+      pumpStage: 'marked',
+      freqTag: meta.freqTag,
+      box: 1,
+    });
+    setAiCardModalOpen(false);
+    showToast(`فلش‌کارت حرفه‌ای AI برای «${draft.word}» در کلمات ذخیره‌شده اضافه شد`);
+  };
+
   const handleExecuteExport = () => {
     if (exportFormat === 'html') {
       const html = generatePrintableTranscriptHtml(currentVideo.videoTitle, cues);
@@ -1074,12 +1275,26 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
               type="button"
               data-testid="ai-translate-subtitles-btn"
               disabled={aiTranslatingSubs}
-              onClick={handleTranslateSubtitlesWithAi}
+              onClick={() => handleTranslateSubtitlesWithAi(false)}
               className="duo-btn duo-btn-purple px-3 py-2 text-xs"
-              title="ترجمه مجدد کل زیرنویس‌های این ویدیو به فارسی محاوره‌ای با کلید AI شما"
+              title="ترجمه یکجای کل زیرنویس این ویدیو در یک درخواست به AI شما برای صرفه‌جویی در سهمیه"
             >
-              {aiTranslatingSubs ? 'در حال ترجمه با AI...' : 'ترجمه هوشمند زیرنویس‌ها با AI'}
+              {aiTranslatingSubs
+                ? aiTranslateProgress || 'در حال ترجمه یکجا...'
+                : 'ترجمه یکجای کل زیرنویس (۱ درخواست AI)'}
             </button>
+            {aiTranslateStatus && (aiTranslateStatus.kind === 'cache' || aiTranslateStatus.kind === 'success') && (
+              <button
+                type="button"
+                data-testid="ai-retranslate-subtitles-btn"
+                disabled={aiTranslatingSubs}
+                onClick={() => handleTranslateSubtitlesWithAi(true)}
+                className="duo-btn duo-btn-neutral px-2.5 py-2 text-xs"
+                title="ترجمه مجدد بدون استفاده از حافظه کش"
+              >
+                ↻
+              </button>
+            )}
             <button
               type="button"
               data-testid="open-custom-subtitles-modal-btn"
@@ -1102,6 +1317,36 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
             </button>
           </div>
         </div>
+
+        {/* Honest One-Shot Batch Translation & Saved-Flashcards Status Strip */}
+        {(aiTranslateStatus || savedFlashcardsInCurrentVideoCount > 0) && (
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold">
+            <div className="flex flex-wrap items-center gap-2">
+              {savedFlashcardsInCurrentVideoCount > 0 && (
+                <span
+                  data-testid="saved-in-video-count-badge"
+                  className="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/35 text-amber-600 dark:text-amber-300"
+                >
+                  ★ {toPersianDigits(savedFlashcardsInCurrentVideoCount)} فلش‌کارت ذخیره‌شده در زیرنویس این ویدیو هایلایت شده‌اند
+                </span>
+              )}
+            </div>
+            {aiTranslateStatus && (
+              <div
+                data-testid="ai-translate-status-banner"
+                className={`px-2.5 py-1 rounded-lg border ${
+                  aiTranslateStatus.kind === 'error'
+                    ? 'bg-rose-500/15 border-rose-500/35 text-rose-600 dark:text-rose-300'
+                    : aiTranslateStatus.kind === 'cache'
+                      ? 'bg-sky-500/15 border-sky-500/35 text-sky-600 dark:text-sky-300'
+                      : 'bg-emerald-500/15 border-emerald-500/35 text-emerald-600 dark:text-emerald-300'
+                }`}
+              >
+                {aiTranslateStatus.text}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* YouTube Link Input Form */}
         <form
@@ -1369,6 +1614,19 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                   <div dir="rtl" className="text-sm font-extrabold text-amber-300 text-right">
                     {savedCardForSelected?.translationFa || currentDictEntry.translationFa}
                   </div>
+                </div>
+
+                {/* Primary CTA: Design Pro AI Flashcard with Preview & Confirm before Saving */}
+                <div dir="rtl" className="px-3 py-2 bg-[#0F2430] border-b border-emerald-500/30 flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    data-testid="dict-design-ai-flashcard-btn"
+                    onClick={handleDesignAiFlashcard}
+                    className="w-full py-2 px-3 rounded-xl bg-gradient-to-l from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 border border-emerald-400/50 text-white text-xs font-black flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  >
+                    <span>✦</span>
+                    <span>ساخت فلش‌کارت حرفه‌ای با AI (پیش‌نمایش قبل از ذخیره)</span>
+                  </button>
                 </div>
 
                 {/* Inline Back-of-Card Editor inside Dictionary Drawer */}
@@ -2032,8 +2290,14 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                       if (!tok.isWord) {
                         return <span key={i}>{tok.text}</span>;
                       }
-                      const savedCard = cards.find((c) => c.word.toLowerCase() === tok.cleanWord);
-                      const cat = resolveWordVisualCategory(tok.cleanWord, savedCard, settings);
+                      const savedMatch = activeCueSavedMatches[tok.wordIndex] || null;
+                      const isSavedFlashcard = Boolean(savedMatch);
+                      const savedCard = savedMatch
+                        ? cards.find((c) => c.word.toLowerCase() === savedMatch.entry.word.toLowerCase())
+                        : cards.find((c) => c.word.toLowerCase() === tok.cleanWord);
+                      const cat = savedMatch
+                        ? savedMatch.entry.status
+                        : resolveWordVisualCategory(tok.cleanWord, savedCard, settings);
                       const hex = settings.wordColors[cat] || '#ffffff';
                       const hlMode = settings.vocabularyHighlighting;
 
@@ -2052,7 +2316,19 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                         transition: 'opacity 0.14s ease, color 0.14s ease, background-color 0.14s ease',
                       };
 
-                      if (hlMode !== 'Disabled' && cat !== 'unranked') {
+                      // Always highlight saved flashcards regardless of general difficulty highlighting mode
+                      if (isSavedFlashcard && savedMatch) {
+                        if (savedMatch.entry.status === 'known') {
+                          style.backgroundColor = 'rgba(16, 185, 129, 0.28)';
+                          style.borderBottom = '2.5px solid #34d399';
+                        } else if (savedMatch.entry.status === 'ignored') {
+                          style.borderBottom = '2px dashed #94a3b8';
+                        } else {
+                          style.backgroundColor = 'rgba(245, 158, 11, 0.32)';
+                          style.borderBottom = '2.5px solid #fbbf24';
+                          style.boxShadow = '0 0 0 1px rgba(251, 191, 36, 0.32)';
+                        }
+                      } else if (hlMode !== 'Disabled' && cat !== 'unranked') {
                         if (hlMode === 'Background' || hlMode === 'Blur') {
                           if (cat === 'ignored' && settings.wordColorPreset === 'kevin-hunting') {
                             style.backgroundColor = hex;
@@ -2084,11 +2360,17 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                         style.textShadow = '0 0 9px rgba(255,255,255,0.92)';
                       }
 
+                      const savedTitle = savedMatch
+                        ? `★ ذخیره‌شده در فلش‌کارت‌ها: ${savedMatch.entry.word}${savedMatch.entry.translationFa ? ` — ${savedMatch.entry.translationFa}` : ''}`
+                        : undefined;
+
                       return (
                         <button
                           key={i}
                           type="button"
                           style={style}
+                          title={savedTitle}
+                          data-saved-flashcard={isSavedFlashcard ? savedMatch!.entry.status : undefined}
                           onMouseEnter={() => {
                             const colloc = detectCollocationAtWord(wordOnlyList, tok.wordIndex);
                             setHoveredWordInfo({
@@ -2107,8 +2389,25 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                             setIsDraggingWords(true);
                           }}
                           onContextMenu={(e) => handleWordRightClick(e, tok.cleanWord)}
-                          onClick={(e) => handleTokenClick(e, tok.cleanWord, tok.wordIndex)}
-                          className="inline-block px-1.5 py-0.5 mx-0.5 rounded hover:bg-white/15 cursor-pointer"
+                          onClick={(e) => {
+                            if (savedMatch && savedMatch.entry.isPhrase) {
+                              e.stopPropagation();
+                              setIsPlaying(false);
+                              setAnchorWordIndex(savedMatch.spanStart);
+                              setPhraseRange({
+                                startIdx: savedMatch.spanStart,
+                                endIdx: savedMatch.spanEnd,
+                              });
+                              setSelectedPhrase(savedMatch.entry.word.toLowerCase());
+                              setFloatingPopupOpen(true);
+                              if (settings.speakWordOnClick) speakWord(savedMatch.entry.word);
+                              return;
+                            }
+                            handleTokenClick(e, tok.cleanWord, tok.wordIndex);
+                          }}
+                          className={`inline-block px-1.5 py-0.5 mx-0.5 rounded hover:bg-white/15 cursor-pointer ${
+                            isSavedFlashcard ? 'font-bold' : ''
+                          }`}
                         >
                           {tok.text}
                         </button>
@@ -2464,6 +2763,10 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
             {rightTab === 'subtitles' &&
               cues.map((cue, idx) => {
                 const isActive = idx === activeCueIndex;
+                const rowSavedInfo = transcriptSavedMatchesByCue[idx];
+                const savedMatchCount = rowSavedInfo
+                  ? new Set(rowSavedInfo.matches.filter(Boolean).map((m) => m!.entry.key)).size
+                  : 0;
                 return (
                   <div
                     key={cue.id}
@@ -2491,10 +2794,49 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                       >
                         ▶ {formatTimestamp(cue.tStartMs / 1000)}
                       </span>
-                      <span>Cue #{idx + 1}</span>
+                      <div className="flex items-center gap-1.5">
+                        {savedMatchCount > 0 && (
+                          <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-600 dark:text-amber-300 text-[10px] font-bold">
+                            ★ {toPersianDigits(savedMatchCount)}
+                          </span>
+                        )}
+                        <span>Cue #{idx + 1}</span>
+                      </div>
                     </div>
-                    <div className="text-xs font-bold duo-text-main leading-relaxed">
-                      {cue.textEn}
+                    <div dir="ltr" className="text-xs font-bold duo-text-main leading-relaxed text-left">
+                      {rowSavedInfo
+                        ? rowSavedInfo.cueTokens.map((tok, tIdx) => {
+                            if (!tok.isWord) {
+                              return <span key={tIdx}>{tok.text}</span>;
+                            }
+                            const match = rowSavedInfo.matches[tok.wordIndex];
+                            if (!match) {
+                              return <span key={tIdx}>{tok.text}</span>;
+                            }
+                            const cls =
+                              match.entry.status === 'known'
+                                ? 'saved-hl-transcript-known'
+                                : match.entry.status === 'ignored'
+                                  ? 'saved-hl-transcript-ignored'
+                                  : 'saved-hl-transcript-learning';
+                            return (
+                              <span
+                                key={tIdx}
+                                data-transcript-saved={match.entry.status}
+                                className={cls}
+                                title={`★ فلش‌کارت ذخیره‌شده: ${match.entry.word}${match.entry.translationFa ? ` — ${match.entry.translationFa}` : ''}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setActiveCueIndex(idx);
+                                  setSelectedPhrase(match.entry.word.toLowerCase());
+                                  setFloatingPopupOpen(true);
+                                }}
+                              >
+                                {tok.text}
+                              </span>
+                            );
+                          })
+                        : cue.textEn}
                     </div>
                     {settings.showMachineTranslation && (
                       <div dir="rtl" className="text-xs font-semibold text-amber-500 mt-1 leading-relaxed">
@@ -2819,6 +3161,21 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
           </form>
         </div>
       )}
+
+      <AiFlashcardPreviewModal
+        open={aiCardModalOpen}
+        word={currentDictEntry.word}
+        loading={aiCardLoading}
+        latencyMs={aiCardLatencyMs}
+        providerBadge={aiCardBadge}
+        error={aiCardError}
+        draft={aiCardDraft}
+        alreadySaved={Boolean(savedCardForSelected)}
+        onClose={() => setAiCardModalOpen(false)}
+        onRegenerate={handleDesignAiFlashcard}
+        onOpenSettings={onOpenSettingsPage}
+        onConfirmSave={handleConfirmSaveAiFlashcard}
+      />
     </div>
   );
 };

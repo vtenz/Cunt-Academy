@@ -12,6 +12,24 @@ export interface TatoebaExample {
 export type AnkiCardState = 'new' | 'learning' | 'review' | 'relearning';
 export type AnkiGrade = 'again' | 'hard' | 'good' | 'easy' | 'correct' | 'wrong';
 
+export interface AiFlashcardCollocation {
+  phrase: string;
+  meaningFa: string;
+}
+
+export interface AiFlashcardMeta {
+  contextualNuanceFa?: string;
+  registerFa?: string;
+  collocations?: AiFlashcardCollocation[];
+  synonyms?: string[];
+  antonyms?: string[];
+  wordFamily?: string[];
+  commonMistakeFa?: string;
+  mnemonicFa?: string;
+  aiBadge?: string;
+  generatedAt?: number;
+}
+
 export interface LeitnerCard {
   id: string;
   word: string;
@@ -30,6 +48,7 @@ export interface LeitnerCard {
   translationFa: string;
   miniMeaningsFa?: string[];
   aiExplanationFa?: string;
+  aiCard?: AiFlashcardMeta;
   posEntries: PosEntry[];
   englishDefinition: string;
   contextSentenceEn: string;
@@ -736,12 +755,22 @@ export function updateCardBackContent(
     contextSentenceFa?: string;
     aiExplanationFa?: string;
     miniMeaningsFa?: string[];
+    posEntries?: PosEntry[];
+    tatoebaExamples?: TatoebaExample[];
+    englishDefinition?: string;
+    phonetic?: string;
+    cefr?: string;
+    lemma?: string;
+    aiCard?: AiFlashcardMeta;
   }
 ): LeitnerCard {
   const cleanTranslation =
     patch.translationFa !== undefined ? patch.translationFa.trim() : card.translationFa;
   return {
     ...card,
+    lemma: patch.lemma !== undefined ? patch.lemma.trim() || card.lemma : card.lemma,
+    phonetic: patch.phonetic !== undefined ? patch.phonetic.trim() || card.phonetic : card.phonetic,
+    cefr: patch.cefr !== undefined ? patch.cefr.trim() || card.cefr : card.cefr,
     translationFa: cleanTranslation || card.translationFa,
     customNotesFa:
       patch.customNotesFa !== undefined ? patch.customNotesFa.trim() : card.customNotesFa,
@@ -757,6 +786,12 @@ export function updateCardBackContent(
       patch.aiExplanationFa !== undefined ? patch.aiExplanationFa.trim() : card.aiExplanationFa,
     miniMeaningsFa:
       patch.miniMeaningsFa !== undefined ? patch.miniMeaningsFa : card.miniMeaningsFa,
+    posEntries: patch.posEntries !== undefined ? patch.posEntries : card.posEntries,
+    tatoebaExamples:
+      patch.tatoebaExamples !== undefined ? patch.tatoebaExamples : card.tatoebaExamples,
+    englishDefinition:
+      patch.englishDefinition !== undefined ? patch.englishDefinition.trim() : card.englishDefinition,
+    aiCard: patch.aiCard !== undefined ? patch.aiCard : card.aiCard,
   };
 }
 

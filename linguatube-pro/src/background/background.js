@@ -142,25 +142,208 @@
     return '';
   }
 
+  const wholeVideoAiCache = new Map();
+  const ONE_SHOT_MAX_CHARS = 18000;
+  const ONE_SHOT_MAX_LINES = 250;
+  const PERSIAN_ARABIC_DIGITS = '۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩';
+
+  function normalizeIdxDigits(raw) {
+    return String(raw || '').replace(/[۰-۹٠-٩]/g, (ch) => {
+      const pos = PERSIAN_ARABIC_DIGITS.indexOf(ch);
+      return pos === -1 ? ch : String(pos % 10);
+    });
+  }
+
+  function sanitizeLineForBatch(raw) {
+    return String(raw || '')
+      .replace(/\r?\n+/g, ' ')
+      .replace(/\|\|/g, '|')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function parseIndexedPipeBatchResponse(rawText, expectedIndices) {
+    const out = {};
+    if (!Array.isArray(expectedIndices) || !expectedIndices.length) return out;
+    const expectedSet = new Set(expectedIndices);
+    let text = String(rawText || '').trim();
+    if (!text) return out;
+    const fence = text.match(/```(?:text|txt|json|markdown)?\s*([\s\S]*?)```/i);
+    if (fence && fence[1]) text = fence[1].trim();
+    const rawLines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    for (const line of rawLines) {
+      const match = line.match(/^\[?([0-9۰-۹٠-٩]+)\]?\s*(?:\|\||\||::|:|\)|\.)\s*(.+)$/);
+      if (!match) continue;
+      const idx = Number(normalizeIdxDigits(match[1]));
+      const val = match[2].replace(/^\|\s*/, '').replace(/^["'«]|["'»]$/g, '').trim();
+      if (Number.isInteger(idx) && expectedSet.has(idx) && val) {
+        out[idx] = val;
+      }
+    }
+    if (Object.keys(out).length >= Math.max(1, Math.floor(expectedIndices.length * 0.5))) {
+      return out;
+    }
+    const jsonArr = parseJsonSafeFromAi(rawText, true);
+    if (Array.isArray(jsonArr) && jsonArr.length > 0) {
+      for (let i = 0; i < expectedIndices.length; i++) {
+        const v = String(jsonArr[i] || '').trim();
+        if (v && !(expectedIndices[i] in out)) out[expectedIndices[i]] = v;
+      }
+      if (Object.keys(out).length > 0) return out;
+    }
+    const cleanNonEmpty = rawLines.filter((l) => !/^(?:LINES|OUTPUT|TRANSLATIONS?):?$/i.test(l));
+    if (cleanNonEmpty.length === expectedIndices.length) {
+      for (let i = 0; i < expectedIndices.length; i++) {
+        const v = cleanNonEmpty[i].replace(/^\[?\d+\]?\s*(?:\|\||\||:)\s*/, '').trim();
+        if (v) out[expectedIndices[i]] = v;
+      }
+    }
+    return out;
+  }
+
+  async function translateWholeVideoWithAi(list, sourceLang = 'en', targetLang = 'fa', opts = {}) {
+    const cleanList = (Array.isArray(list) ? list : []).map((t) => sanitizeLineForBatch(t));
+    if (!cleanList.length) {
+      return { ok: true, translations: [], apiCallsUsed: 0, translatedCount: 0, totalLines: 0, dedupSavedCount: 0, badge: '', fromCache: false };
+    }
+    const settings = globalThis.LTDatabase ? await globalThis.LTDatabase.getSettings() : {};
+    const aiCfg = resolveEffectiveAiConfig(settings);
+    if (!aiCfg.apiKey) {
+      return {
+        ok: false,
+        hasKey: false,
+        translations: [],
+        badge: 'بدون کلید AI',
+        error: 'کلید API هوش مصنوعی ثبت نشده است. از پاپ‌آپ اکستنشن یا سایت کلید خود را وارد کنید.'
+      };
+    }
+
+    const videoId = String((opts && opts.videoId) || '').trim();
+    const forceRefresh = Boolean(opts && opts.forceRefresh);
+    const cacheKey = `${videoId}::${aiCfg.provider}::${aiCfg.model}::${cleanList.length}`;
+    if (videoId && !forceRefresh && wholeVideoAiCache.has(cacheKey)) {
+      const cached = wholeVideoAiCache.get(cacheKey);
+      return Object.assign({}, cached, { fromCache: true, apiCallsUsed: 0, latencyMs: 0 });
+    }
+
+    // Deduplicate identical lines within the video so each unique line is sent only once
+    const uniqueLines = [];
+    const seen = new Map();
+    const originToUnique = [];
+    let duplicateCount = 0;
+    for (let i = 0; i < cleanList.length; i++) {
+      const line = cleanList[i];
+      if (!line) {
+        originToUnique.push(-1);
+        continue;
+      }
+      const dk = line.toLowerCase();
+      if (seen.has(dk)) {
+        originToUnique.push(seen.get(dk));
+        duplicateCount += 1;
+      } else {
+        const uid = uniqueLines.length;
+        seen.set(dk, uid);
+        uniqueLines.push({ index: uid, text: line });
+        originToUnique.push(uid);
+      }
+    }
+
+    // Pack into minimal batches (1 single request for almost every YouTube video!)
+    const batches = [];
+    let current = [];
+    let currentChars = 0;
+    for (const item of uniqueLines) {
+      const cost = String(item.index).length + 2 + item.text.length + 1;
+      if (current.length >= ONE_SHOT_MAX_LINES || (current.length > 0 && currentChars + cost > ONE_SHOT_MAX_CHARS)) {
+        batches.push(current);
+        current = [];
+        currentChars = 0;
+      }
+      current.push(item);
+      currentChars += cost;
+    }
+    if (current.length > 0) batches.push(current);
+
+    const uniqueTranslations = {};
+    const startedAt = Date.now();
+    let apiCallsUsed = 0;
+    let lastBadge = aiCfg.badge;
+
+    for (const batch of batches) {
+      const payload = batch.map((item) => `${item.index}||${item.text}`).join('\n');
+      const prompt = `Translate ALL ${batch.length} subtitle lines below from ${sourceLang} into natural, fluent, spoken Persian (فارسی روان و محاوره‌ای، نه تحت‌اللفظی).\nCRITICAL FORMAT RULES:\n- Read full context across all lines so tone and idioms stay consistent.\n- Output EXACTLY one translated line per input line keeping each numeric ID verbatim.\n- Format strictly as: ID||translation\n- No explanations, markdown, quotes, or extra blank lines.\n\nLINES:\n${payload}`;
+      const maxTokens = Math.min(8192, Math.max(600, batch.length * 48));
+      const aiRes = await invokeAiFromExtension(prompt, {
+        expectJson: false,
+        temperature: 0.2,
+        maxTokens,
+        timeoutMs: 60000,
+        systemPrompt: 'Translate the entire subtitle script in ONE pass. Output strictly ID||translation lines with no extra text.'
+      }, aiCfg);
+
+      if (!aiRes.ok) {
+        return {
+          ok: false,
+          hasKey: true,
+          translations: [],
+          badge: aiRes.badge || aiCfg.badge,
+          error: aiRes.error || 'خطا در دریافت ترجمه یکجا از AI.'
+        };
+      }
+      apiCallsUsed += 1;
+      lastBadge = aiRes.badge || lastBadge;
+      const parsedMap = parseIndexedPipeBatchResponse(aiRes.text, batch.map((b) => b.index));
+      for (const [k, v] of Object.entries(parsedMap)) {
+        const uid = Number(k);
+        if (Number.isInteger(uid) && v) {
+          uniqueTranslations[uid] = v;
+        }
+      }
+    }
+
+    const translations = originToUnique.map((uid) => (uid >= 0 ? (uniqueTranslations[uid] || '') : ''));
+    const translatedCount = translations.filter(Boolean).length;
+    if (translatedCount === 0) {
+      return {
+        ok: false,
+        hasKey: true,
+        translations: [],
+        badge: lastBadge,
+        error: 'پاسخ AI قابل تفکیک به خطوط زیرنویس نبود. مدل دیگری امتحان کنید.'
+      };
+    }
+
+    translations.forEach((tr, i) => {
+      if (tr && cleanList[i] && isValidPersianTranslation(tr, cleanList[i])) {
+        sentenceCache.set(`ai:${aiCfg.provider}:${aiCfg.model}:${sourceLang}:${targetLang}:${cleanList[i]}`, tr);
+      }
+    });
+
+    const result = {
+      ok: true,
+      translations,
+      badge: lastBadge,
+      apiCallsUsed,
+      translatedCount,
+      totalLines: cleanList.length,
+      dedupSavedCount: duplicateCount,
+      latencyMs: Date.now() - startedAt,
+      fromCache: false
+    };
+    if (videoId) wholeVideoAiCache.set(cacheKey, result);
+    return result;
+  }
+
   async function translateBatchWithAi(list, sourceLang = 'en', targetLang = 'fa') {
     const cleanList = (Array.isArray(list) ? list : []).map((t) => String(t || '').trim());
     if (!cleanList.length) return [];
     const settings = globalThis.LTDatabase ? await globalThis.LTDatabase.getSettings() : {};
     const aiCfg = resolveEffectiveAiConfig(settings);
     if (aiCfg.apiKey && aiCfg.enabledForSubtitles && cleanList.length > 1) {
-      const prompt = `Translate each subtitle line from ${sourceLang} into natural spoken Persian (فارسی روان و محاوره‌ای). Keep the exact same order and count (${cleanList.length}). Return ONLY valid JSON: {"translations": ["...", ...]}\nInput: ${JSON.stringify(cleanList)}`;
-      const aiRes = await invokeAiFromExtension(prompt, { expectJson: true, maxTokens: Math.min(4096, Math.max(400, cleanList.length * 140)), timeoutMs: 25000 }, aiCfg);
-      if (aiRes.ok && aiRes.text) {
-        const arr = parseJsonSafeFromAi(aiRes.text, true);
-        if (Array.isArray(arr) && arr.length === cleanList.length) {
-          const out = cleanList.map((src, i) => String(arr[i] || '').trim());
-          out.forEach((tr, i) => {
-            if (tr && isValidPersianTranslation(tr, cleanList[i])) {
-              sentenceCache.set(`ai:${aiCfg.provider}:${aiCfg.model}:${sourceLang}:${targetLang}:${cleanList[i]}`, tr);
-            }
-          });
-          return out;
-        }
+      const whole = await translateWholeVideoWithAi(cleanList, sourceLang, targetLang, {});
+      if (whole.ok && Array.isArray(whole.translations) && whole.translations.length === cleanList.length) {
+        return whole.translations;
       }
     }
     return Promise.all(cleanList.map((t) => translateSentence(t, sourceLang, targetLang, false)));
@@ -762,6 +945,134 @@ Return ONLY valid JSON with these exact keys in natural Persian:
   }
 
   /**
+   * Pro AI Flashcard Designer for YouTube Extension (single JSON call with Preview & Confirm).
+   */
+  async function designFlashcardWithAi(wordOrPhrase, contextSentence = '', contextTranslation = '', videoTitle = '') {
+    const clean = String(wordOrPhrase || '').trim().toLowerCase();
+    if (!clean) {
+      return { ok: false, error: 'کلمه‌ای برای ساخت فلش‌کارت انتخاب نشده است.' };
+    }
+    const cleanCtx = String(contextSentence || '').trim();
+    const cleanCtxFa = String(contextTranslation || '').trim();
+    const cleanTitle = String(videoTitle || '').trim();
+
+    const settings = globalThis.LTDatabase ? await globalThis.LTDatabase.getSettings() : {};
+    const aiCfg = resolveEffectiveAiConfig(settings);
+    if (!aiCfg.apiKey) {
+      return {
+        ok: false,
+        error: 'کلید API هوش مصنوعی ثبت نشده است. از دکمه تنظیمات AI در بالای دیکشنری کلید خود را وارد کنید.'
+      };
+    }
+
+    const prompt = `You are a world-class English-to-Persian lexicographer and flashcard designer for advanced language learners.
+Design ONE ultra-clear, deeply accurate, beautifully organized study flashcard for the English word or phrase: "${clean}"
+
+Context from the YouTube video:
+${cleanTitle ? `- Video title: "${cleanTitle}"\n` : ''}- Subtitle sentence (EN): "${cleanCtx || clean}"
+${cleanCtxFa ? `- Rough subtitle translation (fix if inaccurate): "${cleanCtxFa}"\n` : ''}
+CRITICAL ACCURACY RULES:
+- Prioritize the TRUE contextual meaning in that exact sentence.
+- Write natural, fluent modern Persian (فارسی روان و دقیق، نه تحت‌اللفظی).
+- Include ALL important distinct meanings grouped by part of speech.
+- Give 2–3 natural everyday English example sentences with accurate Persian translations.
+
+Return ONLY valid JSON with these exact keys:
+{
+  "lemma": "base dictionary form",
+  "phonetic": "IPA transcription",
+  "cefr": "A1 | A2 | B1 | B2 | C1 | C2",
+  "registerFa": "لحن و سطح کاربرد (مثلاً: روزمره / نیمه‌رسمی / عامیانه)",
+  "primaryMeaningFa": "دقیق‌ترین معنی فارسی دقیقاً در همین جمله (۱ تا ۴ کلمه)",
+  "contextualNuanceFa": "توضیح کوتاه و شفاف درباره بار معنایی در این دیالوگ",
+  "englishDefinition": "Concise learner-friendly English definition",
+  "contextSentenceFa": "ترجمه روان و طبیعی کل جمله زیرنویس به فارسی",
+  "posEntries": [{ "pos": "noun/verb/adj/idiom", "terms": ["معنی اول", "معنی دوم"] }],
+  "examples": [{ "en": "Natural example sentence", "fa": "ترجمه فارسی روان", "contextTag": "روزمره" }],
+  "collocations": [{ "phrase": "natural collocation", "meaningFa": "معنی فارسی" }],
+  "synonyms": ["syn1", "syn2"],
+  "antonyms": ["ant1"],
+  "wordFamily": ["related form (pos)"],
+  "commonMistakeFa": "اشتباه رایج فارسی‌زبانان با این کلمه یا خالی",
+  "mnemonicFa": "یک ترفند کوتاه و جذاب برای حفظ دائمی کلمه"
+}`;
+
+    const startedAt = Date.now();
+    const aiRes = await invokeAiFromExtension(prompt, {
+      expectJson: true,
+      maxTokens: 1500,
+      temperature: 0.25,
+      timeoutMs: 32000,
+      systemPrompt: 'Respond strictly with valid JSON containing accurate English-to-Persian flashcard fields.'
+    });
+
+    if (!aiRes.ok || !aiRes.text) {
+      return { ok: false, error: aiRes.error || 'پاسخی از هوش مصنوعی دریافت نشد.' };
+    }
+
+    const parsed = parseJsonSafeFromAi(aiRes.text, false);
+    if (!parsed || typeof parsed !== 'object' || !String(parsed.primaryMeaningFa || parsed.translationFa || '').trim()) {
+      return { ok: false, error: 'خروجی AI برای ساخت فلش‌کارت قابل خواندن نبود. لطفاً دوباره امتحان کنید.' };
+    }
+
+    const primaryMeaningFa = String(parsed.primaryMeaningFa || parsed.translationFa).trim();
+    const posGroups = Array.isArray(parsed.posEntries)
+      ? parsed.posEntries
+          .filter((p) => p && Array.isArray(p.terms) && p.terms.length > 0)
+          .slice(0, 5)
+          .map((p) => ({ pos: String(p.pos || 'word').trim(), terms: p.terms.map((t) => String(t).trim()).filter(Boolean).slice(0, 6) }))
+      : [{ pos: clean.includes(' ') ? 'phrase' : 'word', terms: [primaryMeaningFa] }];
+
+    const examples = Array.isArray(parsed.examples)
+      ? parsed.examples
+          .filter((e) => e && String(e.en || '').trim())
+          .slice(0, 4)
+          .map((e) => ({
+            en: String(e.en).trim(),
+            fa: String(e.fa || '').trim(),
+            contextTag: String(e.contextTag || '').trim(),
+            source: 'Corpus'
+          }))
+      : [];
+
+    const collocations = Array.isArray(parsed.collocations)
+      ? parsed.collocations
+          .slice(0, 5)
+          .map((c) => typeof c === 'string'
+            ? { phrase: c.trim(), meaningFa: '' }
+            : { phrase: String(c?.phrase || '').trim(), meaningFa: String(c?.meaningFa || '').trim() })
+          .filter((c) => c.phrase)
+      : [];
+
+    return {
+      ok: true,
+      data: {
+        word: clean,
+        lemma: String(parsed.lemma || clean).trim().toLowerCase() || clean,
+        phonetic: String(parsed.phonetic || `/${clean}/`).trim(),
+        cefr: String(parsed.cefr || 'B2').trim().toUpperCase(),
+        registerFa: String(parsed.registerFa || '').trim(),
+        primaryMeaningFa,
+        contextualNuanceFa: String(parsed.contextualNuanceFa || '').trim(),
+        englishDefinition: String(parsed.englishDefinition || '').trim(),
+        contextSentenceEn: cleanCtx,
+        contextSentenceFa: String(parsed.contextSentenceFa || cleanCtxFa).trim(),
+        posGroups,
+        examples,
+        collocations,
+        synonyms: Array.isArray(parsed.synonyms) ? parsed.synonyms.map((s) => String(s).trim()).filter(Boolean).slice(0, 5) : [],
+        antonyms: Array.isArray(parsed.antonyms) ? parsed.antonyms.map((s) => String(s).trim()).filter(Boolean).slice(0, 4) : [],
+        wordFamily: Array.isArray(parsed.wordFamily) ? parsed.wordFamily.map((s) => String(s).trim()).filter(Boolean).slice(0, 5) : [],
+        commonMistakeFa: String(parsed.commonMistakeFa || '').trim(),
+        mnemonicFa: String(parsed.mnemonicFa || '').trim(),
+        aiBadge: aiRes.badge || aiCfg.badge || 'AI',
+        latencyMs: Date.now() - startedAt,
+        generatedAt: Date.now()
+      }
+    };
+  }
+
+  /**
    * Interactive Q&A about a subtitle word/phrase right inside the Dictionary Drawer!
    */
   async function askWordQuestionAi(wordOrPhrase, contextSentence = '', question = '', history = []) {
@@ -921,6 +1232,21 @@ ${historyText ? `سابقه گفتگوی قبلی:\n${historyText}\n` : ''}
               break;
             }
 
+            case 'LT_TRANSLATE_WHOLE_VIDEO_AI': {
+              const list = Array.isArray(message.texts) ? message.texts : [];
+              const wholeRes = await translateWholeVideoWithAi(
+                list,
+                message.sourceLang || 'en',
+                message.targetLang || 'fa',
+                {
+                  videoId: message.videoId || '',
+                  forceRefresh: Boolean(message.forceRefresh)
+                }
+              );
+              sendResponse(wholeRes);
+              break;
+            }
+
             case 'LT_QUICK_HOVER_LOOKUP': {
               const hoverData = await quickHoverLookup(
                 message.word,
@@ -951,6 +1277,17 @@ ${historyText ? `سابقه گفتگوی قبلی:\n${historyText}\n` : ''}
                 message.targetLang || 'fa'
               );
               sendResponse({ ok: true, data: aiData });
+              break;
+            }
+
+            case 'LT_DESIGN_AI_FLASHCARD': {
+              const cardRes = await designFlashcardWithAi(
+                message.word,
+                message.contextSentence || '',
+                message.contextTranslation || '',
+                message.videoTitle || ''
+              );
+              sendResponse(cardRes);
               break;
             }
 
