@@ -34,6 +34,12 @@ import {
   WordQaTurn,
   getStoredUserGeminiApiKey,
 } from '../services/geminiService';
+import {
+  formatAiModelBadge,
+  hasConfiguredAiKey,
+  loadAiProviderConfig,
+  translateSubtitlesWithAi,
+} from '../services/aiProviderService';
 
 interface PlayerSimulatorViewProps {
   cards: LeitnerCard[];
@@ -154,6 +160,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
   const [wordQaMap, setWordQaMap] = useState<Record<string, WordQaTurn[]>>({});
   const [wordQaInput, setWordQaInput] = useState<string>('');
   const [wordQaLoading, setWordQaLoading] = useState<boolean>(false);
+  const [aiTranslatingSubs, setAiTranslatingSubs] = useState<boolean>(false);
 
   // Inline Custom Back-of-Card Editor inside Dictionary Drawer
   const [drawerEditOpen, setDrawerEditOpen] = useState<boolean>(false);
@@ -744,6 +751,37 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
     }
   };
 
+  const handleTranslateSubtitlesWithAi = async () => {
+    const cfg = loadAiProviderConfig();
+    if (!hasConfiguredAiKey(cfg)) {
+      showToast('ابتدا کلید API هوش مصنوعی را از دکمه «تنظیمات AI» بالای صفحه وارد کنید.');
+      return;
+    }
+    if (!cues.length || aiTranslatingSubs) return;
+    setAiTranslatingSubs(true);
+    try {
+      const result = await translateSubtitlesWithAi(
+        cues.map((c) => c.textEn),
+        cfg
+      );
+      setCues((prev) =>
+        prev.map((cue, idx) => ({
+          ...cue,
+          textFa: result.translations[idx] || cue.textFa,
+        }))
+      );
+      showToast(
+        `ترجمه زیرنویس‌ها با ${result.badge} (${result.latencyMs}ms) انجام شد.`
+      );
+    } catch (err) {
+      showToast(
+        `خطا در ترجمه AI: ${err instanceof Error ? err.message : String(err)}`
+      );
+    } finally {
+      setAiTranslatingSubs(false);
+    }
+  };
+
   const concordanceExamples = useMemo(
     () => findInVideoExamples(cues, selectedPhrase),
     [cues, selectedPhrase]
@@ -1016,7 +1054,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                 استودیوی حرفه‌ای یوتیوب در سایت (YouTube Pro Learning Studio)
               </h2>
               <p className="text-[11px] font-bold duo-text-muted">
-                لینک هر ویدیوی یوتیوب را وارد کنید تا داخل سایت با دیکشنری چندمعنایی، هوش مصنوعی Gemini و تفکیک خودکار لغات آن ویدیو باز شود.
+                لینک هر ویدیوی یوتیوب را وارد کنید تا داخل سایت با دیکشنری چندمعنایی، هوش مصنوعی دلخواه (هر پرووایدر) و تفکیک خودکار لغات آن ویدیو باز شود.
               </p>
             </div>
           </div>
@@ -1034,11 +1072,21 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
             )}
             <button
               type="button"
+              data-testid="ai-translate-subtitles-btn"
+              disabled={aiTranslatingSubs}
+              onClick={handleTranslateSubtitlesWithAi}
+              className="duo-btn duo-btn-purple px-3 py-2 text-xs"
+              title="ترجمه مجدد کل زیرنویس‌های این ویدیو به فارسی محاوره‌ای با کلید AI شما"
+            >
+              {aiTranslatingSubs ? 'در حال ترجمه با AI...' : 'ترجمه هوشمند زیرنویس‌ها با AI'}
+            </button>
+            <button
+              type="button"
               data-testid="open-custom-subtitles-modal-btn"
               onClick={() => setCustomTranscriptModalOpen(true)}
               className="duo-btn duo-btn-neutral px-3 py-2 text-xs"
             >
-              📝 الصاق زیرنویس دلخواه (.SRT / متن)
+              الصاق زیرنویس دلخواه (.SRT / متن)
             </button>
             <button
               type="button"
@@ -1049,8 +1097,8 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
               }`}
             >
               {showRealYouTubeEmbed
-                ? '🎬 پلیر واقعی یوتیوب: فعال'
-                : '🎬 نمایش پلیر واقعی یوتیوب'}
+                ? 'پلیر واقعی یوتیوب: فعال'
+                : 'نمایش پلیر واقعی یوتیوب'}
             </button>
           </div>
         </div>
@@ -1401,27 +1449,39 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                     ))}
                   </div>
 
-                  {/* GEMINI AI CONTEXTUAL EXPLANATION + INTERACTIVE WORD Q&A CHAT */}
+                  {/* CONTEXTUAL AI EXPLANATION + INTERACTIVE WORD Q&A CHAT */}
+                  {(() => {
+                    const curAiCfg = loadAiProviderConfig();
+                    const aiReady = hasConfiguredAiKey(curAiCfg);
+                    const aiBadgeLabel = aiReady ? formatAiModelBadge(curAiCfg) : 'بدون کلید AI';
+                    return (
                   <div
                     dir="rtl"
                     data-testid="lexa-ai-contextual-box"
-                    className="p-3 rounded-xl bg-gradient-to-br from-violet-950/60 via-[#151828] to-emerald-950/40 border border-violet-500/40 space-y-2.5"
+                    className="p-3 rounded-xl bg-slate-900/90 border border-indigo-500/30 space-y-2.5"
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-extrabold text-violet-200 flex items-center gap-1">
-                        <span>✨</span>
-                        <span>هوش مصنوعی Google Gemini — تحلیل و پرسش درباره واژه</span>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold text-indigo-200 flex items-center gap-1.5">
+                        <span>تحلیل هوشمند و پرسش</span>
+                        <span
+                          dir="ltr"
+                          className={`px-1.5 py-0.5 rounded text-[9.5px] font-mono border ${
+                            aiReady
+                              ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
+                              : 'bg-amber-500/15 border-amber-500/30 text-amber-300'
+                          }`}
+                        >
+                          {aiBadgeLabel}
+                        </span>
                       </span>
                       <button
                         type="button"
                         data-testid="ask-gemini-context-btn"
                         disabled={geminiLoading}
                         onClick={handleRequestGeminiContextualAi}
-                        className="px-3 py-1.5 rounded-lg bg-[#CE82FF] hover:bg-[#b968f0] disabled:opacity-50 text-white text-[11px] font-black shadow cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-[11px] font-bold cursor-pointer"
                       >
-                        {geminiLoading
-                          ? 'در حال دریافت پاسخ از Gemini...'
-                          : '✨ تحلیل هوشمند در این جمله'}
+                        {geminiLoading ? 'در حال تحلیل...' : 'تحلیل در این جمله'}
                       </button>
                     </div>
 
@@ -1430,19 +1490,35 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                         data-testid="gemini-context-result-panel"
                         className="space-y-2 text-[11px] pt-1.5 border-t border-white/10"
                       >
-                        <div className="text-emerald-300 font-extrabold text-xs">
-                          🎯 معنی دقیق در این دیالوگ: «{activeGeminiResult.contextualMeaningFa}» ({activeGeminiResult.posInSentence})
+                        <div className="flex items-center justify-between gap-2 text-[10px]">
+                          <span
+                            className={`px-1.5 py-0.5 rounded font-semibold ${
+                              activeGeminiResult.usedLiveAi
+                                ? 'bg-emerald-500/15 text-emerald-300'
+                                : 'bg-amber-500/15 text-amber-300'
+                            }`}
+                          >
+                            منبع: {activeGeminiResult.modelUsed}
+                          </span>
                         </div>
-                        {activeGeminiResult.sentenceTranslationFa && (
-                          <div className="text-amber-200 font-bold">
-                            📝 ترجمه روان دیالوگ: «{activeGeminiResult.sentenceTranslationFa}»
+                        {activeGeminiResult.aiError && (
+                          <div className="p-2 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-200 text-[10.5px]">
+                            خطا در اتصال AI: {activeGeminiResult.aiError}
                           </div>
                         )}
-                        <p className="text-slate-100 leading-relaxed font-medium">
+                        <div className="text-emerald-300 font-bold text-xs">
+                          معنی در این دیالوگ: «{activeGeminiResult.contextualMeaningFa}» ({activeGeminiResult.posInSentence})
+                        </div>
+                        {activeGeminiResult.sentenceTranslationFa && (
+                          <div className="text-amber-200 font-semibold">
+                            ترجمه دیالوگ: «{activeGeminiResult.sentenceTranslationFa}»
+                          </div>
+                        )}
+                        <p className="text-slate-200 leading-relaxed">
                           {activeGeminiResult.grammarNuanceFa}
                         </p>
                         {activeGeminiResult.mnemonicFa && (
-                          <div className="p-2 rounded-lg bg-violet-500/15 border border-violet-400/30 text-violet-200 font-bold leading-relaxed">
+                          <div className="p-2 rounded-lg bg-indigo-500/15 border border-indigo-400/30 text-indigo-100 leading-relaxed">
                             {activeGeminiResult.mnemonicFa}
                           </div>
                         )}
@@ -1458,26 +1534,29 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                           }
                           className="w-full mt-1 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px]"
                         >
-                          💾 افزودن تحلیل هوشمند Gemini به پشت فلش‌کارت Anki
+                          افزودن تحلیل به پشت فلش‌کارت Anki
                         </button>
                       </div>
                     ) : (
                       <div className="text-[11px] text-slate-300 leading-relaxed">
                         {geminiError ? (
-                          <div className="text-rose-300 font-bold">⚠️ {geminiError}</div>
+                          <div className="text-rose-300 font-semibold">{geminiError}</div>
+                        ) : !aiReady ? (
+                          <span>
+                            کلید API ثبت نشده است. از دکمه «تنظیمات AI» بالای صفحه کلید OpenRouter، OpenAI، DeepSeek، Groq یا Gemini خود را وارد کنید؛ در غیر این صورت نتیجه محلی نمایش داده می‌شود.
+                          </span>
                         ) : (
                           <span>
-                            برای دریافت معنی دقیق «{currentDictEntry.word}» در این دیالوگ، روی{' '}
-                            <strong className="text-violet-300">«✨ تحلیل هوشمند در این جمله»</strong> کلیک کنید یا سوال خود را در کادر زیر بپرسید:
+                            برای دریافت معنی دقیق «{currentDictEntry.word}» در این دیالوگ، روی «تحلیل در این جمله» کلیک کنید یا سوال خود را بپرسید.
                           </span>
                         )}
                       </div>
                     )}
 
-                    {/* Interactive "Ask AI About This Word" Q&A Chat inside Dictionary Drawer */}
-                    <div className="pt-2 border-t border-white/15 space-y-2">
-                      <div className="text-[10.5px] font-extrabold text-violet-200">
-                        💬 هر سوالی درباره «{currentDictEntry.word}» در این زیرنویس دارید از Gemini بپرسید:
+                    {/* Interactive Q&A Chat inside Dictionary Drawer */}
+                    <div className="pt-2 border-t border-white/10 space-y-2">
+                      <div className="text-[10.5px] font-bold text-slate-300">
+                        پرسش درباره «{currentDictEntry.word}» در این زیرنویس:
                       </div>
                       <div className="flex flex-wrap gap-1">
                         {[
@@ -1543,6 +1622,8 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                       </form>
                     </div>
                   </div>
+                    );
+                  })()}
 
                   {/* Examples: Current text */}
                   <div>
@@ -1813,7 +1894,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                 style={{
                   position: 'absolute',
                   left: `${subPos.xPercent}%`,
-                  bottom: `${subPos.bottomPx}px`,
+                  bottom: `${Math.max(subPos.bottomPx, 84)}px`,
                   transform: 'translateX(-50%)',
                   backgroundColor: `rgba(12, 14, 18, ${(settings.subtitleBgOpacity ?? 75) / 100})`,
                   backdropFilter: settings.subtitleBgBlur ? 'blur(6px)' : 'none',
@@ -2099,7 +2180,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
               className={`z-20 mt-auto pt-2 transition-all duration-200 ${
                 isYoutubePlaybarVisible
                   ? 'opacity-100 translate-y-0'
-                  : 'opacity-20 translate-y-2 pointer-events-none'
+                  : 'opacity-0 translate-y-2 pointer-events-none'
               }`}
             >
               {/* Red YouTube Scrubber Progress Line */}
@@ -2327,12 +2408,12 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
 
         {/* RIGHT COLUMN (4 Cols): 3-Tab Cunt Academy Dock (Subtitles | Words | Saved) */}
         <div className="lg:col-span-4 duo-card overflow-hidden flex flex-col h-[605px]">
-          <div className="px-3.5 py-3 duo-surface-secondary border-b-2 duo-border flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
+          <div className="px-2.5 py-2.5 duo-surface-secondary border-b duo-border flex flex-wrap items-center justify-between gap-1.5">
+            <div className="flex items-center gap-1 flex-wrap">
               <button
                 type="button"
                 onClick={() => setRightTab('subtitles')}
-                className={`duo-btn px-3 py-1.5 text-xs ${
+                className={`duo-btn px-2 py-1 text-[11px] ${
                   rightTab === 'subtitles' ? 'duo-btn-blue' : 'duo-btn-neutral'
                 }`}
               >
@@ -2341,7 +2422,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
               <button
                 type="button"
                 onClick={() => setRightTab('words')}
-                className={`duo-btn px-3 py-1.5 text-xs ${
+                className={`duo-btn px-2 py-1 text-[11px] ${
                   rightTab === 'words' ? 'duo-btn-blue' : 'duo-btn-neutral'
                 }`}
               >
@@ -2350,7 +2431,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
               <button
                 type="button"
                 onClick={() => setRightTab('saved')}
-                className={`duo-btn px-3 py-1.5 text-xs ${
+                className={`duo-btn px-2 py-1 text-[11px] ${
                   rightTab === 'saved' ? 'duo-btn-blue' : 'duo-btn-neutral'
                 }`}
               >
@@ -2358,20 +2439,20 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
               </button>
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1 shrink-0">
               <button
                 type="button"
                 data-testid="open-export-modal-btn"
                 onClick={() => setExportModalOpen(true)}
-                className="duo-btn duo-btn-neutral px-2.5 py-1.5 text-xs"
+                className="duo-btn duo-btn-neutral px-2 py-1 text-[11px]"
                 title="Export Subtitles (Print HTML / Excel CSV)"
               >
-                📤 Export
+                Export
               </button>
               <button
                 type="button"
                 onClick={onOpenSettingsPage}
-                className="duo-btn duo-btn-neutral px-2.5 py-1.5 text-xs"
+                className="duo-btn duo-btn-neutral px-2 py-1 text-[11px]"
                 title="تنظیمات کامل Cunt Academy"
               >
                 ⚙
@@ -2379,7 +2460,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto divide-y-2 duo-border">
+          <div className="flex-1 overflow-y-auto divide-y duo-border">
             {rightTab === 'subtitles' &&
               cues.map((cue, idx) => {
                 const isActive = idx === activeCueIndex;
@@ -2391,23 +2472,32 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                       setSpokenWordCursor(0);
                       setCueRevealedStep(0);
                     }}
-                    className={`p-3.5 cursor-pointer transition-colors ${
+                    style={
                       isActive
-                        ? 'bg-[#DDF4FF] dark:bg-[#1B2B32] border-l-4 border-l-[#1CB0F6]'
-                        : 'hover:opacity-90'
+                        ? {
+                            backgroundColor: 'var(--duo-active-bg)',
+                            borderInlineStart: '3px solid var(--duo-active-border)',
+                          }
+                        : undefined
+                    }
+                    className={`p-3.5 cursor-pointer transition-colors ${
+                      isActive ? '' : 'hover:bg-[var(--duo-bg-secondary)]'
                     }`}
                   >
-                    <div className="flex items-center justify-between text-[11px] font-bold duo-text-muted mb-1">
-                      <span className="font-mono font-black text-[#1CB0F6]">
+                    <div className="flex items-center justify-between text-[11px] font-semibold duo-text-muted mb-1">
+                      <span
+                        className="font-mono font-bold"
+                        style={{ color: isActive ? 'var(--duo-active-text)' : '#0EA5E9' }}
+                      >
                         ▶ {formatTimestamp(cue.tStartMs / 1000)}
                       </span>
                       <span>Cue #{idx + 1}</span>
                     </div>
-                    <div className="text-xs font-extrabold duo-text-main leading-relaxed">
+                    <div className="text-xs font-bold duo-text-main leading-relaxed">
                       {cue.textEn}
                     </div>
                     {settings.showMachineTranslation && (
-                      <div dir="rtl" className="text-xs font-bold text-[#FF9600] mt-1 leading-relaxed">
+                      <div dir="rtl" className="text-xs font-semibold text-amber-500 mt-1 leading-relaxed">
                         {cue.textFa}
                       </div>
                     )}

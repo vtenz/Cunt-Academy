@@ -419,7 +419,16 @@ export interface AppAccountUser {
 export function generateExtensionSyncToken(
   user: User | AppAccountUser,
   cardsSnapshot?: LeitnerCard[],
-  geminiApiKey?: string
+  geminiApiKey?: string,
+  aiConfig?: {
+    provider: string;
+    apiKey: string;
+    baseUrl: string;
+    model: string;
+    enabledForSubtitles?: boolean;
+    enabledForDictionary?: boolean;
+    verified?: boolean;
+  } | null
 ): string {
   const compactCards = Array.isArray(cardsSnapshot)
     ? cardsSnapshot.slice(0, 150).map((c) => ({
@@ -447,7 +456,7 @@ export function generateExtensionSyncToken(
     : undefined;
 
   const payload = {
-    v: 2,
+    v: 3,
     uid: user.uid,
     email: user.email || '',
     displayName: user.displayName || user.email?.split('@')[0] || 'User',
@@ -457,6 +466,7 @@ export function generateExtensionSyncToken(
     apiKey: firebaseConfig.apiKey,
     mode: (user as AppAccountUser).authMode || 'firebase-google',
     gk: geminiApiKey || undefined,
+    ac: aiConfig && aiConfig.apiKey ? aiConfig : undefined,
     cards: compactCards,
   };
   return btoa(encodeURIComponent(JSON.stringify(payload)));
@@ -651,6 +661,15 @@ export async function signInWithCloudSyncToken(rawToken: string): Promise<{
   user: AppAccountUser;
   cloudCards: LeitnerCard[];
   geminiApiKey?: string;
+  aiConfig?: {
+    provider?: string;
+    apiKey?: string;
+    baseUrl?: string;
+    model?: string;
+    enabledForSubtitles?: boolean;
+    enabledForDictionary?: boolean;
+    verified?: boolean;
+  };
 }> {
   const clean = String(rawToken || '').trim();
   if (!clean) {
@@ -673,6 +692,8 @@ export async function signInWithCloudSyncToken(rawToken: string): Promise<{
     apiKey?: string;
     gk?: string;
     geminiApiKey?: string;
+    ac?: Record<string, unknown>;
+    aiConfig?: Record<string, unknown>;
     cards?: Array<Record<string, unknown>>;
   } | null = null;
   try {
@@ -793,7 +814,23 @@ export async function signInWithCloudSyncToken(rawToken: string): Promise<{
   }
 
   const syncedGeminiKey = String(parsed.gk || parsed.geminiApiKey || '').trim();
-  return { user: sessionUser, cloudCards, geminiApiKey: syncedGeminiKey || undefined };
+  const syncedAiConfig = (parsed.ac || parsed.aiConfig) as
+    | {
+        provider?: string;
+        apiKey?: string;
+        baseUrl?: string;
+        model?: string;
+        enabledForSubtitles?: boolean;
+        enabledForDictionary?: boolean;
+        verified?: boolean;
+      }
+    | undefined;
+  return {
+    user: sessionUser,
+    cloudCards,
+    geminiApiKey: syncedGeminiKey || undefined,
+    aiConfig: syncedAiConfig,
+  };
 }
 
 

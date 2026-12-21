@@ -48,12 +48,38 @@ import {
   generateExtensionSyncToken,
 } from './firebase';
 import {
+  PlayCircle,
+  Target,
+  Layers,
+  BookOpen,
+  Film,
+  Headphones,
+  SlidersHorizontal,
+  Puzzle,
+  Sparkles,
+  Cloud,
+  Sun,
+  Moon,
+  Flame,
+  Zap,
+  Bookmark,
+  PanelRightOpen,
+  Menu,
+  X,
+} from 'lucide-react';
+import {
   GeminiConnectionConfig,
   loadGeminiConfig,
-  saveGeminiConfig,
-  getStoredUserGeminiApiKey,
   setStoredUserGeminiApiKey,
 } from './services/geminiService';
+import {
+  AiProviderConfig,
+  formatAiModelBadge,
+  hasConfiguredAiKey,
+  loadAiProviderConfig,
+  sanitizeAiConfigForSync,
+  saveAiProviderConfig,
+} from './services/aiProviderService';
 
 const CARDS_STORAGE_KEY = 'cunt_academy_cards_v5';
 const SENTENCES_STORAGE_KEY = 'cunt_academy_sentences_v5';
@@ -109,6 +135,8 @@ export default function App() {
   const [geminiConfig, setGeminiConfig] = useState<GeminiConnectionConfig>(() =>
     loadGeminiConfig()
   );
+  const [aiConfig, setAiConfig] = useState<AiProviderConfig>(() => loadAiProviderConfig());
+  const [mobileNavOpen, setMobileNavOpen] = useState<boolean>(false);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', duoTheme);
@@ -256,8 +284,27 @@ export default function App() {
     });
   };
 
-  // Real-Time Two-Way Bridge with Cunt Academy Browser Extension (`site-bridge.js`) & `#ca_sync=` URL Hash
+  // Real-Time Unified Two-Way Bridge with Browser Extension (`site-bridge.js`) & `#ca_sync=` URL Hash
   useEffect(() => {
+    const applyIncomingAiConfig = (incomingAi: unknown, incomingLegacyKey: unknown) => {
+      if (incomingAi && typeof incomingAi === 'object') {
+        const saved = saveAiProviderConfig(incomingAi as Partial<AiProviderConfig>);
+        setAiConfig(saved);
+        setGeminiConfig(loadGeminiConfig());
+      } else if (typeof incomingLegacyKey === 'string' && incomingLegacyKey.trim()) {
+        const cur = loadAiProviderConfig();
+        if (!cur.apiKey) {
+          const saved = saveAiProviderConfig({
+            provider: 'gemini',
+            apiKey: incomingLegacyKey.trim(),
+            verified: false,
+          });
+          setAiConfig(saved);
+          setGeminiConfig(loadGeminiConfig());
+        }
+      }
+    };
+
     const consumeHashSyncIfPresent = () => {
       try {
         const hash = window.location.hash || '';
@@ -268,6 +315,7 @@ export default function App() {
             if (Array.isArray(decoded.cards)) {
               mergeIncomingExtensionCards(decoded.cards);
             }
+            applyIncomingAiConfig(decoded.ac || decoded.aiConfig, decoded.gk || decoded.geminiApiKey);
             if (decoded.email && !authUser) {
               const directUser = signInOrRegisterDirectEmailAccount(
                 decoded.email,
@@ -297,11 +345,17 @@ export default function App() {
       if (!data || data.source !== 'CUNT_ACADEMY_EXTENSION') return;
       setExtensionBridgeConnected(true);
 
-      if (data.type === 'EXT_STATE_PUSH' && data.payload) {
-        const { cards: extCards, cloudAccount } = data.payload;
+      if (data.type === 'EXTENSION_SYNC_PAYLOAD' || data.type === 'EXT_STATE_PUSH') {
+        const bag = data.payload && typeof data.payload === 'object' ? data.payload : data;
+        const extCards = bag.cards || data.cards;
+        const cloudAccount = bag.cloudAccount || data.cloudAccount;
+        const incomingAi = bag.aiConfig || data.aiConfig;
+        const incomingGeminiKey = bag.geminiApiKey || data.geminiApiKey;
+
         if (Array.isArray(extCards) && extCards.length > 0) {
           mergeIncomingExtensionCards(extCards);
         }
+        applyIncomingAiConfig(incomingAi, incomingGeminiKey);
         if (cloudAccount && cloudAccount.email && !authUser) {
           const directUser = signInOrRegisterDirectEmailAccount(
             cloudAccount.email,
@@ -315,11 +369,10 @@ export default function App() {
     };
 
     window.addEventListener('message', onMessage);
-    // Request initial sync from extension content script if installed
     window.postMessage(
       {
         source: 'CUNT_ACADEMY_WEBSITE',
-        type: 'WEB_REQUEST_SYNC',
+        type: 'REQUEST_EXTENSION_SYNC',
       },
       '*'
     );
@@ -330,31 +383,37 @@ export default function App() {
     };
   }, [authUser]);
 
-  // Push website state changes to extension bridge whenever cards, authUser, or geminiConfig updates
+  // Push website state changes to extension bridge whenever cards, authUser, or aiConfig updates
   useEffect(() => {
     try {
+      const syncAi = sanitizeAiConfigForSync(aiConfig);
       window.postMessage(
         {
           source: 'CUNT_ACADEMY_WEBSITE',
-          type: 'WEB_STATE_PUSH',
-          payload: {
-            cards: cards.slice(0, 250),
-            user: authUser
-              ? {
-                  uid: authUser.uid,
-                  email: authUser.email,
-                  displayName: authUser.displayName,
-                  syncToken: generateExtensionSyncToken(authUser, cards),
-                }
-              : null,
-          },
+          type: 'PUSH_WEBSITE_STATE',
+          cards: cards.slice(0, 250),
+          cloudAccount: authUser
+            ? {
+                uid: authUser.uid,
+                email: authUser.email,
+                displayName: authUser.displayName,
+                syncToken: generateExtensionSyncToken(
+                  authUser,
+                  cards,
+                  aiConfig.provider === 'gemini' ? aiConfig.apiKey : '',
+                  syncAi
+                ),
+              }
+            : null,
+          geminiApiKey: aiConfig.provider === 'gemini' ? aiConfig.apiKey : '',
+          aiConfig: syncAi,
         },
         '*'
       );
     } catch {
       // ignore
     }
-  }, [cards, authUser, geminiConfig]);
+  }, [cards, authUser, aiConfig, geminiConfig]);
 
   // Firebase Auth & Real-Time Firestore Subscription (with fallback to direct client session)
   useEffect(() => {
@@ -473,10 +532,21 @@ export default function App() {
     try {
       setAuthLoading(true);
       setSyncError(null);
-      const { user, cloudCards, geminiApiKey } = await signInWithCloudSyncToken(token);
+      const { user, cloudCards, geminiApiKey, aiConfig: incomingAi } = await signInWithCloudSyncToken(token);
       setAuthUser(user);
-      if (geminiApiKey) {
+      if (incomingAi) {
+        const savedAi = saveAiProviderConfig(incomingAi as Partial<AiProviderConfig>);
+        setAiConfig(savedAi);
+        setGeminiConfig(loadGeminiConfig());
+      } else if (geminiApiKey) {
         setStoredUserGeminiApiKey(geminiApiKey);
+        const savedAi = saveAiProviderConfig({
+          provider: 'gemini',
+          apiKey: geminiApiKey,
+          verified: false,
+        });
+        setAiConfig(savedAi);
+        setGeminiConfig(loadGeminiConfig());
       }
       if (cloudCards.length > 0) {
         mergeIncomingExtensionCards(
@@ -516,7 +586,6 @@ export default function App() {
           JSON.stringify(savedSentences)
         );
       }
-      // Push to extension bridge immediately
       window.postMessage(
         {
           source: 'CUNT_ACADEMY_WEBSITE',
@@ -529,7 +598,8 @@ export default function App() {
                 displayName: authUser.displayName,
               }
             : null,
-          geminiApiKey: getStoredUserGeminiApiKey(),
+          geminiApiKey: aiConfig.provider === 'gemini' ? aiConfig.apiKey : '',
+          aiConfig: sanitizeAiConfigForSync(aiConfig),
         },
         '*'
       );
@@ -787,36 +857,61 @@ export default function App() {
       data-theme={duoTheme}
       className="min-h-screen duo-surface-main flex"
     >
-      {/* LEFT SIDEBAR NAVIGATION (100% Duolingo Feather Design System — Clean, Flat & Tactile) */}
-      <aside className="w-64 shrink-0 duo-surface-main border-r-2 duo-border-color flex flex-col justify-between p-5 select-none">
-        <div className="space-y-5">
-          {/* Cunt Academy Emblem Brand */}
-          <div
-            onClick={() => setActiveNav('media')}
-            className="flex items-center gap-3 px-2 py-1 cursor-pointer"
-          >
-            <BrandLogo size={42} showWordmark={true} subtitle="Duolingo + LR + Anki" />
+      {/* MOBILE SIDEBAR BACKDROP */}
+      {mobileNavOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-slate-950/60 lg:hidden"
+          onClick={() => setMobileNavOpen(false)}
+        />
+      )}
+
+      {/* RESPONSIVE SIDEBAR NAVIGATION */}
+      <aside
+        className={`fixed lg:static inset-y-0 left-0 z-50 w-64 lg:w-60 shrink-0 duo-surface-main border-r duo-border-color flex flex-col justify-between p-4 select-none transition-transform duration-200 ${
+          mobileNavOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+        }`}
+      >
+        <div className="space-y-4">
+          {/* Brand Header */}
+          <div className="flex items-center justify-between px-1.5 py-1">
+            <div
+              onClick={() => {
+                setActiveNav('media');
+                setMobileNavOpen(false);
+              }}
+              className="flex items-center gap-2.5 cursor-pointer"
+            >
+              <BrandLogo size={38} showWordmark={true} subtitle="YouTube AI Studio" />
+            </div>
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(false)}
+              className="lg:hidden duo-btn duo-btn-neutral p-1.5"
+              aria-label="بستن منو"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
 
-          {/* Cloud Account Quick Card in Sidebar (Tactile 3D Card) */}
+          {/* Account & Extension Status Card */}
           <button
             type="button"
             data-testid="sidebar-cloud-account-btn"
             onClick={() => setCloudModalOpen(true)}
-            className={`w-full text-left p-3 rounded-2xl border-2 border-b-4 transition-all active:border-b-0 active:translate-y-[4px] ${
+            className={`w-full text-left p-2.5 rounded-xl border transition-colors ${
               authUser
-                ? 'bg-[#58CC02]/15 border-[#58CC02]'
-                : 'duo-surface-secondary duo-border-color'
+                ? 'bg-emerald-500/10 border-emerald-500/30'
+                : 'duo-surface-secondary duo-border-color hover:border-indigo-400/50'
             }`}
           >
             {authUser ? (
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-[#58CC02] border-b-2 border-[#58A700] text-white font-black flex items-center justify-center text-xs shrink-0">
+                <div className="w-7 h-7 rounded-lg bg-emerald-600 text-white font-bold flex items-center justify-center text-xs shrink-0">
                   {(authUser.displayName || authUser.email || 'U').slice(0, 1).toUpperCase()}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="text-[11px] font-extrabold text-[#58CC02] truncate">
-                    ☁ اکانت جیمیل متصل شد
+                  <div className="text-[11px] font-bold text-emerald-500 truncate">
+                    اکانت متصل است
                   </div>
                   <div className="text-[10px] font-mono duo-text-muted truncate">
                     {authUser.email}
@@ -825,32 +920,31 @@ export default function App() {
               </div>
             ) : (
               <div className="space-y-0.5" dir="rtl">
-                <div className="text-xs font-extrabold flex items-center justify-between">
-                  <span>☁ ورود با جیمیل</span>
-                  <span className="px-2 py-0.5 rounded-lg bg-[#58CC02] text-white text-[10px] font-black">
-                    رایگان
+                <div className="text-xs font-bold flex items-center justify-between duo-text-main">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Cloud className="w-3.5 h-3.5 text-indigo-500" />
+                    ورود و سینک
                   </span>
+                  <span className="text-[10px] text-emerald-500 font-semibold">رایگان</span>
                 </div>
-                <div className="text-[11px] duo-text-muted font-bold">
-                  سینک خودکار فلش‌کارت‌ها و اکستنشن
+                <div className="text-[10px] duo-text-muted">
+                  همگام‌سازی کارت‌ها و کلید AI
                 </div>
               </div>
             )}
           </button>
 
-          {/* Main Duolingo Pill Navigation Items */}
-          <nav className="space-y-2 text-xs font-extrabold">
+          {/* Main Navigation */}
+          <nav className="space-y-1">
             <button
               type="button"
               data-testid="nav-media"
               onClick={() => setActiveNav('media')}
               className={`duo-nav-item ${activeNav === 'media' ? 'is-active' : ''}`}
             >
-              <span className="flex items-center gap-3">
-                <span className="w-7 h-7 rounded-xl bg-[#1CB0F6] border-b-2 border-[#1899D6] text-white flex items-center justify-center text-xs">
-                  ▶
-                </span>
-                <span>ویدیو و زیرنویس (Learn)</span>
+              <span className="flex items-center gap-2.5">
+                <PlayCircle className="w-4 h-4 shrink-0" />
+                <span>ویدیو و زیرنویس</span>
               </span>
             </button>
 
@@ -860,14 +954,9 @@ export default function App() {
               onClick={() => setActiveNav('duopractice')}
               className={`duo-nav-item ${activeNav === 'duopractice' ? 'is-active' : ''}`}
             >
-              <span className="flex items-center gap-3">
-                <span className="w-7 h-7 rounded-xl bg-[#58CC02] border-b-2 border-[#58A700] text-white flex items-center justify-center text-xs">
-                  🎯
-                </span>
-                <span>تمرین دولینگویی (Duo)</span>
-              </span>
-              <span className="px-2 py-0.5 rounded-xl bg-[#FFC800] border-b-2 border-[#E5B400] text-[#3C3C3C] font-black text-[10px]">
-                NEW
+              <span className="flex items-center gap-2.5">
+                <Target className="w-4 h-4 shrink-0" />
+                <span>تمرین تعاملی</span>
               </span>
             </button>
 
@@ -877,15 +966,13 @@ export default function App() {
               onClick={() => setActiveNav('phrasepump')}
               className={`duo-nav-item ${activeNav === 'phrasepump' ? 'is-active' : ''}`}
             >
-              <span className="flex items-center gap-3">
-                <span className="w-7 h-7 rounded-xl bg-[#FF9600] border-b-2 border-[#CC7800] text-white flex items-center justify-center text-xs">
-                  ⚡
-                </span>
-                <span>فلش‌کارت AnkiDroid</span>
+              <span className="flex items-center gap-2.5">
+                <Layers className="w-4 h-4 shrink-0" />
+                <span>فلش‌کارت Anki</span>
               </span>
               <span
                 data-testid="sidebar-anki-due-badge"
-                className="px-2 py-0.5 rounded-xl bg-[#FF9600] border-b-2 border-[#CC7800] text-white font-mono text-[10px] font-black"
+                className="px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-500 font-mono text-[10px] font-bold"
               >
                 {ankiCounts.totalDueToday}
               </span>
@@ -897,10 +984,8 @@ export default function App() {
               onClick={() => setActiveNav('saved')}
               className={`duo-nav-item ${activeNav === 'saved' ? 'is-active' : ''}`}
             >
-              <span className="flex items-center gap-3">
-                <span className="w-7 h-7 rounded-xl bg-[#CE82FF] border-b-2 border-[#A568CC] text-white flex items-center justify-center text-xs">
-                  📚
-                </span>
+              <span className="flex items-center gap-2.5">
+                <BookOpen className="w-4 h-4 shrink-0" />
                 <span>بانک لغات ({cards.length})</span>
               </span>
             </button>
@@ -911,15 +996,13 @@ export default function App() {
               onClick={() => setActiveNav('videos')}
               className={`duo-nav-item ${activeNav === 'videos' ? 'is-active' : ''}`}
             >
-              <span className="flex items-center gap-3">
-                <span className="w-7 h-7 rounded-xl bg-[#1CB0F6] border-b-2 border-[#1899D6] text-white flex items-center justify-center text-xs">
-                  🎬
-                </span>
-                <span>لغات به تفکیک ویدیو</span>
+              <span className="flex items-center gap-2.5">
+                <Film className="w-4 h-4 shrink-0" />
+                <span>لغات بر اساس ویدیو</span>
               </span>
               <span
                 data-testid="sidebar-videos-count-badge"
-                className="px-2 py-0.5 rounded-xl bg-[#1CB0F6] border-b-2 border-[#1899D6] text-white font-mono text-[10px] font-black"
+                className="px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-500 font-mono text-[10px] font-bold"
               >
                 {videoGroupsCount}
               </span>
@@ -931,10 +1014,8 @@ export default function App() {
               onClick={() => setActiveNav('drills')}
               className={`duo-nav-item ${activeNav === 'drills' ? 'is-active' : ''}`}
             >
-              <span className="flex items-center gap-3">
-                <span className="w-7 h-7 rounded-xl bg-[#FF4B4B] border-b-2 border-[#EA2B2B] text-white flex items-center justify-center text-xs">
-                  🎙
-                </span>
+              <span className="flex items-center gap-2.5">
+                <Headphones className="w-4 h-4 shrink-0" />
                 <span>شنیداری و دیکته</span>
               </span>
             </button>
@@ -945,10 +1026,8 @@ export default function App() {
               onClick={() => setActiveNav('settings')}
               className={`duo-nav-item ${activeNav === 'settings' ? 'is-active' : ''}`}
             >
-              <span className="flex items-center gap-3">
-                <span className="w-7 h-7 rounded-xl bg-[#1CB0F6] border-b-2 border-[#1899D6] text-white flex items-center justify-center text-xs">
-                  ⚙
-                </span>
+              <span className="flex items-center gap-2.5">
+                <SlidersHorizontal className="w-4 h-4 shrink-0" />
                 <span>تنظیمات زیرنویس</span>
               </span>
             </button>
@@ -959,106 +1038,116 @@ export default function App() {
               onClick={() => setActiveNav('extension')}
               className={`duo-nav-item ${activeNav === 'extension' ? 'is-active' : ''}`}
             >
-              <span className="flex items-center gap-3">
-                <span className="w-7 h-7 rounded-xl bg-[#58CC02] border-b-2 border-[#58A700] text-white flex items-center justify-center text-xs">
-                  🧩
-                </span>
-                <span>نصب اکستنشن یوتیوب</span>
+              <span className="flex items-center gap-2.5">
+                <Puzzle className="w-4 h-4 shrink-0" />
+                <span>اکستنشن یوتیوب</span>
               </span>
             </button>
           </nav>
         </div>
 
-        {/* Bottom Tactile 3D Download Extension CTAs */}
-        <div className="pt-4 border-t-2 duo-border-color space-y-2.5">
-          <a
-            href="/cunt-academy-zen-firefox.xpi"
-            download="cunt-academy-zen-firefox.xpi"
-            className="duo-btn duo-btn-purple w-full py-2.5 px-3 text-xs text-center"
+        {/* Bottom Extension Status Strip */}
+        <div className="pt-3 border-t duo-border-color space-y-2">
+          <div
+            className={`px-3 py-2 rounded-xl border text-[11px] font-semibold flex items-center justify-between ${
+              extensionBridgeConnected
+                ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-500'
+                : 'duo-surface-secondary duo-border-color duo-text-muted'
+            }`}
           >
-            ⬇ نصب Zen / Firefox (.xpi)
-          </a>
-          <a
-            href="/cunt-academy-chrome.zip"
-            download="cunt-academy-chrome.zip"
-            className="duo-btn duo-btn-green w-full py-2.5 px-3 text-xs text-center"
+            <span>پل اکستنشن</span>
+            <span>{extensionBridgeConnected ? 'متصل' : 'آفلاین'}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setActiveNav('extension')}
+            className="duo-btn duo-btn-neutral w-full py-2 px-3 text-xs"
           >
-            ⬇ نصب Chrome (.zip)
-          </a>
+            <Puzzle className="w-3.5 h-3.5" />
+            <span>راهنمای نصب اکستنشن</span>
+          </button>
         </div>
       </aside>
 
       {/* MAIN VIEWPORT CONTENT */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* DUOLINGO STATUS BAR (HEADER) */}
-        <header className="px-6 py-3.5 duo-surface-main border-b-2 duo-border-color flex flex-wrap items-center justify-between gap-4 relative z-30">
-          {/* Left: Duolingo Gamification Stats (Streak 🔥, Gems/Words 💎, XP ⚡) */}
-          <div className="flex flex-wrap items-center gap-3">
-            {/* Streak Flame (#FF9600) */}
+        {/* TOP STUDIO HEADER */}
+        <header className="px-3.5 sm:px-6 py-3 duo-surface-main border-b duo-border-color flex flex-wrap items-center justify-between gap-2.5 relative z-30">
+          {/* Left: Mobile Menu + Clean Stats */}
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(true)}
+              className="lg:hidden duo-btn duo-btn-neutral p-1.5"
+              aria-label="باز کردن منو"
+            >
+              <Menu className="w-4 h-4" />
+            </button>
             <div
               data-testid="duo-stat-streak"
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-2xl border-2 border-b-4 border-[#CC7800] bg-[#FF9600] text-white font-black text-xs"
-              title="روزهای متوالی تمرین (Streak)"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg duo-surface-secondary border duo-border-color font-semibold"
+              title="روزهای متوالی تمرین"
             >
-              <span>🔥</span>
-              <span>{streakDays} روز</span>
+              <Flame className="w-3.5 h-3.5 text-amber-500" />
+              <span className="tabular-nums">{streakDays}</span>
+              <span className="duo-text-muted">روز</span>
             </div>
 
-            {/* Saved Words / Gems (#1CB0F6) */}
             <button
               type="button"
               data-testid="duo-stat-gems"
               onClick={() => setActiveNav('saved')}
-              className="duo-btn duo-btn-blue px-3.5 py-1.5 text-xs"
-              title="تعداد لغات و اصطلاحات ذخیره‌شده"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg duo-surface-secondary border duo-border-color font-semibold hover:border-indigo-400/50 transition-colors"
+              title="تعداد لغات ذخیره‌شده"
             >
-              <span>💎</span>
-              <span>{cards.length} لغت</span>
+              <Bookmark className="w-3.5 h-3.5 text-sky-500" />
+              <span className="tabular-nums">{cards.length}</span>
+              <span className="duo-text-muted">لغت</span>
             </button>
 
-            {/* XP Score (#FFC800) */}
             <button
               type="button"
               data-testid="duo-stat-xp"
               onClick={() => setActiveNav('duopractice')}
-              className="duo-btn duo-btn-yellow px-3.5 py-1.5 text-xs"
-              title="امتیاز تجربه (XP) — کلیک برای شروع تمرین دولینگویی"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg duo-surface-secondary border duo-border-color font-semibold hover:border-indigo-400/50 transition-colors"
+              title="امتیاز تجربه (XP)"
             >
-              <span>⚡</span>
-              <span>{userXp} XP</span>
+              <Zap className="w-3.5 h-3.5 text-emerald-500" />
+              <span className="tabular-nums">{userXp} XP</span>
             </button>
           </div>
 
-          {/* Right: Quick Actions + Gemini AI Status + Toolbar Popup + Cloud Account + Theme Switcher */}
-          <div className="flex flex-wrap items-center gap-2.5 text-xs">
-            {/* Quick Start Duo Practice CTA */}
+          {/* Right: Actions + Honest AI Badge + Toolbar Popup + Account + Theme */}
+          <div className="flex flex-wrap items-center gap-2 text-xs">
             <button
               type="button"
               data-testid="header-start-duo-practice-btn"
               onClick={() => setActiveNav('duopractice')}
-              className="duo-btn duo-btn-green px-3.5 py-1.5 text-xs"
+              className="duo-btn duo-btn-green px-3 py-1.5 text-xs"
             >
-              <span>🎯</span>
-              <span>تمرین دولینگویی</span>
+              <Target className="w-3.5 h-3.5" />
+              <span>شروع تمرین</span>
             </button>
 
-            {/* Gemini AI Connection & Verification Status Button */}
             <button
               type="button"
               data-testid="header-gemini-status-btn"
               onClick={() => setCloudModalOpen(true)}
-              className={`duo-btn px-3.5 py-1.5 text-xs ${
-                geminiConfig.verified ? 'duo-btn-purple' : 'duo-btn-neutral'
+              className={`duo-btn px-3 py-1.5 text-xs ${
+                hasConfiguredAiKey(aiConfig) && aiConfig.verified
+                  ? 'duo-btn-purple'
+                  : 'duo-btn-neutral'
               }`}
-              title="مدیریت و تایید کلید هوش مصنوعی Google Gemini 2.5 Flash (بدون مصرف خودکار)"
+              title="تنظیم پرووایدر و کلید API هوش مصنوعی دلخواه"
             >
-              <span>✨</span>
-              <span>
-                {geminiConfig.verified ? 'Gemini AI متصل ✓' : 'اتصال کلید Gemini'}
+              <Sparkles className="w-3.5 h-3.5" />
+              <span dir="ltr">
+                {hasConfiguredAiKey(aiConfig)
+                  ? formatAiModelBadge(aiConfig)
+                  : 'تنظیمات AI'}
               </span>
             </button>
 
-            {/* Browser Toolbar Extension Popup Trigger (Compact Leitner Box in Corner) */}
             <button
               type="button"
               data-testid="header-toolbar-popup-btn"
@@ -1066,35 +1155,36 @@ export default function App() {
                 setToolbarPopupOpen((prev) => !prev);
                 setPopupFlipped(false);
               }}
-              className="duo-btn duo-btn-blue px-3.5 py-1.5 text-xs"
-              title="مشاهده پاپ‌آپ جمع‌وجور جعبه لایتنر بالای مرورگر"
+              className="duo-btn duo-btn-neutral px-3 py-1.5 text-xs"
+              title="پیش‌نمایش پاپ‌آپ لایتنر"
             >
-              <span>📦</span>
-              <span>لایتنر تلبار ({ankiCounts.totalDueToday})</span>
+              <PanelRightOpen className="w-3.5 h-3.5" />
+              <span>لایتنر ({ankiCounts.totalDueToday})</span>
             </button>
 
-            {/* Cloud Account Button */}
             <button
               type="button"
               data-testid="header-cloud-account-btn"
               onClick={() => setCloudModalOpen(true)}
-              className={`duo-btn px-3.5 py-1.5 text-xs ${
-                authUser ? 'duo-btn-green' : 'duo-btn-blue'
+              className={`duo-btn px-3 py-1.5 text-xs ${
+                authUser ? 'duo-btn-green' : 'duo-btn-neutral'
               }`}
             >
-              <span>☁</span>
-              <span>{authUser ? authUser.email : 'ورود با جیمیل'}</span>
+              <Cloud className="w-3.5 h-3.5" />
+              <span className="max-w-[140px] truncate">
+                {authUser ? authUser.email : 'ورود / سینک'}
+              </span>
             </button>
 
-            {/* Duolingo Official Dual Theme Switcher (Snow Light / Dark Slate) */}
             <button
               type="button"
               data-testid="duo-theme-toggle-btn"
               onClick={() => setDuoTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
-              className="duo-btn duo-btn-neutral px-3.5 py-1.5 text-xs"
-              title="تغییر تم دولینگو (روشن کلاسیک / تاریک سرمه‌ای)"
+              className="duo-btn duo-btn-neutral p-1.5"
+              title={duoTheme === 'light' ? 'تغییر به تم تاریک' : 'تغییر به تم روشن'}
+              aria-label="تغییر تم"
             >
-              <span>{duoTheme === 'light' ? '🌙 تم تاریک' : '☀️ تم روشن'}</span>
+              {duoTheme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
             </button>
           </div>
 
@@ -1366,8 +1456,8 @@ export default function App() {
           })()}
         </header>
 
-        {/* Active View Content (Spacious Duolingo p-6 & gap-6 Layout) */}
-        <main className="flex-1 p-6 max-w-[1440px] w-full mx-auto">
+        {/* Active View Content */}
+        <main className="flex-1 p-3.5 sm:p-6 max-w-[1440px] w-full mx-auto">
           {activeNav === 'media' && (
             <PlayerSimulatorView
               cards={cards}
@@ -1445,7 +1535,7 @@ export default function App() {
         </main>
       </div>
 
-      {/* Cloud Account, Google Login, Gemini AI & Public Domain Modal */}
+      {/* Cloud Account, Google Login, Universal BYO AI & Public Domain Modal */}
       <CloudAccountModal
         isOpen={cloudModalOpen}
         onClose={() => setCloudModalOpen(false)}
@@ -1463,6 +1553,7 @@ export default function App() {
         onSignOutGoogle={handleSignOutGoogle}
         onForcePushLocalToCloud={handleForcePushLocalToCloud}
         onGeminiConfigChange={(cfg) => setGeminiConfig(cfg)}
+        onAiConfigChange={(cfg) => setAiConfig(cfg)}
       />
     </div>
   );

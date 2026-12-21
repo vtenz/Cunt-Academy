@@ -94,8 +94,98 @@
     searchQuery: '',
     websiteUrl: DEFAULT_WEBSITE_URL,
     cloudAccount: null,
-    geminiApiKey: ''
+    geminiApiKey: '',
+    aiConfig: {
+      provider: 'openrouter',
+      apiKey: '',
+      baseUrl: 'https://openrouter.ai/api/v1',
+      model: 'google/gemini-2.5-flash',
+      enabledForSubtitles: true,
+      enabledForDictionary: true,
+      verified: false
+    }
   };
+
+  function getAiPreset(provider) {
+    const presets = (Constants && Constants.AI_PROVIDER_PRESETS) || {};
+    return presets[provider] || presets.openrouter || {
+      label: 'OpenRouter',
+      baseUrl: 'https://openrouter.ai/api/v1',
+      defaultModel: 'google/gemini-2.5-flash',
+      placeholder: 'sk-or-v1-...'
+    };
+  }
+
+  function formatAiBadge(aiCfg) {
+    if (!aiCfg || !String(aiCfg.apiKey || '').trim()) return '';
+    const preset = getAiPreset(aiCfg.provider);
+    const rawModel = String(aiCfg.model || preset.defaultModel || '').trim();
+    const shortModel = rawModel.includes('/') ? rawModel.split('/').pop() : rawModel;
+    return shortModel ? `${preset.label} · ${shortModel}` : preset.label;
+  }
+
+  function syncAiFormInputs(aiCfg) {
+    const providerEl = document.getElementById('popup-ai-provider-select');
+    const keyEl = document.getElementById('popup-gemini-key-input');
+    const modelEl = document.getElementById('popup-ai-model-input');
+    const baseUrlEl = document.getElementById('popup-ai-baseurl-input');
+    const subToggle = document.getElementById('popup-ai-sub-toggle');
+    const dictToggle = document.getElementById('popup-ai-dict-toggle');
+    const preset = getAiPreset(aiCfg.provider || 'openrouter');
+
+    if (providerEl) providerEl.value = aiCfg.provider || 'openrouter';
+    if (keyEl) {
+      keyEl.value = aiCfg.apiKey || '';
+      keyEl.placeholder = preset.placeholder || 'sk-... / AIzaSy...';
+    }
+    if (modelEl) {
+      modelEl.value = aiCfg.model || preset.defaultModel || '';
+      modelEl.placeholder = preset.defaultModel || 'Model name';
+    }
+    if (baseUrlEl) {
+      baseUrlEl.value = aiCfg.baseUrl || preset.baseUrl || '';
+      baseUrlEl.placeholder = preset.baseUrl || 'https://api.example.com/v1';
+    }
+    if (subToggle) subToggle.checked = aiCfg.enabledForSubtitles !== false;
+    if (dictToggle) dictToggle.checked = aiCfg.enabledForDictionary !== false;
+  }
+
+  function sendExtRuntimeMsg(message) {
+    if (!ext || !ext.runtime || typeof ext.runtime.sendMessage !== 'function') {
+      return Promise.resolve({ ok: false, error: 'ارتباط با background اکستنشن برقرار نشد.' });
+    }
+    return new Promise((resolve) => {
+      let settled = false;
+      try {
+        const maybePromise = ext.runtime.sendMessage(message, (resp) => {
+          if (!settled) {
+            settled = true;
+            resolve(resp || { ok: false });
+          }
+        });
+        if (maybePromise && typeof maybePromise.then === 'function') {
+          maybePromise
+            .then((resp) => {
+              if (!settled) {
+                settled = true;
+                resolve(resp || { ok: false });
+              }
+            })
+            .catch((err) => {
+              if (!settled) {
+                settled = true;
+                resolve({ ok: false, error: String((err && err.message) || err || 'خطای ارتباط با اکستنشن') });
+              }
+            });
+        }
+      } catch (err) {
+        if (!settled) {
+          settled = true;
+          resolve({ ok: false, error: String((err && err.message) || err || 'خطای ارتباط با اکستنشن') });
+        }
+      }
+    });
+  }
 
   function escapeHtml(str) {
     return String(str || '')
@@ -134,16 +224,31 @@
     } else {
       state.websiteUrl = DEFAULT_WEBSITE_URL;
     }
-    state.geminiApiKey = (settings && settings.geminiApiKey) ? String(settings.geminiApiKey).trim() : '';
-    const keyInputEl = document.getElementById('popup-gemini-key-input');
+    const rawAi = (settings && settings.aiConfig && typeof settings.aiConfig === 'object') ? settings.aiConfig : {};
+    const legacyKey = (settings && settings.geminiApiKey) ? String(settings.geminiApiKey).trim() : '';
+    const effectiveProvider = rawAi.provider || (legacyKey && !rawAi.apiKey ? 'gemini' : 'openrouter');
+    const preset = getAiPreset(effectiveProvider);
+    state.aiConfig = {
+      provider: effectiveProvider,
+      apiKey: String(rawAi.apiKey !== undefined ? rawAi.apiKey : legacyKey).trim(),
+      baseUrl: String(rawAi.baseUrl || preset.baseUrl || '').trim(),
+      model: String(rawAi.model || preset.defaultModel || '').trim(),
+      enabledForSubtitles: rawAi.enabledForSubtitles !== false,
+      enabledForDictionary: rawAi.enabledForDictionary !== false,
+      verified: Boolean(rawAi.verified && String(rawAi.apiKey || legacyKey).trim())
+    };
+    state.geminiApiKey = state.aiConfig.apiKey;
+    syncAiFormInputs(state.aiConfig);
     const keyStatusEl = document.getElementById('popup-gemini-key-status');
-    if (keyInputEl && state.geminiApiKey) {
-      keyInputEl.value = state.geminiApiKey;
-    }
     if (keyStatusEl) {
-      keyStatusEl.textContent = state.geminiApiKey
-        ? '✓ کلید هوش مصنوعی Gemini شما فعال است و در دیکشنری یوتیوب و سایت استفاده می‌شود.'
-        : 'کلید Gemini API هنوز ثبت نشده است — برای فعال‌سازی تحلیل عمیق و چت هوشمند، کلید خود را وارد کنید.';
+      if (state.aiConfig.apiKey) {
+        const badge = formatAiBadge(state.aiConfig);
+        keyStatusEl.textContent = state.aiConfig.verified
+          ? `متصل و تاییدشده به ${badge} — فعال برای ترجمه زیرنویس و دیکشنری.`
+          : `کلید ${badge} ذخیره شده است؛ برای تایید دکمه «تست و ذخیره اتصال AI» را بزنید.`;
+      } else {
+        keyStatusEl.textContent = 'کلید API ثبت نشده است. تا زمانی که کلید وارد نکنید از دیکشنری/ترجمه رایگان استفاده می‌شود.';
+      }
     }
     await updateFooterWebsiteLink();
     updateCloudHeaderBadge();
@@ -178,16 +283,17 @@
   function updateCloudHeaderBadge() {
     const labelEl = document.getElementById('popup-cloud-label');
     const statusBox = document.getElementById('popup-cloud-status-box');
-    const aiBadge = state.geminiApiKey ? ' • ✨AI' : '';
+    const hasAi = Boolean(state.aiConfig && state.aiConfig.apiKey);
+    const aiBadge = hasAi ? ` • ${getAiPreset(state.aiConfig.provider).label}` : '';
     if (state.cloudAccount && state.cloudAccount.email) {
-      if (labelEl) labelEl.textContent = `☁ ${state.cloudAccount.email.split('@')[0]}${aiBadge}`;
+      if (labelEl) labelEl.textContent = `${state.cloudAccount.email.split('@')[0]}${aiBadge}`;
       if (statusBox) {
-        statusBox.textContent = `✓ متصل به جیمیل: ${state.cloudAccount.email} (${state.cards.length} کارت آماده سینک با سایت)`;
+        statusBox.textContent = `متصل به: ${state.cloudAccount.email} (${state.cards.length} کارت آماده سینک با سایت)`;
       }
     } else {
-      if (labelEl) labelEl.textContent = `☁ سینک / 🔑AI${aiBadge}`;
+      if (labelEl) labelEl.textContent = hasAi ? `سینک${aiBadge}` : 'سینک / AI';
       if (statusBox) {
-        statusBox.textContent = `آماده اتصال — جیمیل، کد اتصال سایت یا کلید Gemini API خود را وارد کنید (${state.cards.length} کارت).`;
+        statusBox.textContent = `آماده اتصال — جیمیل، کد اتصال سایت یا کلید AI دلخواه خود را وارد کنید (${state.cards.length} کارت).`;
       }
     }
   }
@@ -707,17 +813,91 @@
       }
     });
 
-    document.getElementById('popup-save-gemini-key-btn')?.addEventListener('click', async () => {
+    document.getElementById('popup-ai-provider-select')?.addEventListener('change', (e) => {
+      const nextProvider = String(e.target.value || 'openrouter');
+      const preset = getAiPreset(nextProvider);
+      const modelEl = document.getElementById('popup-ai-model-input');
+      const baseUrlEl = document.getElementById('popup-ai-baseurl-input');
+      const keyEl = document.getElementById('popup-gemini-key-input');
+      if (modelEl) {
+        modelEl.value = preset.defaultModel || '';
+        modelEl.placeholder = preset.defaultModel || 'Model name';
+      }
+      if (baseUrlEl) {
+        baseUrlEl.value = preset.baseUrl || '';
+        baseUrlEl.placeholder = preset.baseUrl || 'https://api.example.com/v1';
+      }
+      if (keyEl) {
+        keyEl.placeholder = preset.placeholder || 'sk-... / AIzaSy...';
+      }
+    });
+
+    document.getElementById('popup-save-gemini-key-btn')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      const providerVal = document.getElementById('popup-ai-provider-select')?.value || 'openrouter';
+      const preset = getAiPreset(providerVal);
       const keyVal = document.getElementById('popup-gemini-key-input')?.value?.trim() || '';
+      const modelVal = document.getElementById('popup-ai-model-input')?.value?.trim() || preset.defaultModel || '';
+      const baseUrlVal = document.getElementById('popup-ai-baseurl-input')?.value?.trim() || preset.baseUrl || '';
+      const enabledForSubtitles = document.getElementById('popup-ai-sub-toggle')?.checked !== false;
+      const enabledForDictionary = document.getElementById('popup-ai-dict-toggle')?.checked !== false;
       const keyStatusEl = document.getElementById('popup-gemini-key-status');
-      await Database.saveSettings({ geminiApiKey: keyVal });
-      state.geminiApiKey = keyVal;
-      await updateFooterWebsiteLink();
-      updateCloudHeaderBadge();
-      if (keyStatusEl) {
-        keyStatusEl.textContent = keyVal
-          ? '✓ کلید هوش مصنوعی Gemini با موفقیت ذخیره و در اکستنشن و سایت فعال شد!'
-          : 'کلید Gemini API پاک شد.';
+
+      const nextAiConfig = {
+        provider: providerVal,
+        apiKey: keyVal,
+        baseUrl: baseUrlVal,
+        model: modelVal,
+        enabledForSubtitles,
+        enabledForDictionary,
+        verified: false
+      };
+
+      if (btn) btn.disabled = true;
+      try {
+        await Database.saveSettings({
+          aiConfig: nextAiConfig,
+          geminiApiKey: providerVal === 'gemini' ? keyVal : ''
+        });
+        await sendExtRuntimeMsg({ type: 'LT_SAVE_AI_CONFIG', aiConfig: nextAiConfig });
+        state.aiConfig = nextAiConfig;
+        state.geminiApiKey = keyVal;
+
+        if (!keyVal) {
+          await updateFooterWebsiteLink();
+          updateCloudHeaderBadge();
+          if (keyStatusEl) {
+            keyStatusEl.textContent = 'کلید API پاک شد؛ ترجمه و دیکشنری به حالت رایگان/محلی برگشتند.';
+          }
+          return;
+        }
+
+        if (keyStatusEl) {
+          keyStatusEl.textContent = `در حال تست اتصال واقعی به ${formatAiBadge(nextAiConfig)}...`;
+        }
+        const testRes = await sendExtRuntimeMsg({
+          type: 'LT_TEST_AI_CONFIG',
+          aiConfig: nextAiConfig
+        });
+
+        if (testRes && testRes.ok) {
+          state.aiConfig = Object.assign({}, nextAiConfig, { verified: true });
+          const ms = testRes.latencyMs ? ` (${testRes.latencyMs}ms)` : '';
+          if (keyStatusEl) {
+            keyStatusEl.textContent = `متصل و تاییدشده به ${testRes.badge || formatAiBadge(nextAiConfig)}${ms} — آماده در یوتیوب و سایت!`;
+          }
+        } else {
+          state.aiConfig = Object.assign({}, nextAiConfig, { verified: false });
+          const reason = (testRes && testRes.error) ? testRes.error : 'پاسخ معتبری دریافت نشد.';
+          if (keyStatusEl) {
+            keyStatusEl.textContent = `کلید ذخیره شد اما تست ناموفق بود: ${reason}`;
+          }
+        }
+
+        await updateFooterWebsiteLink();
+        updateCloudHeaderBadge();
+      } finally {
+        if (btn) btn.disabled = false;
       }
     });
 

@@ -119,17 +119,49 @@
   async function getSettings() {
     const defaults = global.LTConstants ? global.LTConstants.DEFAULT_SETTINGS : {};
     const stored = await readStorageKey(SETTINGS_KEY, {});
+    const defaultAi = defaults.aiConfig || {
+      provider: 'openrouter',
+      apiKey: '',
+      baseUrl: 'https://openrouter.ai/api/v1',
+      model: 'google/gemini-2.5-flash',
+      enabledForSubtitles: true,
+      enabledForDictionary: true,
+      verified: false
+    };
+    const mergedAi = Object.assign({}, defaultAi, (stored && stored.aiConfig) || {});
+    // Backward compatibility: migrate legacy geminiApiKey if aiConfig.apiKey is empty
+    if (!mergedAi.apiKey && stored && stored.geminiApiKey) {
+      mergedAi.provider = 'gemini';
+      mergedAi.apiKey = String(stored.geminiApiKey).trim();
+      mergedAi.baseUrl = 'https://generativelanguage.googleapis.com/v1beta';
+      mergedAi.model = 'gemini-2.5-flash';
+    }
     return Object.assign({}, defaults, stored || {}, {
       wordColors: Object.assign({}, defaults.wordColors || {}, (stored && stored.wordColors) || {}),
-      subtitlePosition: Object.assign({}, defaults.subtitlePosition || {}, (stored && stored.subtitlePosition) || {})
+      subtitlePosition: Object.assign({}, defaults.subtitlePosition || {}, (stored && stored.subtitlePosition) || {}),
+      aiConfig: mergedAi
     });
   }
 
   async function saveSettings(partial) {
     const current = await getSettings();
+    const nextAi = (partial && partial.aiConfig)
+      ? Object.assign({}, current.aiConfig || {}, partial.aiConfig)
+      : Object.assign({}, current.aiConfig || {});
+    if (partial && partial.geminiApiKey !== undefined && !partial.aiConfig) {
+      const legacyKey = String(partial.geminiApiKey || '').trim();
+      nextAi.apiKey = legacyKey;
+      if (legacyKey && /^AIza/i.test(legacyKey)) {
+        nextAi.provider = 'gemini';
+        nextAi.baseUrl = 'https://generativelanguage.googleapis.com/v1beta';
+        nextAi.model = nextAi.model && !nextAi.model.includes('/') ? nextAi.model : 'gemini-2.5-flash';
+      }
+    }
     const updated = Object.assign({}, current, partial || {}, {
       wordColors: Object.assign({}, current.wordColors || {}, (partial && partial.wordColors) || {}),
-      subtitlePosition: Object.assign({}, current.subtitlePosition || {}, (partial && partial.subtitlePosition) || {})
+      subtitlePosition: Object.assign({}, current.subtitlePosition || {}, (partial && partial.subtitlePosition) || {}),
+      aiConfig: nextAi,
+      geminiApiKey: nextAi.provider === 'gemini' ? (nextAi.apiKey || '') : (partial && partial.geminiApiKey !== undefined ? String(partial.geminiApiKey || '').trim() : (current.geminiApiKey || ''))
     });
     await writeStorageKey(SETTINGS_KEY, updated);
     return updated;
@@ -666,8 +698,12 @@
     });
 
     await writeStorageKey(CLOUD_ACCOUNT_KEY, accountToSave);
-    if (parsed.geminiApiKey) {
-      await saveSettings({ geminiApiKey: String(parsed.geminiApiKey).trim() });
+    if (parsed.aiConfig && typeof parsed.aiConfig === 'object') {
+      await saveSettings({ aiConfig: parsed.aiConfig });
+    } else if (parsed.ac && typeof parsed.ac === 'object') {
+      await saveSettings({ aiConfig: parsed.ac });
+    } else if (parsed.gk || parsed.geminiApiKey) {
+      await saveSettings({ geminiApiKey: String(parsed.gk || parsed.geminiApiKey).trim() });
     }
     if (Array.isArray(parsed.cards) && parsed.cards.length > 0) {
       await mergeWebsiteCards(parsed.cards);
@@ -717,6 +753,15 @@
       apiKey: account.apiKey || '',
       dbId: account.dbId || '',
       geminiApiKey: (settings && settings.geminiApiKey) || '',
+      ac: (settings && settings.aiConfig && settings.aiConfig.apiKey) ? {
+        provider: settings.aiConfig.provider,
+        apiKey: settings.aiConfig.apiKey,
+        baseUrl: settings.aiConfig.baseUrl,
+        model: settings.aiConfig.model,
+        enabledForSubtitles: settings.aiConfig.enabledForSubtitles !== false,
+        enabledForDictionary: settings.aiConfig.enabledForDictionary !== false,
+        verified: Boolean(settings.aiConfig.verified)
+      } : undefined,
       nonExpiring: true,
       cards: compactCards,
       ts: Date.now()

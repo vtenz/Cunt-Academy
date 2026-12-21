@@ -15,6 +15,10 @@ import {
 import { User, AppAccountUser, generateExtensionSyncToken } from '../firebase';
 import { PUBLIC_SHARED_APP_URL } from './CloudAccountModal';
 import { BrandLogo } from './BrandLogo';
+import {
+  loadAiProviderConfig,
+  sanitizeAiConfigForSync,
+} from '../services/aiProviderService';
 
 const EXTENSION_FILES_PREVIEW: Record<string, { title: string; path: string; code: string }> = {
   manifestZen: {
@@ -80,7 +84,15 @@ export const ExtensionPackageView: React.FC<ExtensionPackageViewProps> = ({
   const [copiedDomain, setCopiedDomain] = useState<boolean>(false);
   const [copiedSyncKey, setCopiedSyncKey] = useState<boolean>(false);
 
-  const syncToken = user ? generateExtensionSyncToken(user) : '';
+  const aiCfg = loadAiProviderConfig();
+  const syncToken = user
+    ? generateExtensionSyncToken(
+        user,
+        [],
+        aiCfg.provider === 'gemini' ? aiCfg.apiKey : '',
+        sanitizeAiConfigForSync(aiCfg)
+      )
+    : '';
 
   const copyZenDebuggingUrl = () => {
     navigator.clipboard?.writeText('about:debugging#/runtime/this-firefox');
@@ -220,31 +232,31 @@ export const ExtensionPackageView: React.FC<ExtensionPackageViewProps> = ({
         </div>
       </section>
 
-      {/* 1. What's New in Cunt Academy Banner */}
+      {/* 1. What's New Banner */}
       <section className="duo-card p-6 space-y-4">
-        <div className="flex items-center gap-3 text-sm font-black duo-text-main">
-          <BrandLogo size={38} />
-          <Sparkles className="w-5 h-5 shrink-0 text-[#CE82FF]" />
-          <span>تحلیل هوشمند Gemini AI داخل دیکشنری + پاپ‌آپ جعبه لایتنر بالای مرورگر + تمرین دولینگویی</span>
+        <div className="flex items-center gap-3 text-sm font-bold duo-text-main">
+          <BrandLogo size={36} />
+          <Sparkles className="w-5 h-5 shrink-0 text-indigo-500" />
+          <span>هوش مصنوعی دلخواه (BYO API Key) + سینک یکپارچه دوطرفه سایت و اکستنشن یوتیوب</span>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs leading-relaxed">
-          <div className="p-4 duo-card-subtle space-y-2">
-            <div className="font-black text-[#58CC02] flex items-center gap-1.5">
+          <div className="p-4 duo-card-subtle space-y-1.5">
+            <div className="font-bold text-emerald-500 flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>۱. بخش ✨ Gemini AI دقیقاً داخل دیکشنری سایت و اکستنشن یوتیوب:</span>
+              <span>۱. پشتیبانی از هر پرووایدر AI روی Netlify و یوتیوب</span>
             </div>
-            <p className="duo-text-muted font-bold">
-              • دکمه <strong>«✨ تحلیل هوشمند در این جمله»</strong> معنی دقیق کلمه در همان دیالوگ، تحلیل گرامری و ترفند حفظ کردن (Mnemonic) را با Gemini تولید کرده و به پشت فلش‌کارت Anki اضافه می‌کند.
+            <p className="duo-text-muted">
+              کلید OpenRouter، OpenAI، DeepSeek، Groq، Google Gemini یا هر API سازگار با OpenAI را یک بار در سایت یا پاپ‌آپ اکستنشن وارد کنید؛ هم ترجمه دوزبانه زیرنویس و هم دیکشنری هوشمند مستقیم و واقعی کار می‌کنند.
             </p>
           </div>
 
-          <div className="p-4 duo-card-subtle space-y-2">
-            <div className="font-black text-[#CE82FF] flex items-center gap-1.5">
+          <div className="p-4 duo-card-subtle space-y-1.5">
+            <div className="font-bold text-indigo-500 flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>۲. پاپ‌آپ جمع‌وجور جعبه لایتنر با کلیک روی آیکون بالای مرورگر:</span>
+              <span>۲. همگام‌سازی خودکار دوطرفه سایت و اکستنشن</span>
             </div>
-            <p className="duo-text-muted font-bold">
-              • وقتی بالای مرورگر روی آیکون لوگوی اکستنشن کلیک کنید، جعبه لایتنر ۵ مرحله‌ای و فلش‌کارت‌های AnkiDroid همان گوشه باز می‌شود و در پایین آن دکمه <strong>«🌐 ورود به سایت اصلی Cunt Academy»</strong> قرار دارد.
+            <p className="duo-text-muted">
+              با باز کردن سایت در همان مرورگر، پل ارتباطی زنده اکستنشن (site-bridge) کارت‌ها، اکانت و تنظیمات AI را به صورت خودکار و لحظه‌ای بین یوتیوب و سایت همگام می‌کند.
             </p>
           </div>
         </div>

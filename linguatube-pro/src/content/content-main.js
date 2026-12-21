@@ -1297,7 +1297,19 @@
     const canExpandRange = state.selectedRangeStartIdx !== -1 && totalWordsInCue > 1;
     const aiRes = state.dictAiResult;
     const qaHistory = Array.isArray(state.dictAiQaHistory) ? state.dictAiQaHistory : [];
-    const hasSavedGeminiKey = Boolean(state.settings && state.settings.geminiApiKey);
+    const curAiCfg = (state.settings && state.settings.aiConfig && typeof state.settings.aiConfig === 'object')
+      ? state.settings.aiConfig
+      : {};
+    const effectiveAiProvider = curAiCfg.provider || ((state.settings && state.settings.geminiApiKey) ? 'gemini' : 'openrouter');
+    const aiPresetsMap = (Constants && Constants.AI_PROVIDER_PRESETS) || {};
+    const activeAiPreset = aiPresetsMap[effectiveAiProvider] || { label: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1', defaultModel: 'google/gemini-2.5-flash', placeholder: 'sk-or-v1-...' };
+    const effectiveAiKey = String(curAiCfg.apiKey || (state.settings && state.settings.geminiApiKey) || '').trim();
+    const effectiveAiModel = String(curAiCfg.model || activeAiPreset.defaultModel || '').trim();
+    const hasSavedAiKey = Boolean(effectiveAiKey);
+    const shortAiModel = effectiveAiModel.includes('/') ? effectiveAiModel.split('/').pop() : effectiveAiModel;
+    const aiHeaderBadge = hasSavedAiKey
+      ? `${activeAiPreset.label}${shortAiModel ? ` · ${shortAiModel}` : ''}`
+      : 'بدون کلید AI';
 
     floatingDictEl.innerHTML = `
       <div class="lt-dict-card">
@@ -1365,16 +1377,16 @@
             ${posGroupsHtml}
           </div>
 
-          <!-- 6. Lexa AI (Gemini) — تحلیل هوشمند + پرسش‌وپاسخ تعاملی درباره این واژه -->
+          <!-- 6. Contextual AI Dictionary & Interactive Q&A (Universal Provider) -->
           <div class="lt-dict-ai-card">
             <div class="lt-dict-ai-header" style="flex-wrap:wrap;gap:6px;">
-              <span class="lt-dict-ai-title">✨ Lexa AI (Gemini 2.5) — تحلیل و پرسش‌وپاسخ</span>
+              <span class="lt-dict-ai-title">AI Dictionary · ${escapeHtml(aiHeaderBadge)}</span>
               <div style="display:flex;align-items:center;gap:5px;">
-                <button type="button" id="lt-toggle-gemini-key-btn" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);color:${hasSavedGeminiKey ? '#6ee7b7' : '#fde047'};border-radius:7px;padding:3px 7px;font-size:10px;font-weight:700;cursor:pointer;" title="تنظیم کلید Gemini API">
-                  🔑 ${hasSavedGeminiKey ? 'API فعال' : 'کلید API'}
+                <button type="button" id="lt-toggle-gemini-key-btn" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);color:${hasSavedAiKey ? '#6ee7b7' : '#fde047'};border-radius:7px;padding:3px 7px;font-size:10px;font-weight:700;cursor:pointer;" title="تنظیم پرووایدر و کلید AI">
+                  ${hasSavedAiKey ? 'تنظیم AI (فعال)' : 'تنظیم کلید AI'}
                 </button>
                 <button type="button" class="lt-dict-ai-trigger-btn" id="lt-ask-ai-btn" ${state.dictAiLoading ? 'disabled' : ''}>
-                  ${state.dictAiLoading ? 'در حال تحلیل...' : '✨ تحلیل هوشمند در این جمله'}
+                  ${state.dictAiLoading ? 'در حال تحلیل...' : 'تحلیل هوشمند در این جمله'}
                 </button>
               </div>
             </div>
@@ -1382,14 +1394,28 @@
             ${
               state.dictKeySetupOpen
                 ? `
-              <div dir="rtl" style="margin-top:8px;padding:8px;border-radius:8px;background:rgba(15,23,42,0.85);border:1px solid rgba(167,139,250,0.4);">
-                <div style="font-size:10.5px;color:#e2e8f0;margin-bottom:5px;font-weight:700;">
-                  🔑 کلید Google Gemini API خود را وارد کنید (در اکستنشن و سایت ذخیره می‌شود):
+              <div dir="rtl" style="margin-top:8px;padding:9px;border-radius:8px;background:rgba(15,23,42,0.9);border:1px solid rgba(148,163,184,0.3);display:flex;flex-direction:column;gap:6px;">
+                <div style="font-size:10.5px;color:#e2e8f0;font-weight:700;">
+                  پرووایدر و کلید API دلخواه خود را وارد کنید (مستقیم در یوتیوب و سایت ذخیره می‌شود):
                 </div>
+                <select id="lt-inline-ai-provider-select" dir="ltr" style="background:#090d16;border:1px solid rgba(255,255,255,0.2);border-radius:6px;padding:5px 8px;color:#fff;font-size:11px;">
+                  <option value="openrouter" ${effectiveAiProvider === 'openrouter' ? 'selected' : ''}>OpenRouter (All Models)</option>
+                  <option value="openai" ${effectiveAiProvider === 'openai' ? 'selected' : ''}>OpenAI</option>
+                  <option value="deepseek" ${effectiveAiProvider === 'deepseek' ? 'selected' : ''}>DeepSeek</option>
+                  <option value="groq" ${effectiveAiProvider === 'groq' ? 'selected' : ''}>Groq</option>
+                  <option value="gemini" ${effectiveAiProvider === 'gemini' ? 'selected' : ''}>Google Gemini (Direct)</option>
+                  <option value="custom" ${effectiveAiProvider === 'custom' ? 'selected' : ''}>Custom OpenAI-Compatible</option>
+                </select>
+                <input type="text" id="lt-inline-ai-model-input" dir="ltr" value="${escapeHtml(effectiveAiModel)}" placeholder="Model (e.g. google/gemini-2.5-flash)" style="background:#090d16;border:1px solid rgba(255,255,255,0.2);border-radius:6px;padding:5px 8px;color:#fff;font-size:11px;" />
                 <div style="display:flex;gap:5px;">
-                  <input type="password" id="lt-inline-gemini-key-input" dir="ltr" value="${escapeHtml((state.settings && state.settings.geminiApiKey) || '')}" placeholder="AIzaSy... (کلید Gemini API)" style="flex:1;background:#090d16;border:1px solid rgba(255,255,255,0.2);border-radius:6px;padding:5px 8px;color:#fff;font-size:11px;" />
-                  <button type="button" id="lt-save-inline-gemini-key-btn" style="background:#10b981;color:#fff;border:none;border-radius:6px;padding:5px 10px;font-size:11px;font-weight:800;cursor:pointer;">ذخیره</button>
+                  <input type="password" id="lt-inline-gemini-key-input" dir="ltr" value="${escapeHtml(effectiveAiKey)}" placeholder="${escapeHtml(activeAiPreset.placeholder || 'sk-... / AIzaSy...')}" style="flex:1;background:#090d16;border:1px solid rgba(255,255,255,0.2);border-radius:6px;padding:5px 8px;color:#fff;font-size:11px;" />
+                  <button type="button" id="lt-save-inline-gemini-key-btn" style="background:#10b981;color:#fff;border:none;border-radius:6px;padding:5px 10px;font-size:11px;font-weight:800;cursor:pointer;">تست و ذخیره</button>
                 </div>
+                ${
+                  state.dictKeyStatusMsg
+                    ? `<div style="font-size:10px;color:#93c5fd;line-height:1.45;">${escapeHtml(state.dictKeyStatusMsg)}</div>`
+                    : ''
+                }
               </div>`
                 : ''
             }
@@ -1398,42 +1424,52 @@
               aiRes
                 ? `
               <div class="lt-dict-ai-result" dir="rtl">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px;font-size:10px;">
+                  <span style="padding:2px 6px;border-radius:5px;background:${aiRes.usedLiveAi ? 'rgba(16,185,129,0.2)' : 'rgba(245,158,11,0.2)'};color:${aiRes.usedLiveAi ? '#6ee7b7' : '#fde047'};font-weight:700;">
+                    ${escapeHtml(aiRes.usedLiveAi ? (aiRes.modelUsed || aiHeaderBadge) : 'دیکشنری محلی (بدون AI)')}
+                  </span>
+                </div>
+                ${
+                  aiRes.aiError
+                    ? `<div style="margin-bottom:6px;padding:5px 7px;border-radius:6px;background:rgba(239,68,68,0.16);border:1px solid rgba(248,113,113,0.35);color:#fca5a5;font-size:10.5px;">${escapeHtml(aiRes.aiError)}</div>`
+                    : ''
+                }
                 <div class="lt-dict-ai-highlight-box">
-                  <div class="lt-dict-ai-hl-label">🎯 معنی دقیق در این دیالوگ (${escapeHtml(aiRes.posInSentence || aiRes.contextualPos || info.pos || 'در بافت جمله')}):</div>
+                  <div class="lt-dict-ai-hl-label">معنی دقیق در این دیالوگ (${escapeHtml(aiRes.posInSentence || aiRes.contextualPos || info.pos || 'در بافت جمله')}):</div>
                   <div class="lt-dict-ai-hl-value">${escapeHtml(aiRes.contextualMeaningFa || displayTranslation)}</div>
                 </div>
                 ${
                   aiRes.sentenceTranslationFa
-                    ? `<div class="lt-dict-ai-sentence-fa">📝 ترجمه روان کل دیالوگ: «${escapeHtml(aiRes.sentenceTranslationFa)}»</div>`
+                    ? `<div class="lt-dict-ai-sentence-fa">ترجمه روان دیالوگ: «${escapeHtml(aiRes.sentenceTranslationFa)}»</div>`
                     : ''
                 }
                 <div class="lt-dict-ai-nuance">${escapeHtml(aiRes.grammarNuanceFa || aiRes.explanationFa || info.aiExplanation || '')}</div>
                 ${
                   aiRes.mnemonicFa
-                    ? `<div style="margin-top:5px;padding:6px 8px;border-radius:7px;background:rgba(139,92,246,0.16);border:1px solid rgba(167,139,250,0.3);color:#ddd6fe;font-size:11px;font-weight:700;">${escapeHtml(aiRes.mnemonicFa)}</div>`
+                    ? `<div style="margin-top:5px;padding:6px 8px;border-radius:7px;background:rgba(99,102,241,0.16);border:1px solid rgba(129,140,248,0.3);color:#c7d2fe;font-size:11px;font-weight:700;">${escapeHtml(aiRes.mnemonicFa)}</div>`
                     : ''
                 }
                 <button type="button" class="lt-dict-ai-save-anki-btn" id="lt-save-ai-anki-btn" style="margin-top:6px;">
-                  💾 افزودن تحلیل هوشمند Gemini به پشت فلش‌کارت Anki
+                  افزودن تحلیل به پشت فلش‌کارت Anki
                 </button>
               </div>`
                 : ''
             }
 
-            <!-- Interactive Q&A Box: Ask AI anything about this word right inside the subtitle dictionary -->
+            <!-- Interactive Q&A Box -->
             <div dir="rtl" style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.1);">
-              <div style="font-size:10.5px;font-weight:800;color:#c4b5fd;margin-bottom:5px;">
-                💬 هر سوالی درباره «${escapeHtml(info.word)}» در این زیرنویس دارید از هوش مصنوعی بپرسید:
+              <div style="font-size:10.5px;font-weight:800;color:#cbd5e1;margin-bottom:5px;">
+                پرسش درباره «${escapeHtml(info.word)}» در این زیرنویس:
               </div>
               <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;">
-                <button type="button" class="lt-ai-quick-q-chip" data-lt-quick-q="تفاوت معنایی این کلمه با مترادف‌هایش در این جمله چیست؟" style="background:rgba(139,92,246,0.18);border:1px solid rgba(167,139,250,0.35);color:#e9d5ff;border-radius:6px;padding:2px 7px;font-size:10px;cursor:pointer;">تفاوت با مترادف‌ها؟</button>
-                <button type="button" class="lt-ai-quick-q-chip" data-lt-quick-q="آیا این کلمه رسمی است یا عامیانه و در چه موقعیت‌هایی استفاده می‌شود؟" style="background:rgba(139,92,246,0.18);border:1px solid rgba(167,139,250,0.35);color:#e9d5ff;border-radius:6px;padding:2px 7px;font-size:10px;cursor:pointer;">رسمیه یا عامیانه؟</button>
-                <button type="button" class="lt-ai-quick-q-chip" data-lt-quick-q="۲ مثال کاربردی دیگر با این کلمه به همراه ترجمه فارسی بزن." style="background:rgba(139,92,246,0.18);border:1px solid rgba(167,139,250,0.35);color:#e9d5ff;border-radius:6px;padding:2px 7px;font-size:10px;cursor:pointer;">۲ مثال کاربردی دیگر</button>
+                <button type="button" class="lt-ai-quick-q-chip" data-lt-quick-q="تفاوت معنایی این کلمه با مترادف‌هایش در این جمله چیست؟" style="background:rgba(99,102,241,0.18);border:1px solid rgba(129,140,248,0.35);color:#e0e7ff;border-radius:6px;padding:2px 7px;font-size:10px;cursor:pointer;">تفاوت با مترادف‌ها؟</button>
+                <button type="button" class="lt-ai-quick-q-chip" data-lt-quick-q="آیا این کلمه رسمی است یا عامیانه و در چه موقعیت‌هایی استفاده می‌شود؟" style="background:rgba(99,102,241,0.18);border:1px solid rgba(129,140,248,0.35);color:#e0e7ff;border-radius:6px;padding:2px 7px;font-size:10px;cursor:pointer;">رسمیه یا عامیانه؟</button>
+                <button type="button" class="lt-ai-quick-q-chip" data-lt-quick-q="۲ مثال کاربردی دیگر با این کلمه به همراه ترجمه فارسی بزن." style="background:rgba(99,102,241,0.18);border:1px solid rgba(129,140,248,0.35);color:#e0e7ff;border-radius:6px;padding:2px 7px;font-size:10px;cursor:pointer;">۲ مثال کاربردی دیگر</button>
               </div>
               <div style="display:flex;gap:5px;">
                 <input type="text" id="lt-ai-qa-input" dir="rtl" placeholder="سوال خود درباره این واژه یا گرامر جمله را بنویسید..." style="flex:1;background:#090d16;border:1px solid rgba(255,255,255,0.18);border-radius:7px;padding:6px 8px;color:#fff;font-size:11px;" />
-                <button type="button" id="lt-ai-qa-send-btn" ${state.dictAiQaLoading ? 'disabled' : ''} style="background:#8b5cf6;color:#fff;border:none;border-radius:7px;padding:5px 10px;font-size:11px;font-weight:800;cursor:pointer;">
-                  ${state.dictAiQaLoading ? '...' : 'پرسش ↵'}
+                <button type="button" id="lt-ai-qa-send-btn" ${state.dictAiQaLoading ? 'disabled' : ''} style="background:#6366f1;color:#fff;border:none;border-radius:7px;padding:5px 10px;font-size:11px;font-weight:800;cursor:pointer;">
+                  ${state.dictAiQaLoading ? '...' : 'پرسش'}
                 </button>
               </div>
               ${
@@ -1445,9 +1481,12 @@
                         <div style="padding:6px 8px;border-radius:7px;font-size:11px;line-height:1.55;white-space:pre-line;${
                           item.role === 'user'
                             ? 'background:rgba(255,255,255,0.06);color:#fde047;font-weight:700;'
-                            : 'background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.3);color:#f8fafc;'
+                            : item.usedLiveAi === false
+                              ? 'background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.3);color:#fef3c7;'
+                              : 'background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.3);color:#f8fafc;'
                         }">
-                          ${item.role === 'user' ? `❓ ${escapeHtml(item.text)}` : escapeHtml(item.text)}
+                          ${item.role === 'user' ? `شما: ${escapeHtml(item.text)}` : escapeHtml(item.text)}
+                          ${item.role !== 'user' && item.modelUsed ? `<div style="margin-top:4px;font-size:9.5px;opacity:0.75;">منبع: ${escapeHtml(item.modelUsed)}</div>` : ''}
                         </div>`
                         )
                         .join('')}
@@ -1500,14 +1539,53 @@
       renderFloatingDictionaryContent(info);
     });
 
+    floatingDictEl.querySelector('#lt-inline-ai-provider-select')?.addEventListener('change', (e) => {
+      const nextProv = String(e.target.value || 'openrouter');
+      const preset = aiPresetsMap[nextProv] || activeAiPreset;
+      const modelInput = floatingDictEl.querySelector('#lt-inline-ai-model-input');
+      const keyInput = floatingDictEl.querySelector('#lt-inline-gemini-key-input');
+      if (modelInput) modelInput.value = preset.defaultModel || '';
+      if (keyInput) keyInput.placeholder = preset.placeholder || 'sk-... / AIzaSy...';
+    });
+
     floatingDictEl.querySelector('#lt-save-inline-gemini-key-btn')?.addEventListener('click', async () => {
+      const provVal = floatingDictEl.querySelector('#lt-inline-ai-provider-select')?.value || 'openrouter';
+      const preset = aiPresetsMap[provVal] || activeAiPreset;
+      const modelVal = floatingDictEl.querySelector('#lt-inline-ai-model-input')?.value?.trim() || preset.defaultModel || '';
       const keyVal = floatingDictEl.querySelector('#lt-inline-gemini-key-input')?.value?.trim() || '';
-      state.settings.geminiApiKey = keyVal;
+      const nextAiConfig = {
+        provider: provVal,
+        apiKey: keyVal,
+        baseUrl: preset.baseUrl || '',
+        model: modelVal,
+        enabledForSubtitles: true,
+        enabledForDictionary: true,
+        verified: false
+      };
+      state.settings.aiConfig = nextAiConfig;
+      state.settings.geminiApiKey = provVal === 'gemini' ? keyVal : '';
+      state.dictKeyStatusMsg = keyVal ? 'در حال تست اتصال واقعی...' : 'کلید API پاک شد.';
+      renderFloatingDictionaryContent(info);
+
       await sendExtMessage({
-        type: 'LT_SAVE_GEMINI_KEY',
-        geminiApiKey: keyVal
+        type: 'LT_SAVE_AI_CONFIG',
+        aiConfig: nextAiConfig
       });
-      state.dictKeySetupOpen = false;
+      if (keyVal) {
+        const testRes = await sendExtMessage({
+          type: 'LT_TEST_AI_CONFIG',
+          aiConfig: nextAiConfig
+        });
+        if (testRes && testRes.ok) {
+          state.settings.aiConfig.verified = true;
+          state.dictKeyStatusMsg = `متصل شد به ${testRes.badge || modelVal} (${testRes.latencyMs || 0}ms)`;
+          state.dictKeySetupOpen = false;
+        } else {
+          state.dictKeyStatusMsg = `ذخیره شد ولی تست ناموفق بود: ${(testRes && testRes.error) || 'خطا در پاسخ'}`;
+        }
+      } else {
+        state.dictKeySetupOpen = false;
+      }
       renderFloatingDictionaryContent(info);
     });
 
@@ -1566,7 +1644,12 @@
       });
       state.dictAiQaLoading = false;
       if (qaResp && qaResp.ok && qaResp.data && qaResp.data.answerFa) {
-        state.dictAiQaHistory.push({ role: 'model', text: qaResp.data.answerFa });
+        state.dictAiQaHistory.push({
+          role: 'model',
+          text: qaResp.data.answerFa,
+          modelUsed: qaResp.data.modelUsed || '',
+          usedLiveAi: Boolean(qaResp.data.usedLiveAi)
+        });
       }
       renderFloatingDictionaryContent(info);
     };

@@ -602,6 +602,24 @@ async function startServer() {
       server: { middlewareMode: true, hmr: false, watch: null },
       appType: 'spa',
     });
+    // Vite 8's /@vite/client calls transport.connect() unconditionally even when
+    // hmr: false is set, attempting a dead wss://...:24678 connection behind the
+    // preview proxy and throwing an unhandled rejection in the browser.
+    app.get('/@vite/client', async (_req, res, next) => {
+      try {
+        const result = await vite.transformRequest('/@vite/client');
+        if (!result) return next();
+        const patched = result.code
+          .replace(
+            /\btransport\.connect\(createHMRHandler\(handleMessage\)\);/,
+            '/* HMR disabled in this environment */'
+          )
+          .replace(/wsTransport\.send\(data\);/, 'void data;');
+        res.status(200).type('application/javascript').send(patched);
+      } catch (err) {
+        next(err);
+      }
+    });
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(__dirname, 'dist');

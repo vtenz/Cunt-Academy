@@ -285,7 +285,57 @@
     activeRightTab: 'subtitles',
     hidePlaybackBar: true,
     dictionaryMouseHover: true,
-    dailyReviewGoal: 20
+    dailyReviewGoal: 20,
+    publicWebsiteUrl: 'https://cunt-academy.netlify.app/',
+    geminiApiKey: '',
+    aiConfig: {
+      provider: 'openrouter',
+      apiKey: '',
+      baseUrl: 'https://openrouter.ai/api/v1',
+      model: 'google/gemini-2.5-flash',
+      enabledForSubtitles: true,
+      enabledForDictionary: true,
+      verified: false
+    }
+  };
+
+  const AI_PROVIDER_PRESETS = {
+    openrouter: {
+      label: 'OpenRouter',
+      baseUrl: 'https://openrouter.ai/api/v1',
+      defaultModel: 'google/gemini-2.5-flash',
+      placeholder: 'sk-or-v1-...'
+    },
+    openai: {
+      label: 'OpenAI',
+      baseUrl: 'https://api.openai.com/v1',
+      defaultModel: 'gpt-4o-mini',
+      placeholder: 'sk-proj-...'
+    },
+    deepseek: {
+      label: 'DeepSeek',
+      baseUrl: 'https://api.deepseek.com/v1',
+      defaultModel: 'deepseek-chat',
+      placeholder: 'sk-...'
+    },
+    groq: {
+      label: 'Groq',
+      baseUrl: 'https://api.groq.com/openai/v1',
+      defaultModel: 'llama-3.3-70b-versatile',
+      placeholder: 'gsk_...'
+    },
+    gemini: {
+      label: 'Gemini',
+      baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
+      defaultModel: 'gemini-2.5-flash',
+      placeholder: 'AIzaSy...'
+    },
+    custom: {
+      label: 'Custom',
+      baseUrl: '',
+      defaultModel: '',
+      placeholder: 'sk-...'
+    }
   };
 
   /**
@@ -1020,6 +1070,7 @@
     gradeAnkiCard,
     WORD_COLOR_PRESETS,
     DEFAULT_SETTINGS,
+    AI_PROVIDER_PRESETS,
     PHRASAL_AND_COLLOCATION_MAP,
     LOCAL_MULTI_POS_DICT,
     lookupInstantLocalMultiPos,

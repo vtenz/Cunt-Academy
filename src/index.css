@@ -3,60 +3,66 @@
 @layer base {
   :root,
   [data-theme="light"] {
-    --duo-bg-main: #FFFFFF;
-    --duo-bg-secondary: #F7F7F7;
+    --duo-bg-main: #F8FAFC;
+    --duo-bg-secondary: #F1F5F9;
     --duo-bg-card: #FFFFFF;
-    --duo-border: #E5E5E5;
-    --duo-border-strong: #CECECE;
-    --duo-text-main: #3C3C3C;
-    --duo-text-muted: #777777;
-    --duo-active-bg: #DDF4FF;
-    --duo-active-border: #84D8FF;
-    --duo-active-text: #1899D6;
-    --duo-sheet-correct-bg: #D7FFB8;
-    --duo-sheet-correct-border: #58CC02;
-    --duo-sheet-correct-text: #58A700;
-    --duo-sheet-wrong-bg: #FFDFE0;
-    --duo-sheet-wrong-border: #FF4B4B;
-    --duo-sheet-wrong-text: #EA2B2B;
-    font-family: 'Nunito', 'Vazirmatn', system-ui, -apple-system, sans-serif;
+    --duo-border: #E2E8F0;
+    --duo-border-strong: #CBD5E1;
+    --duo-text-main: #0F172A;
+    --duo-text-muted: #475569;
+    --duo-active-bg: #EEF2FF;
+    --duo-active-border: #6366F1;
+    --duo-active-text: #4338CA;
+    --duo-sheet-correct-bg: #ECFDF5;
+    --duo-sheet-correct-border: #10B981;
+    --duo-sheet-correct-text: #047857;
+    --duo-sheet-wrong-bg: #FEF2F2;
+    --duo-sheet-wrong-border: #EF4444;
+    --duo-sheet-wrong-text: #B91C1C;
+    --studio-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+    --studio-shadow-md: 0 8px 24px -10px rgba(15, 23, 42, 0.12);
+    font-family: 'Vazirmatn', 'Plus Jakarta Sans', 'Nunito', system-ui, -apple-system, sans-serif;
   }
 
   [data-theme="dark"] {
-    --duo-bg-main: #131F24;
-    --duo-bg-secondary: #1B2B32;
-    --duo-bg-card: #1B2B32;
-    --duo-border: #37464F;
-    --duo-border-strong: #4B5E6A;
-    --duo-text-main: #F1F7FB;
-    --duo-text-muted: #8B9EA7;
-    --duo-active-bg: #1B2B32;
-    --duo-active-border: #84D8FF;
-    --duo-active-text: #1CB0F6;
-    --duo-sheet-correct-bg: #132E1E;
-    --duo-sheet-correct-border: #58CC02;
-    --duo-sheet-correct-text: #58CC02;
-    --duo-sheet-wrong-bg: #35191D;
-    --duo-sheet-wrong-border: #FF4B4B;
-    --duo-sheet-wrong-text: #FF4B4B;
+    --duo-bg-main: #0B1220;
+    --duo-bg-secondary: #111B2E;
+    --duo-bg-card: #131F35;
+    --duo-border: #223047;
+    --duo-border-strong: #334155;
+    --duo-text-main: #F1F5F9;
+    --duo-text-muted: #94A3B8;
+    --duo-active-bg: rgba(99, 102, 241, 0.16);
+    --duo-active-border: #6366F1;
+    --duo-active-text: #A5B4FC;
+    --duo-sheet-correct-bg: rgba(16, 185, 129, 0.14);
+    --duo-sheet-correct-border: #10B981;
+    --duo-sheet-correct-text: #6EE7B7;
+    --duo-sheet-wrong-bg: rgba(239, 68, 68, 0.14);
+    --duo-sheet-wrong-border: #EF4444;
+    --duo-sheet-wrong-text: #FCA5A5;
+    --studio-shadow-sm: 0 1px 2px rgba(2, 6, 23, 0.35);
+    --studio-shadow-md: 0 12px 32px -12px rgba(2, 6, 23, 0.55);
   }
 
   body {
-    font-family: 'Nunito', 'Vazirmatn', system-ui, -apple-system, sans-serif;
+    font-family: 'Vazirmatn', 'Plus Jakarta Sans', 'Nunito', system-ui, -apple-system, sans-serif;
     background-color: var(--duo-bg-main);
     color: var(--duo-text-main);
     direction: rtl;
     margin: 0;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   code,
   pre,
   .font-mono {
-    font-family: 'JetBrains Mono', 'Nunito', 'Vazirmatn', monospace;
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   }
 }
 
-/* Duolingo Feather Design System — Flat & Tactile 3D Primitives (Zero Blurry Shadows) */
+/* Modern Studio Design System (preserves .duo-* class contract) */
 .duo-surface-main {
   background-color: var(--duo-bg-main);
   color: var(--duo-text-main);
@@ -69,17 +75,20 @@
 
 .duo-card {
   background-color: var(--duo-bg-card);
-  border: 2px solid var(--duo-border);
-  border-bottom-width: 4px;
-  border-radius: 1.5rem;
+  border: 1px solid var(--duo-border);
+  border-radius: 1.125rem;
   color: var(--duo-text-main);
+  box-shadow: var(--studio-shadow-sm);
 }
 
 .duo-card-subtle {
   background-color: var(--duo-bg-secondary);
-  border: 2px solid var(--duo-border);
-  border-bottom-width: 4px;
-  border-radius: 1.25rem;
+  border: 1px solid var(--duo-border);
+  border-radius: 0.875rem;
+  color: var(--duo-text-main);
+}
+
+.duo-text-main {
   color: var(--duo-text-main);
 }
 
@@ -87,88 +96,95 @@
   color: var(--duo-text-muted);
 }
 
+.duo-border,
 .duo-border-color {
   border-color: var(--duo-border);
 }
 
-/* Tactile 3D Buttons */
-.duo-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  border-radius: 1rem;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  border-width: 2px;
-  border-bottom-width: 4px;
-  transition: all 75ms ease;
-  cursor: pointer;
-  user-select: none;
+/* Clean, refined interactive buttons */
+@layer components {
+  .duo-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    border-radius: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.005em;
+    border: 1px solid transparent;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 90ms ease, box-shadow 140ms ease;
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+  }
 }
 
 .duo-btn:active:not(:disabled) {
-  border-bottom-width: 0px;
-  transform: translateY(4px);
+  transform: translateY(1px);
+}
+
+.duo-btn:focus-visible {
+  outline: 2px solid #6366F1;
+  outline-offset: 2px;
 }
 
 .duo-btn:disabled {
-  opacity: 0.55;
+  opacity: 0.52;
   cursor: not-allowed;
 }
 
 .duo-btn-green {
-  background-color: #58CC02;
-  border-color: #58A700;
+  background-color: #10B981;
+  border-color: #059669;
   color: #FFFFFF;
 }
 .duo-btn-green:hover:not(:disabled) {
-  background-color: #61E002;
+  background-color: #059669;
 }
 
 .duo-btn-blue {
-  background-color: #1CB0F6;
-  border-color: #1899D6;
+  background-color: #0EA5E9;
+  border-color: #0284C7;
   color: #FFFFFF;
 }
 .duo-btn-blue:hover:not(:disabled) {
-  background-color: #20BEF6;
+  background-color: #0284C7;
 }
 
 .duo-btn-purple {
-  background-color: #CE82FF;
-  border-color: #A568CC;
+  background-color: #6366F1;
+  border-color: #4F46E5;
   color: #FFFFFF;
 }
 .duo-btn-purple:hover:not(:disabled) {
-  background-color: #D794FF;
+  background-color: #4F46E5;
 }
 
 .duo-btn-yellow {
-  background-color: #FFC800;
-  border-color: #E5B400;
-  color: #3C3C3C;
+  background-color: #F59E0B;
+  border-color: #D97706;
+  color: #FFFFFF;
 }
 .duo-btn-yellow:hover:not(:disabled) {
-  background-color: #FFD224;
+  background-color: #D97706;
 }
 
 .duo-btn-red {
-  background-color: #FF4B4B;
-  border-color: #EA2B2B;
+  background-color: #EF4444;
+  border-color: #DC2626;
   color: #FFFFFF;
 }
 .duo-btn-red:hover:not(:disabled) {
-  background-color: #FF5E5E;
+  background-color: #DC2626;
 }
 
 .duo-btn-orange {
-  background-color: #FF9600;
-  border-color: #CC7800;
+  background-color: #F97316;
+  border-color: #EA580C;
   color: #FFFFFF;
 }
 .duo-btn-orange:hover:not(:disabled) {
-  background-color: #FFA41B;
+  background-color: #EA580C;
 }
 
 .duo-btn-neutral {
@@ -178,26 +194,26 @@
 }
 .duo-btn-neutral:hover:not(:disabled) {
   background-color: var(--duo-bg-secondary);
+  border-color: var(--duo-border-strong);
 }
 
-/* Neutral Word Chips */
+/* Word Chips */
 .duo-chip {
   background-color: var(--duo-bg-card);
-  border: 2px solid var(--duo-border);
-  border-bottom-width: 4px;
-  border-radius: 1rem;
-  font-weight: 700;
+  border: 1px solid var(--duo-border);
+  border-radius: 0.75rem;
+  font-weight: 600;
   color: var(--duo-text-main);
-  transition: all 75ms ease;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 90ms ease;
   cursor: pointer;
   user-select: none;
 }
 .duo-chip:hover:not(:disabled) {
   background-color: var(--duo-bg-secondary);
+  border-color: var(--duo-border-strong);
 }
 .duo-chip:active:not(:disabled) {
-  border-bottom-width: 2px;
-  transform: translateY(2px);
+  transform: translateY(1px);
 }
 .duo-chip.is-selected {
   background-color: var(--duo-active-bg);
@@ -205,13 +221,13 @@
   color: var(--duo-active-text);
 }
 .duo-chip.is-matched {
-  background-color: #58CC02;
-  border-color: #58A700;
+  background-color: #10B981;
+  border-color: #059669;
   color: #FFFFFF;
 }
 .duo-chip.is-wrong {
-  background-color: #FF4B4B;
-  border-color: #EA2B2B;
+  background-color: #EF4444;
+  border-color: #DC2626;
   color: #FFFFFF;
 }
 
@@ -221,12 +237,13 @@
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  padding: 0.75rem 1rem;
-  border-radius: 1rem;
-  font-weight: 800;
-  border: 2px solid transparent;
+  padding: 0.625rem 0.75rem;
+  border-radius: 0.75rem;
+  font-weight: 600;
+  font-size: 0.8125rem;
+  border: 1px solid transparent;
   color: var(--duo-text-muted);
-  transition: all 75ms ease;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
   cursor: pointer;
 }
 .duo-nav-item:hover {
@@ -235,31 +252,48 @@
 }
 .duo-nav-item.is-active {
   background-color: var(--duo-active-bg);
-  border-color: #84D8FF;
+  border-color: var(--duo-active-border);
   color: var(--duo-active-text);
+  font-weight: 700;
+}
+
+/* Scrollbar polish */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--duo-border-strong);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--duo-text-muted);
 }
 
 .rtl-plaintext {
-  font-family: 'Vazirmatn', 'Nunito', system-ui, sans-serif;
+  font-family: 'Vazirmatn', 'Plus Jakarta Sans', system-ui, sans-serif;
   direction: rtl;
   unicode-bidi: plaintext;
   text-align: right;
 }
 
 .ltr-plaintext {
-  font-family: 'Nunito', 'Vazirmatn', system-ui, sans-serif;
+  font-family: 'Plus Jakarta Sans', 'Nunito', 'Vazirmatn', system-ui, sans-serif;
   direction: ltr;
   unicode-bidi: plaintext;
   text-align: left;
 }
 
 .phonetic-text {
-  font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+  font-family: 'Plus Jakarta Sans', 'Nunito', system-ui, -apple-system, sans-serif;
   direction: ltr;
   unicode-bidi: isolate;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
-  font-family: 'Nunito', 'Vazirmatn', monospace;
+  font-family: 'JetBrains Mono', 'Vazirmatn', monospace;
 }

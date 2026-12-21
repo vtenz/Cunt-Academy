@@ -27,9 +27,9 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
       : '';
 
   return (
-    <div className={`inline-flex items-center gap-3 select-none ${className}`}>
+    <div className={`inline-flex items-center gap-2.5 select-none ${className}`}>
       <div
-        className={`${presetDimensions} relative shrink-0 rounded-2xl overflow-hidden border-2 border-b-4 border-[#1899D6] bg-[#1CB0F6]`}
+        className={`${presetDimensions} relative shrink-0 rounded-xl overflow-hidden border border-slate-700/60 bg-slate-900 shadow-sm`}
         data-testid="cunt-academy-emblem"
       >
         <svg
@@ -42,21 +42,18 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
           role="img"
           aria-label="Cunt Academy Emblem Logo"
         >
-          {/* Duolingo Flat Feather Green + Macaw Blue Emblem */}
-          <rect width="128" height="128" rx="26" fill="#131F24" />
-
-          {/* Outer Feather Ring */}
-          <rect
-            x="7"
-            y="7"
-            width="114"
-            height="114"
-            rx="22"
-            stroke="#58CC02"
-            strokeWidth="4"
-          />
-
-          {/* Stacked Leitner Flashcard Wings */}
+          <defs>
+            <linearGradient id="caLogoBg" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#0F172A" />
+              <stop offset="55%" stopColor="#1E1B4B" />
+              <stop offset="100%" stopColor="#064E3B" />
+            </linearGradient>
+            <linearGradient id="caLogoPlay" x1="50" y1="42" x2="84" y2="76" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#34D399" />
+              <stop offset="100%" stopColor="#38BDF8" />
+            </linearGradient>
+          </defs>
+          <rect width="128" height="128" rx="26" fill="url(#caLogoBg)" />
           <rect
             x="24"
             y="30"
@@ -64,9 +61,10 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
             height="58"
             rx="12"
             transform="rotate(-7 64 59)"
-            fill="#CE82FF"
-            stroke="#A568CC"
-            strokeWidth="3"
+            fill="#6366F1"
+            fillOpacity="0.35"
+            stroke="#818CF8"
+            strokeWidth="2.5"
           />
           <rect
             x="24"
@@ -75,51 +73,40 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
             height="58"
             rx="12"
             transform="rotate(7 64 59)"
-            fill="#1CB0F6"
-            stroke="#1899D6"
-            strokeWidth="3"
+            fill="#10B981"
+            fillOpacity="0.35"
+            stroke="#34D399"
+            strokeWidth="2.5"
           />
-
-          {/* Main Central Academy Crest Card */}
           <rect
             x="22"
             y="28"
             width="84"
             height="62"
             rx="14"
-            fill="#1B2B32"
-            stroke="#58CC02"
-            strokeWidth="4"
+            fill="#0F172A"
+            stroke="#6366F1"
+            strokeWidth="3.5"
           />
-
-          {/* Central YouTube Language Play Prism */}
           <path
             d="M53 44.5C53 42.1 55.6 40.6 57.7 41.8L81.2 55.3C83.3 56.5 83.3 59.5 81.2 60.7L57.7 74.2C55.6 75.4 53 73.9 53 71.5V44.5Z"
-            fill="#58CC02"
+            fill="url(#caLogoPlay)"
           />
-
-          {/* Dual-Subtitle Bars at Bottom (EN White + FA Bee Yellow) */}
-          <rect x="28" y="98" width="72" height="6" rx="3" fill="#F1F7FB" />
-          <rect x="38" y="109" width="52" height="6" rx="3" fill="#FFC800" />
-
-          {/* Top AI Sparkle Star */}
-          <path
-            d="M64 10L66.8 16.8L73.6 19.6L66.8 22.4L64 29.2L61.2 22.4L54.4 19.6L61.2 16.8L64 10Z"
-            fill="#FFC800"
-          />
+          <rect x="28" y="98" width="72" height="5.5" rx="2.75" fill="#F1F5F9" />
+          <rect x="38" y="109" width="52" height="5.5" rx="2.75" fill="#F59E0B" />
         </svg>
       </div>
 
       {displayWordmark && (
         <div className="leading-tight">
           <div className="flex items-center gap-1.5">
-            <span className="text-[11px] text-[#58CC02] font-black tracking-widest uppercase">
+            <span className="text-[11px] text-emerald-500 font-bold tracking-widest uppercase">
               Cunt
             </span>
-            <span className="text-[10px] font-mono text-[#1CB0F6] font-extrabold">v4.8</span>
+            <span className="text-[10px] font-mono text-indigo-400 font-semibold">v4.8</span>
           </div>
-          <div className="text-base font-black tracking-wider duo-text-main">ACADEMY</div>
-          {subtitle && <div className="text-[10px] duo-text-muted font-bold mt-0.5">{subtitle}</div>}
+          <div className="text-sm font-extrabold tracking-wide duo-text-main">ACADEMY</div>
+          {subtitle && <div className="text-[10px] duo-text-muted font-medium mt-0.5">{subtitle}</div>}
         </div>
       )}
     </div>

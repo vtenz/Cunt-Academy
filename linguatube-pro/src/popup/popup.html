@@ -153,14 +153,28 @@
             📋 کپی کد سینک کلمات اکستنشن (برای قرار دادن در سایت)
           </button>
           <hr class="ca-divider" />
-          <div class="ca-cloud-title">🔑 کلید هوش مصنوعی Google Gemini API (فعال‌سازی AI)</div>
+          <div class="ca-cloud-title">🤖 هوش مصنوعی اختصاصی (هر پرووایدر)</div>
           <p class="ca-cloud-desc">
-            کلید Gemini API خود را وارد کنید تا تحلیل هوشمند زیرنویس، دیکشنری زمینه‌ای و پرسش و پاسخ زنده از هوش مصنوعی در یوتیوب و سایت با حداکثر سرعت فعال شود:
+            کلید OpenRouter، OpenAI، DeepSeek، Groq، Gemini یا هر API سازگار با OpenAI را وارد کنید تا هم ترجمه دوزبانه زیرنویس و هم دیکشنری یوتیوب با هوش مصنوعی واقعی کار کنند:
           </p>
           <div id="popup-gemini-key-status" class="ca-cloud-status" style="margin-bottom:6px;"></div>
-          <input type="password" id="popup-gemini-key-input" dir="ltr" placeholder="Paste Gemini API Key here..." />
+          <select id="popup-ai-provider-select" class="ca-ai-select" dir="ltr">
+            <option value="openrouter">OpenRouter (Recommended · All Models)</option>
+            <option value="openai">OpenAI (GPT-4o-mini / GPT-4.1)</option>
+            <option value="deepseek">DeepSeek (deepseek-chat)</option>
+            <option value="groq">Groq (Fast · Llama 3.3)</option>
+            <option value="gemini">Google Gemini (Direct Key)</option>
+            <option value="custom">Custom (OpenAI-Compatible)</option>
+          </select>
+          <input type="password" id="popup-gemini-key-input" dir="ltr" placeholder="sk-... / AIzaSy..." />
+          <input type="text" id="popup-ai-model-input" dir="ltr" placeholder="Model name (e.g. google/gemini-2.5-flash)" />
+          <input type="url" id="popup-ai-baseurl-input" dir="ltr" placeholder="Base URL (e.g. https://openrouter.ai/api/v1)" />
+          <div class="ca-ai-toggle-row">
+            <label><input type="checkbox" id="popup-ai-sub-toggle" checked /> ترجمه زیرنویس با AI</label>
+            <label><input type="checkbox" id="popup-ai-dict-toggle" checked /> دیکشنری با AI</label>
+          </div>
           <button type="button" id="popup-save-gemini-key-btn" class="ca-btn-purple full" style="margin-top:6px;">
-            ✨ ذخیره و فعال‌سازی کلید هوش مصنوعی Gemini
+            تست و ذخیره اتصال AI
           </button>
           <hr class="ca-divider" />
           <div class="ca-cloud-title">🌐 آدرس رسمی سایت Cunt Academy</div>

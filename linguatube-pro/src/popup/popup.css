@@ -681,7 +681,8 @@ body {
   color: #a7f3d0;
 }
 
-.ca-cloud-box input {
+.ca-cloud-box input,
+.ca-ai-select {
   width: 100%;
   background: #0b0d14;
   border: 1px solid rgba(255, 255, 255, 0.16);
@@ -690,6 +691,33 @@ body {
   color: #fde047;
   font-family: 'JetBrains Mono', monospace;
   font-size: 11px;
+}
+
+.ca-ai-select {
+  color: #e2e8f0;
+  font-family: 'Inter', sans-serif;
+  cursor: pointer;
+}
+
+.ca-ai-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10.5px;
+  color: #cbd5e1;
+}
+
+.ca-ai-toggle-row label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.ca-ai-toggle-row input[type="checkbox"] {
+  width: auto;
+  accent-color: #10b981;
 }
 
 .ca-cloud-btn-row {

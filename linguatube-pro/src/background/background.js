@@ -11,25 +11,107 @@
   const wordCache = new Map();
   const sentenceCache = new Map();
 
-  async function fetchWithTimeout(url, timeoutMs = 1500) {
+  async function fetchWithTimeout(url, timeoutMs = 1500, options = {}) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-      return await fetch(url, { signal: controller.signal });
+      return await fetch(url, Object.assign({}, options || {}, { signal: controller.signal }));
     } finally {
       clearTimeout(timer);
     }
   }
 
-  async function translateSentence(text, sourceLang = 'en', targetLang = 'fa') {
+  function getAiPreset(providerId) {
+    const presets = (globalThis.LTConstants && globalThis.LTConstants.AI_PROVIDER_PRESETS) || {};
+    return presets[providerId] || presets.openrouter || {
+      label: 'OpenRouter',
+      baseUrl: 'https://openrouter.ai/api/v1',
+      defaultModel: 'google/gemini-2.5-flash'
+    };
+  }
+
+  function resolveEffectiveAiConfig(settings, overrideCfg = null) {
+    const raw = Object.assign(
+      {},
+      (settings && settings.aiConfig) || {},
+      overrideCfg || {}
+    );
+    const provider = ['openrouter', 'openai', 'deepseek', 'groq', 'gemini', 'custom'].includes(raw.provider)
+      ? raw.provider
+      : 'openrouter';
+    const preset = getAiPreset(provider);
+    let apiKey = String(raw.apiKey || '').trim();
+    if (!apiKey && settings && settings.geminiApiKey) {
+      apiKey = String(settings.geminiApiKey).trim();
+    }
+    const baseUrl = String(raw.baseUrl || preset.baseUrl || '').trim().replace(/\/+$/, '');
+    const model = String(raw.model || preset.defaultModel || '').trim();
+    const compactModel = model.includes('/') ? (model.split('/').pop() || model) : model;
+    return {
+      provider,
+      apiKey,
+      baseUrl,
+      model,
+      providerLabel: preset.label || provider,
+      badge: apiKey ? `${preset.label || provider} · ${compactModel}` : 'بدون کلید AI',
+      enabledForSubtitles: raw.enabledForSubtitles !== false,
+      enabledForDictionary: raw.enabledForDictionary !== false,
+      verified: Boolean(raw.verified && apiKey)
+    };
+  }
+
+  function parseJsonSafeFromAi(rawText, expectArray = false) {
+    const text = String(rawText || '').trim();
+    if (!text) return null;
+    const candidates = [text];
+    const fence = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
+    if (fence && fence[1]) candidates.unshift(fence[1].trim());
+    const openChar = expectArray ? '[' : '{';
+    const closeChar = expectArray ? ']' : '}';
+    const firstIdx = text.indexOf(openChar);
+    const lastIdx = text.lastIndexOf(closeChar);
+    if (firstIdx !== -1 && lastIdx > firstIdx) {
+      candidates.push(text.slice(firstIdx, lastIdx + 1));
+    }
+    for (const c of candidates) {
+      try {
+        const parsed = JSON.parse(c);
+        if (expectArray && Array.isArray(parsed)) return parsed;
+        if (expectArray && parsed && Array.isArray(parsed.translations)) return parsed.translations;
+        if (!expectArray && parsed && typeof parsed === 'object') return parsed;
+      } catch (_e) {
+        // try next
+      }
+    }
+    return null;
+  }
+
+  async function translateSentence(text, sourceLang = 'en', targetLang = 'fa', allowAi = true) {
     const clean = String(text || '').trim();
     if (!clean) return '';
-    const cacheKey = `${sourceLang}:${targetLang}:${clean}`;
+    const settings = globalThis.LTDatabase ? await globalThis.LTDatabase.getSettings() : {};
+    const aiCfg = resolveEffectiveAiConfig(settings);
+    const useAi = allowAi && Boolean(aiCfg.apiKey && aiCfg.enabledForSubtitles);
+    const cacheKey = `${useAi ? `ai:${aiCfg.provider}:${aiCfg.model}` : 'gtx'}:${sourceLang}:${targetLang}:${clean}`;
     if (sentenceCache.has(cacheKey)) return sentenceCache.get(cacheKey);
+
+    if (useAi) {
+      try {
+        const aiPrompt = `Translate this YouTube subtitle line from ${sourceLang} into natural, colloquial spoken Persian (فارسی روان و طبیعی). Return ONLY the Persian translation string with no quotes, labels, or explanation:\n${clean}`;
+        const aiRes = await invokeAiFromExtension(aiPrompt, { expectJson: false, maxTokens: 220, timeoutMs: 12000 }, aiCfg);
+        if (aiRes.ok && isValidPersianTranslation(aiRes.text, clean)) {
+          const out = aiRes.text.replace(/^["'«]|["'»]$/g, '').trim();
+          sentenceCache.set(cacheKey, out);
+          return out;
+        }
+      } catch (_e) {
+        // fall through to Google GTX
+      }
+    }
 
     try {
       const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(sourceLang)}&tl=${encodeURIComponent(targetLang)}&dt=t&dj=1&q=${encodeURIComponent(clean)}`;
-      const res = await fetchWithTimeout(url, 1500);
+      const res = await fetchWithTimeout(url, 2200);
       if (res.ok) {
         const data = await res.json();
         const translated = (data.sentences || []).map((s) => s.trans || '').join('').trim();
@@ -44,7 +126,7 @@
 
     try {
       const mmUrl = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(clean)}&langpair=${encodeURIComponent(sourceLang)}|${encodeURIComponent(targetLang)}`;
-      const res = await fetchWithTimeout(mmUrl, 1500);
+      const res = await fetchWithTimeout(mmUrl, 2200);
       if (res.ok) {
         const data = await res.json();
         const translated = data?.responseData?.translatedText || '';
@@ -58,6 +140,30 @@
     }
 
     return '';
+  }
+
+  async function translateBatchWithAi(list, sourceLang = 'en', targetLang = 'fa') {
+    const cleanList = (Array.isArray(list) ? list : []).map((t) => String(t || '').trim());
+    if (!cleanList.length) return [];
+    const settings = globalThis.LTDatabase ? await globalThis.LTDatabase.getSettings() : {};
+    const aiCfg = resolveEffectiveAiConfig(settings);
+    if (aiCfg.apiKey && aiCfg.enabledForSubtitles && cleanList.length > 1) {
+      const prompt = `Translate each subtitle line from ${sourceLang} into natural spoken Persian (فارسی روان و محاوره‌ای). Keep the exact same order and count (${cleanList.length}). Return ONLY valid JSON: {"translations": ["...", ...]}\nInput: ${JSON.stringify(cleanList)}`;
+      const aiRes = await invokeAiFromExtension(prompt, { expectJson: true, maxTokens: Math.min(4096, Math.max(400, cleanList.length * 140)), timeoutMs: 25000 }, aiCfg);
+      if (aiRes.ok && aiRes.text) {
+        const arr = parseJsonSafeFromAi(aiRes.text, true);
+        if (Array.isArray(arr) && arr.length === cleanList.length) {
+          const out = cleanList.map((src, i) => String(arr[i] || '').trim());
+          out.forEach((tr, i) => {
+            if (tr && isValidPersianTranslation(tr, cleanList[i])) {
+              sentenceCache.set(`ai:${aiCfg.provider}:${aiCfg.model}:${sourceLang}:${targetLang}:${cleanList[i]}`, tr);
+            }
+          });
+          return out;
+        }
+      }
+    }
+    return Promise.all(cleanList.map((t) => translateSentence(t, sourceLang, targetLang, false)));
   }
 
   function isValidPersianTranslation(candidate, sourceEnglish) {
@@ -434,58 +540,137 @@
   }
 
   /**
-   * Direct Gemini 2.5 Flash Caller using user's configured Gemini API Key (or server proxy fallback)
+   * Universal Multi-Provider AI Caller from the extension background worker.
+   * Supports OpenRouter, OpenAI, DeepSeek, Groq, Google Gemini Direct, and any OpenAI-compatible Base URL.
+   * Works on YouTube directly with ZERO dependency on AI Studio preview server.
    */
-  async function invokeGeminiFromExtension(promptText, expectJson = false) {
-    const settings = globalThis.LTDatabase ? await globalThis.LTDatabase.getSettings() : {};
-    const userKey = String((settings && settings.geminiApiKey) || '').trim();
-    const baseUrl = String((settings && (settings.publicWebsiteUrl || settings.cloudAppUrl)) || 'https://cunt-academy.netlify.app/').replace(/\/+$/, '');
+  async function invokeAiFromExtension(promptText, opts = {}, cfgOverride = null) {
+    const expectJson = typeof opts === 'boolean' ? opts : Boolean(opts && opts.expectJson);
+    const maxTokens = (typeof opts === 'object' && opts && opts.maxTokens) || 950;
+    const timeoutMs = (typeof opts === 'object' && opts && opts.timeoutMs) || 18000;
+    const temperature = (typeof opts === 'object' && opts && opts.temperature !== undefined) ? opts.temperature : 0.25;
+    const systemPrompt = (typeof opts === 'object' && opts && opts.systemPrompt) || '';
 
-    // 1. If user saved a Gemini API Key, call Google Gemini 2.5 Flash REST API directly
-    if (userKey) {
-      try {
-        const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(userKey)}`;
+    const settings = globalThis.LTDatabase ? await globalThis.LTDatabase.getSettings() : {};
+    const aiCfg = resolveEffectiveAiConfig(settings, cfgOverride);
+
+    if (!aiCfg.apiKey) {
+      return {
+        ok: false,
+        text: '',
+        hasKey: false,
+        badge: 'بدون کلید AI',
+        error: 'کلید API هوش مصنوعی در تنظیمات اکستنشن ثبت نشده است.'
+      };
+    }
+    if (!aiCfg.baseUrl || !aiCfg.model) {
+      return {
+        ok: false,
+        text: '',
+        hasKey: true,
+        badge: aiCfg.badge,
+        error: 'آدرس Base URL یا نام مدل (Model) ناقص است.'
+      };
+    }
+
+    const startedAt = Date.now();
+    try {
+      if (aiCfg.provider === 'gemini') {
+        const cleanBase = aiCfg.baseUrl.replace(/\/models\/.*$/, '');
+        const geminiUrl = `${cleanBase}/models/${encodeURIComponent(aiCfg.model)}:generateContent?key=${encodeURIComponent(aiCfg.apiKey)}`;
+        const fullText = systemPrompt ? `${systemPrompt}\n\n${promptText}` : promptText;
         const bodyPayload = {
-          contents: [{ parts: [{ text: promptText }] }],
-          generationConfig: expectJson ? { responseMimeType: 'application/json' } : {}
+          contents: [{ parts: [{ text: fullText }] }],
+          generationConfig: Object.assign(
+            { temperature, maxOutputTokens: maxTokens },
+            expectJson ? { responseMimeType: 'application/json' } : {}
+          )
         };
-        const res = await fetchWithTimeout(geminiUrl, 8500, {
+        const res = await fetchWithTimeout(geminiUrl, timeoutMs, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(bodyPayload)
         });
-        if (res.ok) {
-          const data = await res.json();
-          const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-          if (text) return { ok: true, text, usedUserKey: true };
+        if (!res.ok) {
+          const errTxt = await res.text().catch(() => '');
+          return {
+            ok: false,
+            text: '',
+            hasKey: true,
+            badge: aiCfg.badge,
+            error: `خطای ${aiCfg.providerLabel} (کد ${res.status}): ${String(errTxt || '').slice(0, 120)}`
+          };
         }
-      } catch (_e) {
-        // continue to server fallback
-      }
-    }
-
-    // 2. Try server proxy if available
-    try {
-      const res = await fetchWithTimeout(`${baseUrl}/api/gemini/word-qa`, 5500, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt: promptText, expectJson, apiKey: userKey })
-      });
-      if (res.ok) {
         const data = await res.json();
-        if (data && data.text) {
-          return { ok: true, text: data.text, usedServer: true };
+        const text = String(data?.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
+        if (!text) {
+          return { ok: false, text: '', hasKey: true, badge: aiCfg.badge, error: 'پاسخ خالی از Gemini دریافت شد.' };
         }
+        return { ok: true, text, hasKey: true, badge: aiCfg.badge, latencyMs: Date.now() - startedAt, usedUserKey: true };
       }
-    } catch (_e) {
-      // fallback below
-    }
 
-    return { ok: false, text: '', hasKey: Boolean(userKey) };
+      // OpenAI-compatible protocol
+      const endpoint = /\/chat\/completions$/i.test(aiCfg.baseUrl)
+        ? aiCfg.baseUrl
+        : `${aiCfg.baseUrl}/chat/completions`;
+      const messages = [];
+      if (systemPrompt) messages.push({ role: 'system', content: systemPrompt });
+      messages.push({ role: 'user', content: promptText });
+
+      const headers = {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${aiCfg.apiKey}`
+      };
+      if (aiCfg.provider === 'openrouter') {
+        headers['HTTP-Referer'] = 'https://cunt-academy.netlify.app/';
+        headers['X-Title'] = 'Cunt Academy Extension';
+      }
+
+      const doReq = (withJsonFmt) => {
+        const body = { model: aiCfg.model, messages, temperature, max_tokens: maxTokens };
+        if (withJsonFmt) body.response_format = { type: 'json_object' };
+        return fetchWithTimeout(endpoint, timeoutMs, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(body)
+        });
+      };
+
+      let res = await doReq(expectJson);
+      if (!res.ok && expectJson && (res.status === 400 || res.status === 422)) {
+        res = await doReq(false);
+      }
+
+      if (!res.ok) {
+        const errTxt = await res.text().catch(() => '');
+        return {
+          ok: false,
+          text: '',
+          hasKey: true,
+          badge: aiCfg.badge,
+          error: `خطای ${aiCfg.providerLabel} (کد ${res.status}): ${String(errTxt || '').slice(0, 120)}`
+        };
+      }
+
+      const data = await res.json();
+      const content = data?.choices?.[0]?.message?.content;
+      const text = Array.isArray(content)
+        ? content.map((p) => p?.text || '').join('').trim()
+        : String(content || '').trim();
+      if (!text) {
+        return { ok: false, text: '', hasKey: true, badge: aiCfg.badge, error: `پاسخ خالی از ${aiCfg.model}` };
+      }
+      return { ok: true, text, hasKey: true, badge: aiCfg.badge, latencyMs: Date.now() - startedAt, usedUserKey: true };
+    } catch (err) {
+      const msg = err && err.name === 'AbortError'
+        ? `اتمام زمان انتظار پاسخ از ${aiCfg.providerLabel}`
+        : String(err?.message || err);
+      return { ok: false, text: '', hasKey: true, badge: aiCfg.badge, error: msg };
+    }
   }
 
   /**
-   * Lexa AI (Gemini) Contextual Word/Phrase Analyzer for the YouTube Extension Dictionary Drawer.
+   * Contextual Word/Phrase Analyzer for YouTube Extension Dictionary Drawer.
    */
   const aiExplainCache = new Map();
 
@@ -493,15 +678,16 @@
     const clean = String(wordOrPhrase || '').trim().toLowerCase();
     const cleanCtx = String(contextSentence || '').trim();
     const settings = globalThis.LTDatabase ? await globalThis.LTDatabase.getSettings() : {};
-    const hasKey = Boolean(settings && settings.geminiApiKey);
-    const cacheKey = `${clean}::${cleanCtx.slice(0, 64)}::${hasKey ? 'k1' : 'k0'}`;
+    const aiCfg = resolveEffectiveAiConfig(settings);
+    const cacheKey = `${clean}::${cleanCtx.slice(0, 64)}::${aiCfg.apiKey ? `${aiCfg.provider}:${aiCfg.model}` : 'nokey'}`;
     if (aiExplainCache.has(cacheKey)) return aiExplainCache.get(cacheKey);
 
     const dictData = await lookupWordComplete(clean, cleanCtx, sourceLang, targetLang);
-    let sentenceTranslationFa = dictData?.contextTranslation || (cleanCtx ? await translateSentence(cleanCtx, sourceLang, targetLang) : '');
+    let sentenceTranslationFa = dictData?.contextTranslation || (cleanCtx ? await translateSentence(cleanCtx, sourceLang, targetLang, false) : '');
     let posInSentence = dictData?.pos || (clean.includes(' ') ? 'phrasal verb / idiom' : 'word');
     let contextualMeaningFa = dictData?.translation || clean;
     let mnemonicFa = '';
+    let aiError = '';
 
     let allMeaningsByPos = Array.isArray(dictData?.posGroups) && dictData.posGroups.length > 0
       ? dictData.posGroups.slice(0, 4).map((g) => ({
@@ -523,34 +709,38 @@
 Analyze the English word or phrase "${clean}" inside this exact video subtitle sentence:
 "${cleanCtx || clean}"
 
-Return ONLY valid JSON with these exact keys in Persian:
+Return ONLY valid JSON with these exact keys in natural Persian:
 {
   "contextualMeaningFa": "معنی دقیق و طبیعی این کلمه در همین جمله (کوتاه و دقیق)",
   "posInSentence": "نقش دستوری دقیق در این جمله (مثلاً noun, verb, adjective, idiom)",
-  "sentenceTranslationFa": "ترجمه روان و طبیعی کل جمله زیرنویس به فارسی",
-  "grammarNuanceFa": "توضیح کامل و کاربردی درباره اینکه چرا گوینده از این واژه استفاده کرده، بار معنایی آن (رسمی/عامیانه) و ساختار گرامری آن در این جمله چیست",
+  "sentenceTranslationFa": "ترجمه روان و محاوره‌ای کل جمله زیرنویس به فارسی",
+  "grammarNuanceFa": "توضیح کامل و کاربردی درباره اینکه چرا گوینده از این واژه استفاده کرده، بار معنایی آن (رسمی/عامیانه) و ساختار گرامری آن در این جمله",
   "mnemonicFa": "یک ترفند تصویرسازی ذهنی یا ریشه‌شناسی جذاب برای حفظ کردن سریع این واژه"
 }`;
 
-    const gemRes = await invokeGeminiFromExtension(prompt, true);
-    if (gemRes.ok && gemRes.text) {
-      try {
-        const cleanedJson = gemRes.text.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
-        const parsed = JSON.parse(cleanedJson);
+    const aiRes = await invokeAiFromExtension(prompt, {
+      expectJson: true,
+      maxTokens: 900,
+      timeoutMs: 18000,
+      systemPrompt: 'Return strictly valid JSON with Persian explanations.'
+    });
+
+    if (aiRes.ok && aiRes.text) {
+      const parsed = parseJsonSafeFromAi(aiRes.text, false);
+      if (parsed) {
         if (parsed.contextualMeaningFa) contextualMeaningFa = parsed.contextualMeaningFa;
         if (parsed.posInSentence) posInSentence = parsed.posInSentence;
         if (parsed.sentenceTranslationFa) sentenceTranslationFa = parsed.sentenceTranslationFa;
         if (parsed.grammarNuanceFa) grammarNuanceFa = parsed.grammarNuanceFa;
         if (parsed.mnemonicFa) mnemonicFa = parsed.mnemonicFa;
-      } catch (_parseErr) {
-        grammarNuanceFa = gemRes.text;
+      } else {
+        grammarNuanceFa = aiRes.text;
       }
     } else {
-      // Rich multi-sense linguistic synthesis even before API key is entered
+      aiError = aiRes.error || '';
       const primarySense = contextualMeaningFa.split('،')[0].trim();
-      const extraSenses = allMeaningsByPos.map((g) => `${g.pos}: ${g.meaningsFa.slice(0, 3).join('، ')}`).join(' | ');
-      grammarNuanceFa = `در این دیالوگ («${cleanCtx || clean}»)، واژه «${clean}» در نقش ${posInSentence} به معنی «${primarySense}» به کار رفته است. سایر معانی و نقش‌ها: ${extraSenses}.`;
-      mnemonicFa = `💡 نکته یادگیری: این واژه در سطح ${dictData?.cefr || 'B2'} قرار دارد؛ آن را همراه با هم‌نشینی "${dictData?.collocation || clean}" در جمله بالا به خاطر بسپارید.`;
+      grammarNuanceFa = `در این جمله («${cleanCtx || clean}»)، واژه «${clean}» در نقش ${posInSentence} به معنی «${primarySense}» ثبت شده است.`;
+      mnemonicFa = '';
     }
 
     const aiPayload = {
@@ -561,10 +751,13 @@ Return ONLY valid JSON with these exact keys in Persian:
       mnemonicFa,
       allMeaningsByPos,
       allMeaningsFa: allMeaningsByPos,
-      usedLiveGemini: Boolean(gemRes.ok)
+      usedLiveAi: Boolean(aiRes.ok),
+      usedLiveGemini: Boolean(aiRes.ok),
+      modelUsed: aiRes.ok ? aiRes.badge : 'دیکشنری محلی (بدون AI)',
+      aiError
     };
 
-    aiExplainCache.set(cacheKey, aiPayload);
+    if (aiRes.ok) aiExplainCache.set(cacheKey, aiPayload);
     return aiPayload;
   }
 
@@ -578,7 +771,7 @@ Return ONLY valid JSON with these exact keys in Persian:
 
     const dictData = await lookupWordComplete(clean, cleanCtx, 'en', 'fa');
     const historyText = Array.isArray(history) && history.length > 0
-      ? history.slice(-4).map((h) => `${h.role === 'user' ? 'کاربر' : 'هوش مصنوعی'}: ${h.text}`).join('\n')
+      ? history.slice(-6).map((h) => `${h.role === 'user' ? 'کاربر' : 'دستیار'}: ${h.text}`).join('\n')
       : '';
 
     const prompt = `شما یک استاد حرفه‌ای آموزش زبان انگلیسی به فارسی‌زبانان هستید.
@@ -588,55 +781,38 @@ Return ONLY valid JSON with these exact keys in Persian:
 معانی ثبت‌شده در دیکشنری: "${dictData?.translation || ''}"
 
 ${historyText ? `سابقه گفتگوی قبلی:\n${historyText}\n` : ''}
-سوال جدید کاربر درباره این کلمه:
-"${userQ}"
+سوال جدید کاربر: "${userQ}"
 
-لطفاً یک پاسخ بسیار دقیق، صمیمی، کاربردی و خوش‌خوان به زبان فارسی (همراه با مثال انگلیسی و ترجمه فارسی در صورت نیاز) بنویسید.`;
+لطفاً یک پاسخ دقیق، کاربردی و خوش‌خوان به زبان فارسی (همراه با مثال انگلیسی و ترجمه فارسی در صورت نیاز) بنویسید.`;
 
-    const gemRes = await invokeGeminiFromExtension(prompt, false);
-    if (gemRes.ok && gemRes.text) {
+    const aiRes = await invokeAiFromExtension(prompt, {
+      expectJson: false,
+      temperature: 0.35,
+      maxTokens: 900,
+      timeoutMs: 18000
+    });
+    if (aiRes.ok && aiRes.text) {
       return {
         ok: true,
-        answerFa: gemRes.text.trim(),
-        usedLiveGemini: true
+        answerFa: aiRes.text.trim(),
+        usedLiveAi: true,
+        usedLiveGemini: true,
+        modelUsed: aiRes.badge
       };
     }
 
-    // Intelligent question-aware fallback if API key is not configured or unreachable
-    const qLower = userQ.toLowerCase();
+    const reasonLine = aiRes.hasKey
+      ? `⚠️ خطا در اتصال به ${aiRes.badge}: ${aiRes.error || 'نامشخص'}`
+      : 'کلید API هوش مصنوعی ثبت نشده است. با دکمه 🔑 بالا یا در پاپ‌آپ اکستنشن کلید OpenRouter، OpenAI، DeepSeek، Groq یا Gemini خود را وارد کنید.';
+
     const primaryMeaning = (dictData?.translation || clean).split('،')[0].trim();
-    const posList = (dictData?.posGroups || []).map((g) => `• ${g.pos}: ${(g.terms || []).slice(0, 4).join('، ')}`).join('\n');
-    const syns = Array.isArray(dictData?.synonyms) && dictData.synonyms.length > 0
-      ? dictData.synonyms.slice(0, 5).join(', ')
-      : 'موارد هم‌خانواده در همین سطح معنایی';
-    const exList = (dictData?.tatoebaExamples || []).slice(0, 2).map((ex, i) => `${i + 1}. "${ex.en}"\n   ترجمه: ${ex.fa}`).join('\n');
-
-    let smartAnswer = '';
-    if (qLower.includes('مترادف') || qLower.includes('تفاوت') || qLower.includes('synonym')) {
-      smartAnswer = `🔍 **بررسی مترادف‌ها و ظرافت معنایی «${clean}»:**\n` +
-        `در این دیالوگ، «${clean}» دقیقاً به معنی **«${primaryMeaning}»** است.\n` +
-        `• **مترادف‌های نزدیک:** ${syns}\n` +
-        `• **چرا گوینده از «${clean}» استفاده کرده؟** چون در بافتِ جمله «${cleanCtx}»، این واژه بار معنایی دقیق‌تر و طبیعی‌تری (سطح ${dictData?.cefr || 'B2'}) نسبت به کلمات ساده‌تر منتقل می‌کند.`;
-    } else if (qLower.includes('مثال') || qLower.includes('جمله') || qLower.includes('example')) {
-      smartAnswer = `📚 **جملات نمونه کاربردی برای «${clean}» (${primaryMeaning}):**\n${exList}\n` +
-        `• در همه این جملات، کلمه در نقش **${dictData?.pos || 'واژه اصلی'}** به کار رفته است.`;
-    } else if (qLower.includes('رسمی') || qLower.includes('عامیانه') || qLower.includes('لحن')) {
-      smartAnswer = `🎩 **لحن و سطح کاربرد «${clean}»:**\n` +
-        `این واژه در سطح **${dictData?.cefr || 'B2'} (${dictData?.freqTag || 'tag 3k'})** قرار دارد و در مکالمات روزمره، پادکست‌ها و ویدیوهای تخصصی یوتیوب کاملاً طبیعی و پرکاربرد است.\n` +
-        `معانی در نقش‌های مختلف:\n${posList}`;
-    } else {
-      smartAnswer = `✨ **پاسخ درباره «${clean}» در این دیالوگ:**\n` +
-        `• **معنی دقیق در این جمله:** ${dictData?.translation || primaryMeaning}\n` +
-        `• **نقش دستوری و ریشه:** نقش ${dictData?.pos || 'word'} (ریشه: ${dictData?.lemma || clean})\n` +
-        `• **همه معانی به تفکیک نقش:**\n${posList}\n` +
-        `• **مثال‌ها:**\n${exList}\n\n` +
-        `💡 *(برای دریافت پاسخ‌های آزاد و نامحدود از مدل Google Gemini 2.5 Flash، می‌توانید کلید API خود را با دکمه 🔑 بالای همین کادر یا در پاپ‌آپ اکستنشن وارد کنید).*`;
-    }
-
     return {
       ok: true,
-      answerFa: smartAnswer,
-      usedLiveGemini: false
+      answerFa: `${reasonLine}\n\nمعنی سریع دیکشنری محلی برای «${clean}»: ${primaryMeaning}`,
+      usedLiveAi: false,
+      usedLiveGemini: false,
+      modelUsed: 'دیکشنری محلی (بدون AI)',
+      aiError: aiRes.error || ''
     };
   }
 
@@ -736,8 +912,10 @@ ${historyText ? `سابقه گفتگوی قبلی:\n${historyText}\n` : ''}
 
             case 'LT_TRANSLATE_BATCH': {
               const list = Array.isArray(message.texts) ? message.texts : [];
-              const translations = await Promise.all(
-                list.map((t) => translateSentence(t, message.sourceLang || 'en', message.targetLang || 'fa'))
+              const translations = await translateBatchWithAi(
+                list,
+                message.sourceLang || 'en',
+                message.targetLang || 'fa'
               );
               sendResponse({ ok: true, translations });
               break;
@@ -791,7 +969,38 @@ ${historyText ? `سابقه گفتگوی قبلی:\n${historyText}\n` : ''}
               const cleanKey = String(message.geminiApiKey || '').trim();
               await globalThis.LTDatabase.saveSettings({ geminiApiKey: cleanKey });
               aiExplainCache.clear();
+              sentenceCache.clear();
               sendResponse({ ok: true, hasKey: Boolean(cleanKey) });
+              break;
+            }
+
+            case 'LT_SAVE_AI_CONFIG': {
+              const incomingAi = message.aiConfig && typeof message.aiConfig === 'object' ? message.aiConfig : {};
+              const savedSettings = await globalThis.LTDatabase.saveSettings({ aiConfig: incomingAi });
+              aiExplainCache.clear();
+              sentenceCache.clear();
+              sendResponse({ ok: true, aiConfig: savedSettings.aiConfig });
+              break;
+            }
+
+            case 'LT_TEST_AI_CONFIG': {
+              const testRes = await invokeAiFromExtension(
+                'Reply strictly with: OK',
+                { expectJson: false, maxTokens: 12, temperature: 0, timeoutMs: 12000 },
+                message.aiConfig || null
+              );
+              if (testRes.ok && message.aiConfig) {
+                const updatedAi = Object.assign({}, message.aiConfig, { verified: true });
+                await globalThis.LTDatabase.saveSettings({ aiConfig: updatedAi });
+                aiExplainCache.clear();
+                sentenceCache.clear();
+              }
+              sendResponse({
+                ok: Boolean(testRes.ok),
+                latencyMs: testRes.latencyMs || 0,
+                badge: testRes.badge || '',
+                error: testRes.error || ''
+              });
               break;
             }
 
@@ -854,7 +1063,8 @@ ${historyText ? `سابقه گفتگوی قبلی:\n${historyText}\n` : ''}
                 ok: true,
                 cards,
                 cloudAccount,
-                geminiApiKey: (settings && settings.geminiApiKey) || ''
+                geminiApiKey: (settings && settings.geminiApiKey) || '',
+                aiConfig: (settings && settings.aiConfig) || null
               });
               break;
             }
@@ -866,8 +1076,14 @@ ${historyText ? `سابقه گفتگوی قبلی:\n${historyText}\n` : ''}
               if (message.cloudAccount && message.cloudAccount.email && globalThis.LTDatabase.connectCloudSyncToken) {
                 await globalThis.LTDatabase.connectCloudSyncToken(message.cloudAccount.email).catch(() => {});
               }
-              if (message.geminiApiKey) {
+              if (message.aiConfig && typeof message.aiConfig === 'object') {
+                await globalThis.LTDatabase.saveSettings({ aiConfig: message.aiConfig });
+                aiExplainCache.clear();
+                sentenceCache.clear();
+              } else if (message.geminiApiKey !== undefined && message.geminiApiKey !== '') {
                 await globalThis.LTDatabase.saveSettings({ geminiApiKey: String(message.geminiApiKey).trim() });
+                aiExplainCache.clear();
+                sentenceCache.clear();
               }
               sendResponse({ ok: true });
               break;
