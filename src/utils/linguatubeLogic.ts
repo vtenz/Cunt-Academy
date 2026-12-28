@@ -1079,10 +1079,17 @@ export function rebuildCleanSentencesFromJson3(json3Data: {
   }
   flushBucket();
 
-  for (let k = 0; k < sentences.length - 1; k++) {
-    if (sentences[k].endMs > sentences[k + 1].tStartMs) {
-      sentences[k].endMs = sentences[k + 1].tStartMs;
-      sentences[k].dDurationMs = Math.max(300, sentences[k].endMs - sentences[k].tStartMs);
+  for (let k = 0; k < sentences.length; k++) {
+    const cue = sentences[k];
+    if (k < sentences.length - 1 && cue.endMs > sentences[k + 1].tStartMs) {
+      cue.endMs = Math.max(cue.tStartMs + 250, sentences[k + 1].tStartMs);
+      cue.dDurationMs = Math.max(250, cue.endMs - cue.tStartMs);
+    }
+    if (Array.isArray(cue.words) && cue.words.length > 0) {
+      for (const wt of cue.words) {
+        wt.startMs = Math.min(Math.max(cue.tStartMs, wt.startMs), Math.max(cue.tStartMs, cue.endMs - 1));
+        wt.endMs = Math.min(cue.endMs, Math.max(wt.startMs + 1, wt.endMs));
+      }
     }
   }
 

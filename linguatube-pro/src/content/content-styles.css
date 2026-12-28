@@ -1333,6 +1333,7 @@
   background: #161826;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   direction: rtl;
+  unicode-bidi: plaintext;
   font-family: 'Vazirmatn', system-ui, sans-serif;
 }
 

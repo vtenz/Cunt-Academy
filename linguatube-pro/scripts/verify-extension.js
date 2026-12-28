@@ -193,6 +193,109 @@ assert(stylesContent.includes('unicode-bidi: plaintext'), 'unicode-bidi: plainte
 assert(stylesContent.includes('width: fit-content'), 'Compact pill width: fit-content must be present in content-styles.css');
 assert(stylesContent.includes('#0b5772'), 'Teal mini-tooltip #0b5772 must be present in content-styles.css');
 
+// Regression check: .lt-dock-ai-bar must include unicode-bidi: plaintext
+const aiBarBlock = stylesContent.slice(stylesContent.indexOf('.lt-dock-ai-bar'), stylesContent.indexOf('.lt-dock-ai-bar-row'));
+assert(aiBarBlock.includes('unicode-bidi: plaintext'), '.lt-dock-ai-bar must include unicode-bidi: plaintext');
+
+// Regression check: WEBVTT parsing (plain + inline word timestamps)
+const sampleVtt = `WEBVTT
+Kind: captions
+Language: en
+
+NOTE sample comment
+
+00:00:01.000 --> 00:00:03.200 align:start position:0%
+Hello <00:00:01.400><c>world</c> <00:00:01.900><c>today.</c>
+
+00:00:03.100 --> 00:00:05.000
+Second line starts early.
+`;
+const parsedVtt = subtitleParser.parseAnyTimedTextPayload(sampleVtt);
+assert(parsedVtt.length >= 2, `WEBVTT parser must return >= 2 cues, got ${parsedVtt.length}`);
+assert(parsedVtt[0].text.includes('Hello world today.'), `Unexpected VTT first cue: ${parsedVtt[0].text}`);
+
+// Regression check: ASR json3 word endMs NEVER overshoots cue endMs or bleeds into next cue
+const tightAsr = {
+  events: [
+    {
+      tStartMs: 1000,
+      dDurationMs: 1200,
+      segs: [
+        { utf8: 'First ', tOffsetMs: 0 },
+        { utf8: 'line ', tOffsetMs: 300 },
+        { utf8: 'ends', tOffsetMs: 650 }
+      ]
+    },
+    {
+      tStartMs: 1900,
+      dDurationMs: 1500,
+      segs: [
+        { utf8: 'Second line now.', tOffsetMs: 0 }
+      ]
+    }
+  ]
+};
+const tightCues = subtitleParser.rebuildCleanSentencesFromJson3(tightAsr);
+for (let i = 0; i < tightCues.length; i++) {
+  const cue = tightCues[i];
+  const lastWord = cue.words[cue.words.length - 1];
+  assert(lastWord.endMs <= cue.endMs, `Cue ${i} last word endMs (${lastWord.endMs}) overshot cue.endMs (${cue.endMs})`);
+  if (i + 1 < tightCues.length) {
+    assert(cue.endMs <= tightCues[i + 1].tStartMs, `Cue ${i} endMs (${cue.endMs}) overlapped next cue startMs (${tightCues[i + 1].tStartMs})`);
+    assert(lastWord.endMs <= tightCues[i + 1].tStartMs, `Cue ${i} last word bled into next cue`);
+  }
+}
+
+// Regression check: popup.css wraps filter chips cleanly without overflow-x: auto
+const popupCss = fs.readFileSync(path.join(extRoot, 'src/popup/popup.css'), 'utf8');
+const miniBarBlock = popupCss.slice(popupCss.indexOf('.ca-mini-boxes-bar'), popupCss.indexOf('.ca-mini-box-chip'));
+assert(miniBarBlock.includes('flex-wrap: wrap'), '.ca-mini-boxes-bar must use flex-wrap: wrap');
+assert(!miniBarBlock.includes('overflow-x: auto'), '.ca-mini-boxes-bar must NOT use overflow-x: auto');
+
+// Regression check: popup.js uses mutually exclusive card bucket counting
+const popupJs = fs.readFileSync(path.join(extRoot, 'src/popup/popup.js'), 'utf8');
+assert(popupJs.includes('explicitState === \'learning\' || explicitState === \'relearning\''), 'popup.js must use mutually-exclusive ankiState counting');
+
+// Regression check: page-interceptor caps upgradedPotUrls and clears on yt-navigate-finish
+const interceptorJs = fs.readFileSync(path.join(extRoot, 'src/content/page-interceptor.js'), 'utf8');
+assert(interceptorJs.includes('upgradedPotUrls.size > 40'), 'page-interceptor.js must cap upgradedPotUrls');
+assert(interceptorJs.includes('upgradedPotUrls.clear()'), 'page-interceptor.js must clear upgradedPotUrls on yt-navigate-finish');
+
+// Regression check: content-main.js resets UI state on navigation and uses frame callbacks + document.hidden gating
+const contentMainJs = fs.readFileSync(path.join(extRoot, 'src/content/content-main.js'), 'utf8');
+assert(contentMainJs.includes('function resetPerVideoUiState()'), 'content-main.js must define resetPerVideoUiState()');
+assert(contentMainJs.includes("document.addEventListener('visibilitychange'"), 'content-main.js must pause timers when tab is hidden');
+assert(contentMainJs.includes('requestVideoFrameCallback'), 'content-main.js must use video.requestVideoFrameCallback');
+assert(contentMainJs.includes('requestAnimationFrame'), 'content-main.js must fallback to requestAnimationFrame');
+assert(contentMainJs.includes('stopKaraokeLoop()'), 'content-main.js must stop karaoke loop on pause/hidden');
+assert(!contentMainJs.includes('fastKaraokeTimerId'), 'content-main.js must NOT use 50ms setInterval karaoke polling');
+
+// Regression check: Priority 1 security hardening (no <all_urls>, exact bridge origins, sender check, no secret auto-broadcast)
+assert(!manifest.permissions.includes('<all_urls>'), 'Firefox manifest.json must NOT contain <all_urls>');
+assert(Array.isArray(manifest.optional_permissions), 'Firefox manifest.json must declare optional_permissions');
+const chromeManifest = JSON.parse(fs.readFileSync(path.join(extRoot, 'manifest.chrome.json'), 'utf8'));
+assert(!chromeManifest.host_permissions.includes('<all_urls>'), 'Chrome manifest.chrome.json must NOT contain <all_urls>');
+assert(Array.isArray(chromeManifest.optional_host_permissions), 'Chrome manifest.chrome.json must declare optional_host_permissions');
+
+const bridgeJs = fs.readFileSync(path.join(extRoot, 'src/content/site-bridge.js'), 'utf8');
+assert(!bridgeJs.includes("postMessage(\n"), 'site-bridge.js should use postToPage with explicit origin');
+assert(!bridgeJs.includes(", '*'"), 'site-bridge.js must NOT broadcast with wildcard * targetOrigin');
+assert(bridgeJs.includes('EXTENSION_BRIDGE_READY'), 'site-bridge.js must announce EXTENSION_BRIDGE_READY without leaking API keys');
+assert(bridgeJs.includes('isAllowedOrigin(event.origin)'), 'site-bridge.js must validate event.origin');
+
+const backgroundJs = fs.readFileSync(path.join(extRoot, 'src/background/background.js'), 'utf8');
+assert(backgroundJs.includes('isTrustedBridgeSender(sender)'), 'background.js must validate bridge sender origin');
+assert(backgroundJs.includes('isTrustedYouTubeSender(sender)'), 'background.js must validate YouTube sender origin');
+assert(backgroundJs.includes('createPersistentCache('), 'background.js must persist translation caches');
+assert(backgroundJs.includes('indexedDB.open('), 'background.js must support IndexedDB persistence for sleeping workers');
+
+// Regression check: Dashboard FA/EN switcher
+const dashboardHtml = fs.readFileSync(path.join(extRoot, 'src/dashboard/dashboard.html'), 'utf8');
+const dashboardJs = fs.readFileSync(path.join(extRoot, 'src/dashboard/dashboard.js'), 'utf8');
+assert(dashboardHtml.includes('data-ui-lang="fa"') && dashboardHtml.includes('data-ui-lang="en"'), 'dashboard.html must include FA/EN language switch');
+assert(dashboardJs.includes('function setUiLang('), 'dashboard.js must implement setUiLang switcher');
+assert(dashboardJs.includes('escapeRegExp('), 'dashboard.js must escape RegExp special chars in cloze mode');
+
 const bannedMarkers = ['TO' + 'DO', 'FIX' + 'ME', 'implement' + ' here'];
 for (const f of srcFiles) {
   const txt = fs.readFileSync(f, 'utf8');
@@ -200,5 +303,5 @@ for (const f of srcFiles) {
     assert(!txt.includes(marker), `Found placeholder marker ${marker} in ${f}`);
   }
 }
-console.log('✓ RTL typography, compact pill CSS, & Zero-Placeholder audit passed with 0 errors.');
+console.log('✓ RTL typography, compact pill CSS, WEBVTT/ASR clamping, security hardening, persistent cache, frame callbacks, & Zero-Placeholder audit passed with 0 errors.');
 console.log('\nALL LINGUATUBE REACTOR PRO v2.0 VERIFICATION CHECKS PASSED 100%!');

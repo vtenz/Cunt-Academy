@@ -1,16 +1,16 @@
 <!doctype html>
-<html lang="en">
+<html lang="fa" dir="rtl">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cunt Academy Portal — Flashcards, PhrasePump, Saved Vocabulary & Subtitle Studio</title>
+  <title>Cunt Academy — فلش‌کارت، واژگان ذخیره‌شده و تنظیمات زیرنویس</title>
   <link rel="stylesheet" href="dashboard.css" />
 </head>
 <body>
   <div class="lr-app-shell">
-    <!-- Left Navigation Sidebar (Trancy Aesthetic + Cunt Academy Branding) -->
+    <!-- نوار کناری / Sidebar -->
     <aside class="lr-sidebar">
-      <div class="lr-brand">
+      <div class="lr-brand" dir="ltr">
         <div class="lr-logo-circle" style="background:transparent;padding:0;box-shadow:none;">
           <svg width="38" height="38" viewBox="0 0 64 64" fill="none">
             <rect x="3" y="3" width="58" height="58" rx="16" fill="#0B0F1B" stroke="#7C5CFC" stroke-width="3.5" />
@@ -28,45 +28,50 @@
         </div>
       </div>
 
-      <div class="lr-lang-pill">
+      <div class="lr-ui-lang-switch" role="group" aria-label="Interface language">
+        <button type="button" class="lr-ui-lang-btn active" data-ui-lang="fa">فارسی</button>
+        <button type="button" class="lr-ui-lang-btn" data-ui-lang="en">English</button>
+      </div>
+
+      <div class="lr-lang-pill" dir="ltr">
         <span class="lr-lang-badge">EN</span>
-        <span>English → Persian (FA)</span>
+        <span data-i18n="pairLabel">انگلیسی → فارسی (FA)</span>
       </div>
 
       <nav class="lr-nav">
         <button type="button" class="lr-nav-item active" data-nav="phrasepump">
           <span class="lr-nav-icon">⚡</span>
-          <span>Practice Hub & Flashcards</span>
+          <span data-i18n="navPhrasePump">استودیوی مرور و فلش‌کارت</span>
         </button>
         <button type="button" class="lr-nav-item" data-nav="saved">
           <span class="lr-nav-icon">📚</span>
-          <span>Saved Words & Phrases</span>
+          <span data-i18n="navSaved">واژگان و جمله‌های ذخیره‌شده</span>
         </button>
         <button type="button" class="lr-nav-item" data-nav="drills">
           <span class="lr-nav-icon">🎙</span>
-          <span>Listening & Sentence Builder</span>
+          <span data-i18n="navDrills">تمرین شنیداری و جمله‌سازی</span>
         </button>
         <button type="button" class="lr-nav-item" data-nav="settings">
           <span class="lr-nav-icon">⚙</span>
-          <span>Subtitle & LR Settings</span>
+          <span data-i18n="navSettings">تنظیمات زیرنویس و اکستنشن</span>
         </button>
       </nav>
 
       <div class="lr-sidebar-footer">
-        <a href="https://cunt-academy.netlify.app/" target="_blank" rel="noopener noreferrer" class="lr-action-btn" style="display:block;text-align:center;text-decoration:none;background:linear-gradient(135deg,#059669,#4f46e5);color:#fff;font-weight:800;border:none;">🌐 ورود به سایت Cunt Academy ↗</a>
-        <button type="button" class="lr-action-btn" id="lr-seed-demo-btn">+ Load Words & Phrasal Verbs</button>
-        <button type="button" class="lr-action-btn" id="lr-export-json-btn">⬇ Backup JSON</button>
+        <a href="https://cunt-academy.netlify.app/" target="_blank" rel="noopener noreferrer" class="lr-action-btn lr-action-btn-cta" data-i18n="ctaOpenSite">🌐 ورود به سایت Cunt Academy ↗</a>
+        <button type="button" class="lr-action-btn" id="lr-seed-demo-btn" data-i18n="btnSeedDemo">+ افزودن واژگان نمونه</button>
+        <button type="button" class="lr-action-btn" id="lr-export-json-btn" data-i18n="btnExportJson">⬇ پشتیبان‌گیری JSON</button>
       </div>
     </aside>
 
-    <!-- Main Content Viewport -->
+    <!-- بخش اصلی / Main -->
     <main class="lr-main">
-      <!-- CLOUD ACCOUNT SYNC & PUBLIC DOMAIN BANNER -->
-      <div id="lr-cloud-sync-banner" style="background:linear-gradient(90deg, rgba(16,185,129,0.14), rgba(124,92,252,0.16));border:1px solid rgba(16,185,129,0.4);border-radius:14px;padding:12px 16px;margin-bottom:16px;">
+      <!-- بنر همگام‌سازی ابری -->
+      <div id="lr-cloud-sync-banner" class="lr-cloud-sync-banner">
         <div id="lr-cloud-sync-content"></div>
       </div>
 
-      <!-- VIEW 1: PRACTICE HUB (Manual-Flip 3D Flashcards + PhrasePump Cloze + Speed Match) -->
+      <!-- نما ۱: استودیوی مرور و فلش‌کارت -->
       <section class="lr-view active" id="view-phrasepump">
         <div class="lr-pump-top-grid">
           <div class="lr-pump-hero-card">
@@ -74,109 +79,107 @@
               <div class="lr-pump-title-left">
                 <span class="lr-pump-fan-icon">⚡</span>
                 <div>
-                  <h1>Cunt Academy Practice Studio</h1>
-                  <p>Manual-Flip 3D Flashcards, PhrasePump Cloze & Phrasal Verb Mastery</p>
+                  <h1 data-i18n="heroTitle">استودیوی مرور Cunt Academy</h1>
+                  <p data-i18n="heroSub">فلش‌کارت سه‌بعدی دستی، تمرین جای‌خالی و تطبیق سریع عبارات</p>
                 </div>
               </div>
               <div class="lr-mode-switcher">
-                <button type="button" class="lr-mode-btn active" data-practice-mode="flashcard">🃏 Manual Flashcards</button>
-                <button type="button" class="lr-mode-btn" data-practice-mode="cloze">🪭 PhrasePump Cloze</button>
-                <button type="button" class="lr-mode-btn" data-practice-mode="match">🧩 Speed Match</button>
+                <button type="button" class="lr-mode-btn active" data-practice-mode="flashcard" data-i18n="modeFlashcard">🃏 فلش‌کارت دستی</button>
+                <button type="button" class="lr-mode-btn" data-practice-mode="cloze" data-i18n="modeCloze">🪭 جای‌خالی</button>
+                <button type="button" class="lr-mode-btn" data-practice-mode="match" data-i18n="modeMatch">🧩 تطبیق سریع</button>
               </div>
             </div>
 
             <div class="lr-pump-stats-strip">
               <div class="lr-pump-stat-box">
-                <span class="label">Today's Practice</span>
-                <strong id="pump-reviewed-today">0 / 20</strong>
+                <span class="label" data-i18n="statReviewedToday">مرور امروز</span>
+                <strong id="pump-reviewed-today" dir="ltr">0 / 20</strong>
               </div>
               <div class="lr-pump-stat-box urgent">
-                <span class="label">Due for Review</span>
+                <span class="label" data-i18n="statDue">سررسید مرور</span>
                 <strong id="pump-due-count">0</strong>
               </div>
               <div class="lr-pump-stat-box">
-                <span class="label">Saved Words & Idioms</span>
+                <span class="label" data-i18n="statTotal">کل واژگان ذخیره‌شده</span>
                 <strong id="pump-total-count">0</strong>
               </div>
             </div>
 
-            <div id="pump-session-area" class="lr-pump-session-area">
-              <!-- Populated dynamically by dashboard.js -->
-            </div>
+            <div id="pump-session-area" class="lr-pump-session-area"></div>
           </div>
 
-          <!-- Right: Statistics Heatmap Card -->
+          <!-- نقشه فعالیت -->
           <div class="lr-stats-card">
             <div class="lr-stats-header">
-              <h2>Activity Heatmap</h2>
+              <h2 data-i18n="heatmapTitle">نقشه فعالیت</h2>
               <div class="lr-stats-tabs">
-                <span class="active">8 Weeks</span>
+                <span class="active" data-i18n="heatmapRange">۸ هفته اخیر</span>
               </div>
             </div>
-            <p class="lr-stats-sub">Daily Flashcard, PhrasePump & YouTube vocabulary review streak</p>
-            <div id="lr-heatmap-grid" class="lr-heatmap-grid"></div>
+            <p class="lr-stats-sub" data-i18n="heatmapSub">روند روزانه مرور فلش‌کارت و لغات ذخیره‌شده از یوتیوب</p>
+            <div id="lr-heatmap-grid" class="lr-heatmap-grid" dir="ltr"></div>
           </div>
         </div>
 
-        <!-- Bottom: 3-Stage Retention Pipeline -->
+        <!-- مسیر تثبیت ۳ مرحله‌ای -->
         <div class="lr-pipeline-section">
           <div class="lr-pipeline-sources">
             <div class="lr-pipe-box">
               <div class="lr-pipe-head">
                 <span class="dot orange"></span>
-                <h3>Marked to Learn (<span id="pipe-marked-count">0</span>)</h3>
+                <h3><span data-i18n="pipeMarkedTitle">نشانه برای یادگیری</span> (<span id="pipe-marked-count">0</span>)</h3>
               </div>
-              <p>Single words, phrasal verbs & idioms saved while watching YouTube.</p>
+              <p data-i18n="pipeMarkedSub">کلمات، افعال عبارتی و اصطلاحاتی که هنگام تماشای یوتیوب ذخیره کرده‌اید.</p>
             </div>
             <div class="lr-pipe-box">
               <div class="lr-pipe-head">
                 <span class="dot amber"></span>
-                <h3>Local CEFR Suggestions (<span id="pipe-suggested-count">12</span>)</h3>
+                <h3><span data-i18n="pipeSuggestedTitle">پیشنهاد سطح‌بندی CEFR</span> (<span id="pipe-suggested-count">12</span>)</h3>
               </div>
-              <p>High-value words & collocations matched to your local vocabulary rank.</p>
+              <p data-i18n="pipeSuggestedSub">واژگان و هم‌نشینی‌های پرکاربرد متناسب با سطح دایره لغات شما.</p>
             </div>
           </div>
 
-          <div class="lr-pipe-arrow">↓ ⚡ Spaced Repetition (Boxes 2–4) ↓</div>
+          <div class="lr-pipe-arrow" data-i18n="pipeArrow1">↓ ⚡ تکرار با فاصله (جعبه‌های ۲ تا ۴) ↓</div>
 
           <div class="lr-pipe-box stage-learning">
             <div class="lr-pipe-head">
               <span class="dot purple"></span>
-              <h3>Learning Now (<span id="pipe-learning-count">0</span>)</h3>
+              <h3><span data-i18n="pipeLearningTitle">در حال یادگیری</span> (<span id="pipe-learning-count">0</span>)</h3>
             </div>
-            <p>Active words & multi-word expressions in 2d, 4d, and 8d review intervals.</p>
+            <p data-i18n="pipeLearningSub">واژگان فعال در بازه‌های مرور ۲، ۴ و ۸ روزه.</p>
           </div>
 
-          <div class="lr-pipe-arrow">↓ ✓ Long-Term Mastery ↓</div>
+          <div class="lr-pipe-arrow" data-i18n="pipeArrow2">↓ ✓ تثبیت بلندمدت ↓</div>
 
           <div class="lr-pipe-box stage-learned">
             <div class="lr-pipe-head">
               <span class="dot green"></span>
-              <h3>Learned & Known (<span id="pipe-learned-count">0</span>)</h3>
+              <h3><span data-i18n="pipeLearnedTitle">تثبیت‌شده و مسلط</span> (<span id="pipe-learned-count">0</span>)</h3>
             </div>
-            <p>Mastered items highlighted in emerald across all YouTube subtitles.</p>
+            <p data-i18n="pipeLearnedSub">کلمات تثبیت‌شده که در همه زیرنویس‌های یوتیوب با رنگ سبز مشخص می‌شوند.</p>
           </div>
         </div>
       </section>
 
-      <!-- VIEW 2: SAVED WORDS, PHRASAL VERBS & SENTENCES -->
+      <!-- نما ۲: واژگان و جمله‌های ذخیره‌شده -->
       <section class="lr-view" id="view-saved">
         <div class="lr-saved-top-bar">
           <div class="lr-saved-subtabs">
-            <button type="button" class="lr-subtab active" data-saved-type="all">All Vocabulary</button>
-            <button type="button" class="lr-subtab" data-saved-type="word">Single Words</button>
-            <button type="button" class="lr-subtab" data-saved-type="phrase">Phrasal Verbs & Idioms</button>
-            <button type="button" class="lr-subtab" data-saved-type="sentence">Saved Sentences</button>
+            <button type="button" class="lr-subtab active" data-saved-type="all" data-i18n="tabAll">همه موارد</button>
+            <button type="button" class="lr-subtab" data-saved-type="word" data-i18n="tabWords">کلمات تکی</button>
+            <button type="button" class="lr-subtab" data-saved-type="phrase" data-i18n="tabPhrases">عبارات و افعال عبارتی</button>
+            <button type="button" class="lr-subtab" data-saved-type="sentence" data-i18n="tabSentences">جمله‌های ذخیره‌شده</button>
           </div>
           <div class="lr-saved-tools">
-            <input type="search" id="saved-search-input" placeholder="Search word, phrasal verb, translation..." />
+            <input type="search" id="saved-search-input" data-i18n-placeholder="searchPlaceholder" placeholder="جستجوی کلمه، عبارت یا ترجمه..." />
             <select id="saved-status-filter">
-              <option value="all">All Statuses</option>
-              <option value="learning">📖 Learning</option>
-              <option value="known">✓ Known</option>
-              <option value="ignored">⊘ Ignored</option>
+              <option value="all" data-i18n="filterAll">همه وضعیت‌ها</option>
+              <option value="learning" data-i18n="filterLearning">📖 در حال یادگیری</option>
+              <option value="known" data-i18n="filterKnown">✓ تثبیت‌شده</option>
+              <option value="ignored" data-i18n="filterIgnored">⊘ نادیده‌گرفته‌شده</option>
             </select>
-            <button type="button" class="lr-btn-purple" id="saved-export-csv-btn">📤 Export CSV</button>
+            <button type="button" class="lr-btn-purple" id="saved-export-csv-btn" data-i18n="btnExportCsv">📤 خروجی CSV</button>
           </div>
         </div>
 
@@ -184,13 +187,13 @@
           <table class="lr-table">
             <thead>
               <tr>
-                <th>Status</th>
-                <th>Word / Phrasal Verb</th>
-                <th>Translation (FA)</th>
-                <th>Context Sentence</th>
-                <th>Level</th>
-                <th>Source</th>
-                <th>Actions</th>
+                <th data-i18n="colStatus">وضعیت</th>
+                <th data-i18n="colTerm">کلمه / عبارت</th>
+                <th data-i18n="colMeaning">معنی فارسی</th>
+                <th data-i18n="colContext">جمله داخل ویدیو</th>
+                <th data-i18n="colLevel">سطح</th>
+                <th data-i18n="colSource">منبع</th>
+                <th data-i18n="colActions">عملیات</th>
               </tr>
             </thead>
             <tbody id="saved-table-body"></tbody>
@@ -198,16 +201,16 @@
         </div>
       </section>
 
-      <!-- VIEW 3: LISTENING DICTATION & SENTENCE BUILDER -->
+      <!-- نما ۳: تمرین شنیداری و جمله‌سازی -->
       <section class="lr-view" id="view-drills">
         <div class="lr-drills-container">
-          <h2>🎙 Listening Dictation & Phrasal Verb Sentence Scramble</h2>
-          <p>Assemble scrambled English words & phrasal verbs from audio and Persian translations.</p>
+          <h2 data-i18n="drillsTitle">🎙 تمرین شنیداری و تکرار جملات واقعی</h2>
+          <p data-i18n="drillsSub">تلفظ جمله‌های واقعی ویدیو را بشنوید و با معنی فارسی تمرین کنید.</p>
           <div id="drills-stage-box" class="lr-drills-stage-box"></div>
         </div>
       </section>
 
-      <!-- VIEW 4: SETTINGS -->
+      <!-- نما ۴: تنظیمات -->
       <section class="lr-view" id="view-settings">
         <div id="portal-settings-container" class="lr-portal-settings"></div>
       </section>

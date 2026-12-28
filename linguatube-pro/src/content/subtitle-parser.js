@@ -161,13 +161,27 @@
     }
     flushGroup();
 
-    // Step 3: Clamp endMs so cues never overlap
+    // Step 3: Clamp cue endMs AND every word's startMs/endMs so cues & karaoke never bleed into the next line
     for (let c = 0; c < reconstructedCues.length; c++) {
       const cue = reconstructedCues[c];
       const nextCue = reconstructedCues[c + 1];
       if (nextCue && cue.endMs >= nextCue.tStartMs) {
         cue.endMs = Math.max(cue.tStartMs + 250, nextCue.tStartMs - 10);
         cue.dDurationMs = cue.endMs - cue.tStartMs;
+      }
+      if (Array.isArray(cue.words) && cue.words.length > 0) {
+        const minEnd = cue.tStartMs + 1;
+        for (let w = 0; w < cue.words.length; w++) {
+          const wt = cue.words[w];
+          const clampedStart = Math.min(Math.max(cue.tStartMs, wt.startMs), Math.max(cue.tStartMs, cue.endMs - 1));
+          const clampedEnd = Math.min(cue.endMs, Math.max(clampedStart + 1, minEnd, wt.endMs));
+          wt.startMs = clampedStart;
+          wt.endMs = clampedEnd;
+        }
+        const lastW = cue.words[cue.words.length - 1];
+        if (lastW.endMs > cue.endMs) {
+          lastW.endMs = cue.endMs;
+        }
       }
     }
 
@@ -261,7 +275,103 @@
       }
     }
 
+    // 4. WEBVTT / SRT subtitle payload (including YouTube inline <00:00:01.200><c>word</c> tags)
+    if (/^(?:\uFEFF)?WEBVTT\b/i.test(text) || /-->/.test(text)) {
+      const vttEvents = parseWebVttOrSrtToEvents(text);
+      if (vttEvents.length > 0) {
+        return rebuildCleanSentencesFromJson3({ events: vttEvents });
+      }
+    }
+
     return [];
+  }
+
+  function parseVttTimestampMs(raw) {
+    const clean = String(raw || '').trim().replace(',', '.');
+    const parts = clean.split(':');
+    if (parts.length === 3) {
+      const h = parseFloat(parts[0]) || 0;
+      const m = parseFloat(parts[1]) || 0;
+      const s = parseFloat(parts[2]) || 0;
+      return Math.round((h * 3600 + m * 60 + s) * 1000);
+    }
+    if (parts.length === 2) {
+      const m = parseFloat(parts[0]) || 0;
+      const s = parseFloat(parts[1]) || 0;
+      return Math.round((m * 60 + s) * 1000);
+    }
+    return NaN;
+  }
+
+  function parseWebVttOrSrtToEvents(rawText) {
+    const normalized = String(rawText || '').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+    const blocks = normalized.split(/\n{2,}/);
+    const events = [];
+
+    for (let i = 0; i < blocks.length; i++) {
+      const block = blocks[i].trim();
+      if (!block) continue;
+      if (/^(WEBVTT|NOTE|STYLE|REGION)\b/i.test(block)) continue;
+
+      const lines = block.split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
+      if (lines.length < 2) continue;
+
+      let timeLineIdx = -1;
+      for (let l = 0; l < Math.min(2, lines.length); l++) {
+        if (lines[l].indexOf('-->') !== -1) {
+          timeLineIdx = l;
+          break;
+        }
+      }
+      if (timeLineIdx === -1) continue;
+
+      const timeLine = lines[timeLineIdx];
+      const arrowMatch = timeLine.match(/^((?:\d{1,2}:)?\d{1,2}:\d{2}[.,]\d{1,3})\s*-->\s*((?:\d{1,2}:)?\d{1,2}:\d{2}[.,]\d{1,3})/);
+      if (!arrowMatch) continue;
+
+      const startMs = parseVttTimestampMs(arrowMatch[1]);
+      const endMs = parseVttTimestampMs(arrowMatch[2]);
+      if (isNaN(startMs) || isNaN(endMs) || endMs <= startMs) continue;
+      const durMs = Math.max(200, endMs - startMs);
+
+      const rawCueText = lines.slice(timeLineIdx + 1).join(' ');
+      if (!rawCueText) continue;
+
+      // Support YouTube WebVTT inline word timestamps like: word1 <00:00:01.200><c> word2</c>
+      if (/<\d{1,2}:\d{2}(?::\d{2})?[.,]\d{1,3}>/.test(rawCueText)) {
+        const segs = [];
+        let cursorOffsetMs = 0;
+        const tokenRe = /<((?:\d{1,2}:)?\d{1,2}:\d{2}[.,]\d{1,3})>|<[^>]+>|([^<]+)/g;
+        let tok;
+        while ((tok = tokenRe.exec(rawCueText)) !== null) {
+          if (tok[1]) {
+            const absTok = parseVttTimestampMs(tok[1]);
+            if (!isNaN(absTok)) {
+              cursorOffsetMs = Math.max(0, Math.min(durMs, absTok - startMs));
+            }
+          } else if (tok[2]) {
+            const chunk = decodeHtmlEntities(tok[2]).replace(/\s+/g, ' ').trim();
+            if (chunk && !/^\[.*\]$/.test(chunk) && !/^[♪♫\s]+$/.test(chunk)) {
+              segs.push({ utf8: chunk, tOffsetMs: cursorOffsetMs });
+            }
+          }
+        }
+        if (segs.length > 0) {
+          events.push({ tStartMs: startMs, dDurationMs: durMs, segs: segs });
+          continue;
+        }
+      }
+
+      const stripped = decodeHtmlEntities(rawCueText.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+      if (!stripped || /^\[.*\]$/.test(stripped) || /^[♪♫\s]+$/.test(stripped)) continue;
+      events.push({
+        tStartMs: startMs,
+        dDurationMs: durMs,
+        segs: [{ utf8: stripped, tOffsetMs: 0 }]
+      });
+    }
+
+    return events;
   }
 
   const LTSubtitleParser = {

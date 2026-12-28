@@ -258,10 +258,11 @@ body {
 /* Mini 5-Box Leitner Filter Bar */
 .ca-mini-boxes-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
-  overflow-x: auto;
-  padding-bottom: 6px;
+  gap: 5px;
+  overflow: visible;
+  padding-bottom: 4px;
   margin-bottom: 8px;
 }
 

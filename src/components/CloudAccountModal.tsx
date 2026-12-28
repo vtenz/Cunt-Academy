@@ -146,7 +146,7 @@ export const CloudAccountModal: React.FC<CloudAccountModalProps> = ({
           geminiApiKey: cfg.provider === 'gemini' ? cfg.apiKey : '',
           aiConfig: sanitizeAiConfigForSync(cfg),
         },
-        '*'
+        window.location.origin
       );
     } catch {
       // ignore

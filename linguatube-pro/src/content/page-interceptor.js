@@ -18,6 +18,7 @@
   let lastPayloadSig = '';
   let autoClickedCcForVideoId = '';
   let lastProbedVideoId = '';
+  let lastNavVideoId = getCurrentVideoId();
 
   function isWatchPage() {
     try {
@@ -114,6 +115,10 @@
       !upgradedPotUrls.has(normalized.url)
     ) {
       upgradedPotUrls.add(normalized.url);
+      if (upgradedPotUrls.size > 40) {
+        const oldestPot = upgradedPotUrls.values().next().value;
+        upgradedPotUrls.delete(oldestPot);
+      }
       originalFetch
         .call(window, normalized.url, { credentials: 'same-origin' })
         .then(function (r) {
@@ -248,7 +253,16 @@
   }
 
   window.addEventListener('yt-navigate-finish', function () {
+    const nextVid = getCurrentVideoId();
+    if (nextVid !== lastNavVideoId) {
+      lastNavVideoId = nextVid;
+      upgradedPotUrls.clear();
+      seenUrls.clear();
+      lastPayloadSig = '';
+      autoClickedCcForVideoId = '';
+    }
     lastProbedVideoId = '';
+    if (!isWatchPage()) return;
     setTimeout(function () {
       probePlayerCaptions(true);
     }, 350);

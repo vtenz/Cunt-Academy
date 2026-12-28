@@ -341,6 +341,7 @@ export default function App() {
     window.addEventListener('hashchange', consumeHashSyncIfPresent);
 
     const onMessage = (event: MessageEvent) => {
+      if (event.source !== window || event.origin !== window.location.origin) return;
       const data = event.data;
       if (!data || data.source !== 'CUNT_ACADEMY_EXTENSION') return;
       setExtensionBridgeConnected(true);
@@ -374,7 +375,7 @@ export default function App() {
         source: 'CUNT_ACADEMY_WEBSITE',
         type: 'REQUEST_EXTENSION_SYNC',
       },
-      '*'
+      window.location.origin
     );
 
     return () => {
@@ -408,7 +409,7 @@ export default function App() {
           geminiApiKey: aiConfig.provider === 'gemini' ? aiConfig.apiKey : '',
           aiConfig: syncAi,
         },
-        '*'
+        window.location.origin
       );
     } catch {
       // ignore
@@ -601,14 +602,14 @@ export default function App() {
           geminiApiKey: aiConfig.provider === 'gemini' ? aiConfig.apiKey : '',
           aiConfig: sanitizeAiConfigForSync(aiConfig),
         },
-        '*'
+        window.location.origin
       );
       window.postMessage(
         {
           source: 'CUNT_ACADEMY_WEBSITE',
           type: 'REQUEST_EXTENSION_SYNC',
         },
-        '*'
+        window.location.origin
       );
       if (auth.currentUser) {
         await ensureUserProfileDoc(auth.currentUser, settings);

@@ -134,6 +134,10 @@
   let settingsModalEl = null;
   let exportModalEl = null;
   let ytpLrWidgetEl = null;
+  let slowPollTimerId = null;
+  let karaokeRafId = null;
+  let karaokeRvfcId = null;
+  let karaokeRvfcVideo = null;
 
   function escapeHtml(str) {
     return String(str || '')
@@ -546,6 +550,27 @@
     if (!videoEl.dataset.ltTimeBound) {
       videoEl.dataset.ltTimeBound = 'true';
       videoEl.addEventListener('timeupdate', handleVideoTimeUpdate);
+      videoEl.addEventListener('play', () => {
+        if (!document.hidden && isWatchPage()) startKaraokeLoop();
+      });
+      videoEl.addEventListener('playing', () => {
+        if (!document.hidden && isWatchPage()) startKaraokeLoop();
+      });
+      videoEl.addEventListener('pause', () => {
+        stopKaraokeLoop();
+      });
+      videoEl.addEventListener('ended', () => {
+        stopKaraokeLoop();
+      });
+      videoEl.addEventListener('seeking', () => {
+        checkHoverHoldEndOfCue();
+      });
+      videoEl.addEventListener('seeked', () => {
+        if (state.settings.wordByWordHighlight) updateKaraokeWordHighlighting();
+        if (!videoEl.paused && !videoEl.ended && !document.hidden && isWatchPage()) {
+          startKaraokeLoop();
+        }
+      });
       videoEl.addEventListener('ratechange', () => {
         state.settings.playbackSpeed = videoEl.playbackRate;
       });
@@ -3138,8 +3163,143 @@
     }
   });
 
+  function resetPerVideoUiState() {
+    if (state.hoverHideTimer) {
+      clearTimeout(state.hoverHideTimer);
+      state.hoverHideTimer = null;
+    }
+    if (hoverTooltipEl) {
+      hoverTooltipEl.classList.add('lt-hidden');
+      hoverTooltipEl.innerHTML = '';
+    }
+    if (floatingDictEl) {
+      floatingDictEl.classList.add('lt-hidden');
+    }
+    state.selectedWordInfo = null;
+    state.dictEditBackOpen = false;
+    state.dictAiResult = null;
+    state.dictAiLoading = false;
+    state.dictAiFlashcardOpen = false;
+    state.dictAiFlashcardLoading = false;
+    state.dictAiFlashcardError = '';
+    state.dictAiFlashcardDraft = null;
+    state.selectedRangeStartIdx = -1;
+    state.selectedRangeEndIdx = -1;
+    state.isSelectingWordsDrag = false;
+    state.dragSelectAnchorIdx = -1;
+    state.isHoveringSubtitleWord = false;
+    state.hoveredWordIndex = -1;
+    state.hoverLockedCueIndex = -1;
+    state.pausedByHoverAtCueEnd = false;
+    state.activeCueIndex = -1;
+    state.selectedCueIndex = -1;
+    state.autoPausedOnCueIndex = -1;
+    state.cueRevealedStep = 0;
+    state.aiTranslatingWholeVideo = false;
+    state.aiWholeVideoStatus = null;
+    dockUserScrollUntil = 0;
+  }
+
+  function stopKaraokeLoop() {
+    if (karaokeRvfcId !== null && karaokeRvfcVideo && typeof karaokeRvfcVideo.cancelVideoFrameCallback === 'function') {
+      try {
+        karaokeRvfcVideo.cancelVideoFrameCallback(karaokeRvfcId);
+      } catch (_e) {
+        // ignore stale video element
+      }
+    }
+    karaokeRvfcId = null;
+    karaokeRvfcVideo = null;
+    if (karaokeRafId !== null) {
+      cancelAnimationFrame(karaokeRafId);
+      karaokeRafId = null;
+    }
+  }
+
+  function runKaraokeTick() {
+    if (document.hidden || !isWatchPage() || !videoEl || videoEl.paused || videoEl.ended) {
+      stopKaraokeLoop();
+      return;
+    }
+    checkHoverHoldEndOfCue();
+    if (state.settings.wordByWordHighlight) {
+      updateKaraokeWordHighlighting();
+    }
+    scheduleNextKaraokeFrame();
+  }
+
+  function scheduleNextKaraokeFrame() {
+    if (document.hidden || !isWatchPage() || !videoEl || videoEl.paused || videoEl.ended) return;
+    if (typeof videoEl.requestVideoFrameCallback === 'function') {
+      karaokeRvfcVideo = videoEl;
+      karaokeRvfcId = videoEl.requestVideoFrameCallback(() => {
+        karaokeRvfcId = null;
+        karaokeRvfcVideo = null;
+        runKaraokeTick();
+      });
+    } else {
+      karaokeRafId = requestAnimationFrame(() => {
+        karaokeRafId = null;
+        runKaraokeTick();
+      });
+    }
+  }
+
+  function startKaraokeLoop() {
+    if (document.hidden || !isWatchPage() || !videoEl || videoEl.paused || videoEl.ended) return;
+    if (karaokeRvfcId !== null || karaokeRafId !== null) return;
+    scheduleNextKaraokeFrame();
+  }
+
+  function stopPollingTimers() {
+    if (slowPollTimerId !== null) {
+      clearInterval(slowPollTimerId);
+      slowPollTimerId = null;
+    }
+    stopKaraokeLoop();
+  }
+
+  function startPollingTimers() {
+    if (document.hidden || !isWatchPage()) return;
+    if (slowPollTimerId === null) {
+      // Calm, non-blocking check ONLY on visible /watch pages (0 global MutationObservers)
+      slowPollTimerId = setInterval(() => {
+        if (document.hidden || !isWatchPage()) {
+          stopPollingTimers();
+          return;
+        }
+        const hadOverlay = Boolean(overlayRoot && document.contains(overlayRoot));
+        const hadDock = Boolean(dockRoot && document.contains(dockRoot));
+        const mountedOverlay = ensurePlayerOverlayMounted();
+        const mountedDock = ensureRightDockMounted();
+        if ((!hadOverlay && mountedOverlay) || (!hadDock && mountedDock)) {
+          renderSubtitleOverlay(true);
+          renderRightDock();
+        }
+        if (videoEl && !videoEl.paused && !videoEl.ended) {
+          startKaraokeLoop();
+        }
+        captureLiveDomCaptionIfNeeded();
+      }, 500);
+    }
+
+    if (videoEl && !videoEl.paused && !videoEl.ended) {
+      startKaraokeLoop();
+    }
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      stopPollingTimers();
+    } else if (isWatchPage()) {
+      startPollingTimers();
+    }
+  });
+
   window.addEventListener('yt-navigate-finish', () => {
     if (!isWatchPage()) {
+      resetPerVideoUiState();
+      stopPollingTimers();
       if (dockRoot) dockRoot.classList.add('lt-hidden');
       if (overlayRoot) overlayRoot.classList.add('lt-hidden');
       return;
@@ -3147,11 +3307,9 @@
     if (overlayRoot) overlayRoot.classList.remove('lt-hidden');
     const newVid = getCurrentPageVideoId();
     if (newVid && newVid !== state.videoId) {
+      resetPerVideoUiState();
       state.videoId = newVid;
       state.cues = [];
-      state.activeCueIndex = -1;
-      state.aiTranslatingWholeVideo = false;
-      state.aiWholeVideoStatus = null;
       renderSubtitleOverlay(true);
       renderRightDock();
       window.dispatchEvent(new CustomEvent('LINGUATUBE_REQUEST_PROBE'));
@@ -3161,35 +3319,14 @@
       renderSubtitleOverlay(true);
       renderRightDock();
     }
+    startPollingTimers();
   });
 
   async function init() {
     ensureMainWorldInterceptorInjected();
     await syncStorageState();
     bindKeyboardShortcuts();
-
-    // Calm, non-blocking check ONLY on /watch pages (0 global MutationObservers)
-    setInterval(() => {
-      if (!isWatchPage()) return;
-      const hadOverlay = Boolean(overlayRoot && document.contains(overlayRoot));
-      const hadDock = Boolean(dockRoot && document.contains(dockRoot));
-      const mountedOverlay = ensurePlayerOverlayMounted();
-      const mountedDock = ensureRightDockMounted();
-      if ((!hadOverlay && mountedOverlay) || (!hadDock && mountedDock)) {
-        renderSubtitleOverlay(true);
-        renderRightDock();
-      }
-      captureLiveDomCaptionIfNeeded();
-    }, 500);
-
-    // Smooth 50ms speaker-sync karaoke highlighter + exact end-of-cue hover-hold guard
-    setInterval(() => {
-      if (!isWatchPage() || !videoEl || videoEl.paused) return;
-      checkHoverHoldEndOfCue();
-      if (state.settings.wordByWordHighlight) {
-        updateKaraokeWordHighlighting();
-      }
-    }, 50);
+    startPollingTimers();
 
     if (isWatchPage()) {
       ensurePlayerOverlayMounted();

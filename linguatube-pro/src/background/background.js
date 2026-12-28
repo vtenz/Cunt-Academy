@@ -8,8 +8,223 @@
   const ext = (globalThis.LTConstants && globalThis.LTConstants.getExtApi)
     ? globalThis.LTConstants.getExtApi()
     : (typeof browser !== 'undefined' ? browser : null);
-  const wordCache = new Map();
-  const sentenceCache = new Map();
+
+  // Trusted origins for website bridge & message sender validation
+  const TRUSTED_EXACT_SITE_ORIGINS = new Set([
+    'https://cunt-academy.netlify.app',
+    'https://ais-dev-kpvvaywqip7q5ueoy2ov3t-258196294078.us-east1.run.app',
+    'https://ais-pre-kpvvaywqip7q5ueoy2ov3t-258196294078.us-east1.run.app'
+  ]);
+
+  function isTrustedSiteOriginUrl(urlStr) {
+    if (!urlStr || typeof urlStr !== 'string') return false;
+    try {
+      const parsed = new URL(urlStr);
+      if (TRUSTED_EXACT_SITE_ORIGINS.has(parsed.origin)) return true;
+      if (parsed.protocol === 'http:' && (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')) {
+        return true;
+      }
+    } catch (_e) {
+      return false;
+    }
+    return false;
+  }
+
+  function isInternalExtensionSender(sender) {
+    if (!sender) return false;
+    if (ext && ext.runtime && sender.id && sender.id !== ext.runtime.id) return false;
+    const extBase = ext && ext.runtime && typeof ext.runtime.getURL === 'function' ? ext.runtime.getURL('') : '';
+    const senderUrl = String(sender.url || sender.origin || '');
+    if (extBase && senderUrl.startsWith(extBase)) return true;
+    return !sender.tab && Boolean(ext && ext.runtime && sender.id === ext.runtime.id);
+  }
+
+  function isTrustedYouTubeSender(sender) {
+    if (!sender || !sender.url) return false;
+    if (ext && ext.runtime && sender.id && sender.id !== ext.runtime.id) return false;
+    try {
+      const parsed = new URL(sender.url);
+      return (parsed.protocol === 'https:' || parsed.protocol === 'http:') &&
+        /(^|\.)youtube\.com$/i.test(parsed.hostname);
+    } catch (_e) {
+      return false;
+    }
+  }
+
+  function isTrustedBridgeSender(sender) {
+    if (!sender) return false;
+    if (ext && ext.runtime && sender.id && sender.id !== ext.runtime.id) return false;
+    const candidate = sender.origin || sender.url || '';
+    return isTrustedSiteOriginUrl(candidate);
+  }
+
+  // Persistent translation cache (in-memory hot Map + ext.storage.session + IndexedDB fallback)
+  // Prevents re-billing AI API calls when a service worker wakes from sleep.
+  const CACHE_DB_NAME = 'lt_translation_cache_v1';
+  const CACHE_STORE_NAME = 'entries';
+  let cacheDbPromise = null;
+
+  function openCacheDb() {
+    if (cacheDbPromise) return cacheDbPromise;
+    if (typeof indexedDB === 'undefined') {
+      cacheDbPromise = Promise.resolve(null);
+      return cacheDbPromise;
+    }
+    cacheDbPromise = new Promise((resolve) => {
+      try {
+        const req = indexedDB.open(CACHE_DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(CACHE_STORE_NAME)) {
+            db.createObjectStore(CACHE_STORE_NAME);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch (_e) {
+        resolve(null);
+      }
+    });
+    return cacheDbPromise;
+  }
+
+  function idbGet(key) {
+    return openCacheDb().then((db) => {
+      if (!db) return undefined;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(CACHE_STORE_NAME, 'readonly');
+          const req = tx.objectStore(CACHE_STORE_NAME).get(key);
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(undefined);
+        } catch (_e) {
+          resolve(undefined);
+        }
+      });
+    });
+  }
+
+  function idbSet(key, value) {
+    return openCacheDb().then((db) => {
+      if (!db) return;
+      try {
+        const tx = db.transaction(CACHE_STORE_NAME, 'readwrite');
+        tx.objectStore(CACHE_STORE_NAME).put(value, key);
+      } catch (_e) {
+        // ignore quota/private-mode errors
+      }
+    });
+  }
+
+  function idbDelete(key) {
+    return openCacheDb().then((db) => {
+      if (!db) return;
+      try {
+        const tx = db.transaction(CACHE_STORE_NAME, 'readwrite');
+        tx.objectStore(CACHE_STORE_NAME).delete(key);
+      } catch (_e) {
+        // ignore
+      }
+    });
+  }
+
+  function createPersistentCache(namespace, maxEntries = 500) {
+    const map = new Map();
+    const sessionKey = `lt_scache_${namespace}`;
+    const hasSession = Boolean(ext && ext.storage && ext.storage.session);
+    let persistTimer = null;
+
+    function schedulePersistSnapshot() {
+      if (persistTimer) return;
+      persistTimer = setTimeout(() => {
+        persistTimer = null;
+        try {
+          const entries = Array.from(map.entries()).slice(-maxEntries);
+          if (hasSession) {
+            const payload = {};
+            payload[sessionKey] = entries;
+            ext.storage.session.set(payload).catch(() => {});
+          }
+          idbSet(`snap::${namespace}`, entries);
+        } catch (_e) {
+          // ignore
+        }
+      }, 180);
+    }
+
+    const hydratedPromise = (async () => {
+      try {
+        let entries = null;
+        if (hasSession) {
+          const bag = await ext.storage.session.get(sessionKey).catch(() => null);
+          if (bag && Array.isArray(bag[sessionKey])) entries = bag[sessionKey];
+        }
+        if (!entries) {
+          const idbEntries = await idbGet(`snap::${namespace}`);
+          if (Array.isArray(idbEntries)) entries = idbEntries;
+        }
+        if (entries) {
+          for (const pair of entries) {
+            if (Array.isArray(pair) && pair.length === 2 && !map.has(pair[0])) {
+              map.set(pair[0], pair[1]);
+            }
+          }
+        }
+      } catch (_e) {
+        // ignore
+      }
+    })();
+
+    return {
+      has(key) {
+        return map.has(key);
+      },
+      get(key) {
+        return map.get(key);
+      },
+      async getAsync(key) {
+        if (map.has(key)) return map.get(key);
+        await hydratedPromise;
+        if (map.has(key)) return map.get(key);
+        const direct = await idbGet(`${namespace}::${key}`);
+        if (direct !== undefined) {
+          map.set(key, direct);
+          return direct;
+        }
+        return undefined;
+      },
+      set(key, value) {
+        if (map.has(key)) map.delete(key);
+        map.set(key, value);
+        while (map.size > maxEntries) {
+          const oldest = map.keys().next().value;
+          map.delete(oldest);
+        }
+        if (namespace === 'whole_video_ai') {
+          idbSet(`${namespace}::${key}`, value);
+        }
+        schedulePersistSnapshot();
+      },
+      clear() {
+        const oldKeys = Array.from(map.keys());
+        map.clear();
+        if (persistTimer) {
+          clearTimeout(persistTimer);
+          persistTimer = null;
+        }
+        if (hasSession) {
+          ext.storage.session.remove(sessionKey).catch(() => {});
+        }
+        idbDelete(`snap::${namespace}`);
+        if (namespace === 'whole_video_ai') {
+          for (const k of oldKeys) idbDelete(`${namespace}::${k}`);
+        }
+      }
+    };
+  }
+
+  const wordCache = createPersistentCache('word', 600);
+  const sentenceCache = createPersistentCache('sentence', 1500);
 
   async function fetchWithTimeout(url, timeoutMs = 1500, options = {}) {
     const controller = new AbortController();
@@ -93,7 +308,8 @@
     const aiCfg = resolveEffectiveAiConfig(settings);
     const useAi = Boolean(allowAi) && Boolean(aiCfg.apiKey && aiCfg.enabledForSubtitles);
     const cacheKey = `${useAi ? `ai:${aiCfg.provider}:${aiCfg.model}` : 'gtx'}:${sourceLang}:${targetLang}:${clean}`;
-    if (sentenceCache.has(cacheKey)) return sentenceCache.get(cacheKey);
+    const cachedSentence = await sentenceCache.getAsync(cacheKey);
+    if (cachedSentence !== undefined) return cachedSentence;
 
     if (useAi) {
       try {
@@ -142,7 +358,7 @@
     return '';
   }
 
-  const wholeVideoAiCache = new Map();
+  const wholeVideoAiCache = createPersistentCache('whole_video_ai', 60);
   const ONE_SHOT_MAX_CHARS = 12000;
   const ONE_SHOT_MAX_LINES = 140;
   const MAX_REPAIR_ITEMS = 60;
@@ -480,9 +696,11 @@ ${blocks}`;
     const videoId = String((opts && opts.videoId) || '').trim();
     const forceRefresh = Boolean(opts && opts.forceRefresh);
     const cacheKey = `v2::${videoId}::${aiCfg.provider}::${aiCfg.model}::${cleanList.length}`;
-    if (videoId && !forceRefresh && wholeVideoAiCache.has(cacheKey)) {
-      const cached = wholeVideoAiCache.get(cacheKey);
-      return Object.assign({}, cached, { fromCache: true, apiCallsUsed: 0, latencyMs: 0 });
+    if (videoId && !forceRefresh) {
+      const cached = await wholeVideoAiCache.getAsync(cacheKey);
+      if (cached) {
+        return Object.assign({}, cached, { fromCache: true, apiCallsUsed: 0, latencyMs: 0 });
+      }
     }
 
     // Deduplicate identical lines within the video so each unique line is sent only once
@@ -663,7 +881,8 @@ ${blocks}`;
     if (!clean) return null;
 
     const cacheKey = `${sourceLang}:${targetLang}:${clean}:${contextSentence.slice(0, 48)}`;
-    if (wordCache.has(cacheKey)) return wordCache.get(cacheKey);
+    const cachedWord = await wordCache.getAsync(cacheKey);
+    if (cachedWord !== undefined) return cachedWord;
 
     const localHit = globalThis.LTConstants && typeof globalThis.LTConstants.lookupInstantLocalMultiPos === 'function'
       ? globalThis.LTConstants.lookupInstantLocalMultiPos(clean)
@@ -943,12 +1162,13 @@ ${blocks}`;
     return payload;
   }
 
-  const hoverCache = new Map();
+  const hoverCache = createPersistentCache('hover', 600);
   async function quickHoverLookup(word, phrase, sourceLang = 'en', targetLang = 'fa') {
     const cleanWord = String(word || '').trim().toLowerCase();
     const cleanPhrase = String(phrase || '').trim();
     const key = `${sourceLang}:${targetLang}:${cleanWord}|${cleanPhrase.toLowerCase()}`;
-    if (hoverCache.has(key)) return hoverCache.get(key);
+    const cachedHover = await hoverCache.getAsync(key);
+    if (cachedHover !== undefined) return cachedHover;
 
     const fetchMeanings = async (queryText) => {
       if (!queryText) return [];
@@ -1154,7 +1374,7 @@ ${blocks}`;
   /**
    * Contextual Word/Phrase Analyzer for YouTube Extension Dictionary Drawer.
    */
-  const aiExplainCache = new Map();
+  const aiExplainCache = createPersistentCache('ai_explain', 300);
 
   async function analyzeContextualAi(wordOrPhrase, contextSentence = '', sourceLang = 'en', targetLang = 'fa') {
     const clean = String(wordOrPhrase || '').trim().toLowerCase();
@@ -1162,7 +1382,8 @@ ${blocks}`;
     const settings = globalThis.LTDatabase ? await globalThis.LTDatabase.getSettings() : {};
     const aiCfg = resolveEffectiveAiConfig(settings);
     const cacheKey = `${clean}::${cleanCtx.slice(0, 64)}::${aiCfg.apiKey ? `${aiCfg.provider}:${aiCfg.model}` : 'nokey'}`;
-    if (aiExplainCache.has(cacheKey)) return aiExplainCache.get(cacheKey);
+    const cachedAi = await aiExplainCache.getAsync(cacheKey);
+    if (cachedAi !== undefined) return cachedAi;
 
     const dictData = await lookupWordComplete(clean, cleanCtx, sourceLang, targetLang);
     let sentenceTranslationFa = dictData?.contextTranslation || (cleanCtx ? await translateSentence(cleanCtx, sourceLang, targetLang, false) : '');
@@ -1504,8 +1725,23 @@ ${historyText ? `سابقه گفتگوی قبلی:\n${historyText}\n` : ''}
   setTimeout(injectIntoExistingYouTubeTabs, 150);
 
   if (ext && ext.runtime && ext.runtime.onMessage) {
-    ext.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+    ext.runtime.onMessage.addListener((message, sender, sendResponse) => {
       if (!message || !message.type) return false;
+
+      const isInternal = isInternalExtensionSender(sender);
+      const isYouTube = isTrustedYouTubeSender(sender);
+      const isBridge = isTrustedBridgeSender(sender);
+      const isBridgeMsg = message.type === 'LT_WEB_BRIDGE_PULL' || message.type === 'LT_WEB_BRIDGE_PUSH';
+
+      if (isBridgeMsg) {
+        if (!isInternal && !isBridge) {
+          sendResponse({ ok: false, error: 'Unauthorized bridge origin' });
+          return false;
+        }
+      } else if (!isInternal && !isYouTube) {
+        sendResponse({ ok: false, error: 'Unauthorized message sender' });
+        return false;
+      }
 
       (async () => {
         try {
@@ -1608,6 +1844,7 @@ ${historyText ? `سابقه گفتگوی قبلی:\n${historyText}\n` : ''}
               await globalThis.LTDatabase.saveSettings({ geminiApiKey: cleanKey });
               aiExplainCache.clear();
               sentenceCache.clear();
+              wholeVideoAiCache.clear();
               sendResponse({ ok: true, hasKey: Boolean(cleanKey) });
               break;
             }
@@ -1617,6 +1854,7 @@ ${historyText ? `سابقه گفتگوی قبلی:\n${historyText}\n` : ''}
               const savedSettings = await globalThis.LTDatabase.saveSettings({ aiConfig: incomingAi });
               aiExplainCache.clear();
               sentenceCache.clear();
+              wholeVideoAiCache.clear();
               sendResponse({ ok: true, aiConfig: savedSettings.aiConfig });
               break;
             }
@@ -1632,6 +1870,7 @@ ${historyText ? `سابقه گفتگوی قبلی:\n${historyText}\n` : ''}
                 await globalThis.LTDatabase.saveSettings({ aiConfig: updatedAi });
                 aiExplainCache.clear();
                 sentenceCache.clear();
+                wholeVideoAiCache.clear();
               }
               sendResponse({
                 ok: Boolean(testRes.ok),
@@ -1697,13 +1936,31 @@ ${historyText ? `سابقه گفتگوی قبلی:\n${historyText}\n` : ''}
                 globalThis.LTDatabase.getCloudAccount(),
                 globalThis.LTDatabase.getSettings()
               ]);
-              sendResponse({
+              const rawAi = (settings && settings.aiConfig) || null;
+              const allowSecret = Boolean(message.includeSecret) && (isInternal || isBridge);
+              const safeAiConfig = rawAi
+                ? {
+                    provider: rawAi.provider || 'openrouter',
+                    baseUrl: rawAi.baseUrl || '',
+                    model: rawAi.model || '',
+                    enabledForSubtitles: rawAi.enabledForSubtitles !== false,
+                    enabledForDictionary: rawAi.enabledForDictionary !== false,
+                    verified: Boolean(rawAi.verified),
+                    hasApiKey: Boolean(rawAi.apiKey),
+                    ...(allowSecret && rawAi.apiKey ? { apiKey: rawAi.apiKey } : {})
+                  }
+                : null;
+              const resp = {
                 ok: true,
                 cards,
                 cloudAccount,
-                geminiApiKey: (settings && settings.geminiApiKey) || '',
-                aiConfig: (settings && settings.aiConfig) || null
-              });
+                hasAiKey: Boolean((rawAi && rawAi.apiKey) || (settings && settings.geminiApiKey)),
+                aiConfig: safeAiConfig
+              };
+              if (allowSecret && settings && settings.geminiApiKey) {
+                resp.geminiApiKey = settings.geminiApiKey;
+              }
+              sendResponse(resp);
               break;
             }
 
@@ -1718,10 +1975,12 @@ ${historyText ? `سابقه گفتگوی قبلی:\n${historyText}\n` : ''}
                 await globalThis.LTDatabase.saveSettings({ aiConfig: message.aiConfig });
                 aiExplainCache.clear();
                 sentenceCache.clear();
+                wholeVideoAiCache.clear();
               } else if (message.geminiApiKey !== undefined && message.geminiApiKey !== '') {
                 await globalThis.LTDatabase.saveSettings({ geminiApiKey: String(message.geminiApiKey).trim() });
                 aiExplainCache.clear();
                 sentenceCache.clear();
+                wholeVideoAiCache.clear();
               }
               sendResponse({ ok: true });
               break;

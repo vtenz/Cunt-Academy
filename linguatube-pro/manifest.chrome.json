@@ -17,7 +17,14 @@
     "*://api.dictionaryapi.dev/*",
     "*://api.mymemory.translated.net/*",
     "*://tatoeba.org/*",
-    "<all_urls>"
+    "*://openrouter.ai/*",
+    "*://api.openai.com/*",
+    "*://api.deepseek.com/*",
+    "*://api.groq.com/*"
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://*/*"
   ],
   "background": {
     "service_worker": "background-sw.js"
@@ -57,10 +64,11 @@
     },
     {
       "matches": [
-        "*://cunt-academy.netlify.app/*",
-        "*://*.netlify.app/*",
-        "*://*.run.app/*",
-        "*://localhost/*"
+        "https://cunt-academy.netlify.app/*",
+        "https://ais-dev-kpvvaywqip7q5ueoy2ov3t-258196294078.us-east1.run.app/*",
+        "https://ais-pre-kpvvaywqip7q5ueoy2ov3t-258196294078.us-east1.run.app/*",
+        "http://localhost/*",
+        "http://127.0.0.1/*"
       ],
       "js": [
         "src/shared/constants.js",

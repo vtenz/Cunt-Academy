@@ -318,9 +318,19 @@
     const now = Date.now();
     const activeCards = state.cards.filter((c) => c.status !== 'ignored');
     const dueCards = activeCards.filter((c) => (c.nextReviewAt || 0) <= now);
-    const newCount = dueCards.filter((c) => (c.ankiState || 'new') === 'new' || Number(c.reviewCount || 0) === 0).length;
-    const learningCount = dueCards.filter((c) => c.ankiState === 'learning' || c.ankiState === 'relearning').length;
-    const reviewCount = Math.max(0, dueCards.length - newCount - learningCount);
+    let newCount = 0;
+    let learningCount = 0;
+    let reviewCount = 0;
+    for (const c of dueCards) {
+      const explicitState = c.ankiState;
+      if (explicitState === 'learning' || explicitState === 'relearning') {
+        learningCount += 1;
+      } else if ((explicitState || 'new') === 'new' || Number(c.reviewCount || 0) === 0) {
+        newCount += 1;
+      } else {
+        reviewCount += 1;
+      }
+    }
     const masteredCount = activeCards.filter((c) => Number(c.box || c.leitnerBox || 1) >= 5 || c.status === 'known').length;
 
     document.getElementById('tab-due-badge').textContent = String(dueCards.length);
