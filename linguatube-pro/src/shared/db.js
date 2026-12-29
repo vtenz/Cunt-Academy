@@ -14,6 +14,51 @@
   const SENTENCES_KEY = 'lt_saved_sentences_v3';
   const REVIEW_LOG_KEY = 'lt_review_history_v3';
   const SETTINGS_KEY = 'lt_user_settings_v3';
+  const DELETED_CARDS_KEY = 'lt_deleted_cards_v1';
+  const MAX_TOMBSTONES = 1000;
+  const TOMBSTONE_TTL_MS = 90 * 86400000;
+
+  function canonicalDeletionKey(raw) {
+    return String(raw || '')
+      .trim()
+      .toLowerCase()
+      .replace(/^word_+/, '')
+      .replace(/[_-]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function pruneTombstones(rawMap) {
+    const out = {};
+    if (!rawMap || typeof rawMap !== 'object') return out;
+    const cutoff = Date.now() - TOMBSTONE_TTL_MS;
+    const entries = Object.entries(rawMap)
+      .filter(([k, ts]) => Boolean(k) && Number(ts) > cutoff)
+      .sort((a, b) => Number(b[1]) - Number(a[1]))
+      .slice(0, MAX_TOMBSTONES);
+    for (const [k, ts] of entries) {
+      out[k] = Number(ts);
+    }
+    return out;
+  }
+
+  async function getDeletedCards() {
+    const raw = await readStorageKey(DELETED_CARDS_KEY, {});
+    return pruneTombstones(raw);
+  }
+
+  function cardMatchesKeySet(cardId, cardObj, keySet) {
+    const idRaw = String(cardId || '').trim().toLowerCase();
+    const wordRaw = String((cardObj && cardObj.word) || '').trim().toLowerCase();
+    const idNorm = canonicalDeletionKey(idRaw);
+    const wordNorm = canonicalDeletionKey(wordRaw);
+    return (
+      (idRaw && keySet.has(idRaw)) ||
+      (wordRaw && keySet.has(wordRaw)) ||
+      (idNorm && keySet.has(idNorm)) ||
+      (wordNorm && keySet.has(wordNorm))
+    );
+  }
 
   function openIDB() {
     return new Promise((resolve) => {
@@ -261,6 +306,21 @@
     cardsMap[cleanId] = record;
     await writeStorageKey(CARDS_KEY, cardsMap);
 
+    // Clear any deletion tombstone when user intentionally re-saves this word
+    const tombstones = await getDeletedCards();
+    const canonId = canonicalDeletionKey(cleanId);
+    const canonWord = canonicalDeletionKey(record.word);
+    let tombChanged = false;
+    for (const k of [cleanId, canonId, canonWord, String(record.word || '').toLowerCase().trim()]) {
+      if (k && Object.prototype.hasOwnProperty.call(tombstones, k)) {
+        delete tombstones[k];
+        tombChanged = true;
+      }
+    }
+    if (tombChanged) {
+      await writeStorageKey(DELETED_CARDS_KEY, tombstones);
+    }
+
     const db = await openIDB();
     if (db) {
       try {
@@ -288,23 +348,56 @@
     }));
   }
 
-  async function deleteCard(idOrWord) {
-    const cleanId = global.LTConstants
-      ? global.LTConstants.normalizeWord(idOrWord)
-      : String(idOrWord || '').toLowerCase().trim();
+  async function deleteCardsBatch(idOrWordList, deletedAtRaw) {
+    const list = Array.isArray(idOrWordList) ? idOrWordList : [idOrWordList];
+    const keySet = new Set();
+    for (const raw of list) {
+      const s = String(raw || '').trim().toLowerCase();
+      if (!s) continue;
+      keySet.add(s);
+      const norm = global.LTConstants ? global.LTConstants.normalizeWord(s) : s;
+      if (norm) keySet.add(norm);
+      const canon = canonicalDeletionKey(s);
+      if (canon) keySet.add(canon);
+    }
+    if (keySet.size === 0) return 0;
+
+    const deletedAt = Number(deletedAtRaw) || Date.now();
     const cardsMap = await readStorageKey(CARDS_KEY, {});
-    delete cardsMap[cleanId];
+    const removedKeys = [];
+    for (const [k, cardObj] of Object.entries(cardsMap)) {
+      if (cardMatchesKeySet(k, cardObj, keySet)) {
+        removedKeys.push(k);
+        const wCanon = canonicalDeletionKey(cardObj && cardObj.word);
+        if (wCanon) keySet.add(wCanon);
+        delete cardsMap[k];
+      }
+    }
     await writeStorageKey(CARDS_KEY, cardsMap);
+
+    const tombstones = await getDeletedCards();
+    for (const k of keySet) {
+      tombstones[k] = Math.max(Number(tombstones[k] || 0), deletedAt);
+    }
+    await writeStorageKey(DELETED_CARDS_KEY, pruneTombstones(tombstones));
 
     const db = await openIDB();
     if (db) {
       try {
         const tx = db.transaction('cards', 'readwrite');
-        tx.objectStore('cards').delete(cleanId);
+        const store = tx.objectStore('cards');
+        for (const k of new Set([...removedKeys, ...keySet])) {
+          store.delete(k);
+        }
       } catch (_e) {
         // ignore
       }
     }
+    return removedKeys.length;
+  }
+
+  async function deleteCard(idOrWord) {
+    await deleteCardsBatch([idOrWord], Date.now());
     return true;
   }
 
@@ -605,47 +698,121 @@
     };
   }
 
-  async function mergeWebsiteCards(incomingList) {
-    if (!Array.isArray(incomingList) || incomingList.length === 0) return 0;
-    const cardsMap = await readStorageKey(CARDS_KEY, {});
-    let mergedCount = 0;
-    for (const raw of incomingList) {
-      const word = String(raw.word || raw.w || '').trim();
-      const clean = global.LTConstants ? global.LTConstants.normalizeWord(word) : word.toLowerCase();
-      if (!clean) continue;
-      const existing = cardsMap[clean] || {};
-      const box = Math.min(6, Math.max(1, Number(raw.box || raw.leitnerBox || raw.b || existing.box || 1)));
-      const rawPosGroups = raw.posGroups || raw.posEntries || raw.pg || existing.posGroups || [];
-      const rawTatoeba = raw.tatoebaExamples || raw.te || existing.tatoebaExamples || [];
-      cardsMap[clean] = Object.assign({}, existing, {
-        id: clean,
-        word: word || existing.word || clean,
-        lemma: raw.lemma || raw.l || existing.lemma || clean,
-        translation: raw.translation || raw.translationFa || raw.t || existing.translation || word,
-        customNotes: raw.customNotes || raw.customNotesFa || raw.n || existing.customNotes || '',
-        phonetic: raw.phonetic || raw.p || existing.phonetic || '',
-        posGroups: Array.isArray(rawPosGroups) ? rawPosGroups : [],
-        tatoebaExamples: Array.isArray(rawTatoeba) ? rawTatoeba : [],
-        contextSentence: raw.contextSentence || raw.contextSentenceEn || raw.cs || existing.contextSentence || '',
-        contextTranslation: raw.contextTranslation || raw.contextSentenceFa || raw.cf || existing.contextTranslation || '',
-        aiExplanation: raw.aiExplanation || raw.aiExplanationFa || existing.aiExplanation || '',
-        videoId: raw.videoId || raw.vid || existing.videoId || 'youtube-video',
-        videoTitle: raw.videoTitle || raw.vt || existing.videoTitle || 'YouTube Video',
-        timestamp: Number(raw.timestamp ?? raw.videoTimestampSec ?? raw.vts ?? existing.timestamp ?? 0),
-        cefr: raw.cefr || raw.c || existing.cefr || 'B1',
-        freqTag: raw.freqTag || existing.freqTag || 'tag 2k',
-        status: raw.status || raw.s || existing.status || (box >= 5 ? 'known' : 'learning'),
-        ankiState: raw.ankiState || raw.a || existing.ankiState || 'new',
-        intervalDays: Number(raw.intervalDays ?? raw.iv ?? existing.intervalDays ?? 0),
-        box,
-        leitnerBox: box,
-        easeFactor: Number(raw.easeFactor || existing.easeFactor || 2.5),
-        nextReviewAt: Number(raw.nextReviewAt || raw.nr || existing.nextReviewAt || Date.now()),
-        updatedAt: Date.now()
-      });
-      mergedCount++;
+  async function mergeWebsiteCards(incomingList, incomingDeletedMap) {
+    const tombstones = await getDeletedCards();
+    let tombChanged = false;
+    if (incomingDeletedMap && typeof incomingDeletedMap === 'object') {
+      for (const [rawKey, rawTs] of Object.entries(incomingDeletedMap)) {
+        const ts = Number(rawTs);
+        if (!rawKey || !Number.isFinite(ts) || ts <= 0) continue;
+        const lower = String(rawKey).trim().toLowerCase();
+        const canon = canonicalDeletionKey(lower);
+        if (ts > Number(tombstones[lower] || 0)) {
+          tombstones[lower] = ts;
+          tombChanged = true;
+        }
+        if (canon && ts > Number(tombstones[canon] || 0)) {
+          tombstones[canon] = ts;
+          tombChanged = true;
+        }
+      }
     }
-    await writeStorageKey(CARDS_KEY, cardsMap);
+    const prunedTombs = pruneTombstones(tombstones);
+    if (tombChanged) {
+      await writeStorageKey(DELETED_CARDS_KEY, prunedTombs);
+    }
+
+    const cardsMap = await readStorageKey(CARDS_KEY, {});
+    let cardsChanged = false;
+
+    // Remove locally stored cards that have a tombstone >= their last update
+    const removedIds = [];
+    for (const [k, existingCard] of Object.entries(cardsMap)) {
+      const canonK = canonicalDeletionKey(k);
+      const canonW = canonicalDeletionKey(existingCard && existingCard.word);
+      const tombTs = Math.max(
+        Number(prunedTombs[k.toLowerCase()] || 0),
+        Number(prunedTombs[canonK] || 0),
+        Number(prunedTombs[canonW] || 0)
+      );
+      const cardTs = Number((existingCard && (existingCard.updatedAt || existingCard.lastReviewedAt || existingCard.createdAt)) || 0);
+      if (tombTs > 0 && tombTs >= cardTs) {
+        removedIds.push(k);
+        delete cardsMap[k];
+        cardsChanged = true;
+      }
+    }
+
+    if (removedIds.length > 0) {
+      const db = await openIDB();
+      if (db) {
+        try {
+          const tx = db.transaction('cards', 'readwrite');
+          const store = tx.objectStore('cards');
+          for (const rk of removedIds) store.delete(rk);
+        } catch (_e) {
+          // ignore
+        }
+      }
+    }
+
+    let mergedCount = 0;
+    if (Array.isArray(incomingList) && incomingList.length > 0) {
+      for (const raw of incomingList) {
+        const word = String(raw.word || raw.w || '').trim();
+        const clean = global.LTConstants ? global.LTConstants.normalizeWord(word) : word.toLowerCase();
+        if (!clean) continue;
+
+        const canonW = canonicalDeletionKey(word);
+        const canonId = canonicalDeletionKey(raw.id);
+        const tombTs = Math.max(
+          Number(prunedTombs[clean] || 0),
+          Number(prunedTombs[canonW] || 0),
+          Number(prunedTombs[canonId] || 0)
+        );
+        const incomingTs = Number(raw.updatedAt || raw.lastReviewedAt || raw.createdAt || 0);
+        if (tombTs > 0 && tombTs >= incomingTs) {
+          continue;
+        }
+
+        const existing = cardsMap[clean] || {};
+        const box = Math.min(6, Math.max(1, Number(raw.box || raw.leitnerBox || raw.b || existing.box || 1)));
+        const rawPosGroups = raw.posGroups || raw.posEntries || raw.pg || existing.posGroups || [];
+        const rawTatoeba = raw.tatoebaExamples || raw.te || existing.tatoebaExamples || [];
+        cardsMap[clean] = Object.assign({}, existing, {
+          id: clean,
+          word: word || existing.word || clean,
+          lemma: raw.lemma || raw.l || existing.lemma || clean,
+          translation: raw.translation || raw.translationFa || raw.t || existing.translation || word,
+          customNotes: raw.customNotes || raw.customNotesFa || raw.n || existing.customNotes || '',
+          phonetic: raw.phonetic || raw.p || existing.phonetic || '',
+          posGroups: Array.isArray(rawPosGroups) ? rawPosGroups : [],
+          tatoebaExamples: Array.isArray(rawTatoeba) ? rawTatoeba : [],
+          contextSentence: raw.contextSentence || raw.contextSentenceEn || raw.cs || existing.contextSentence || '',
+          contextTranslation: raw.contextTranslation || raw.contextSentenceFa || raw.cf || existing.contextTranslation || '',
+          aiExplanation: raw.aiExplanation || raw.aiExplanationFa || existing.aiExplanation || '',
+          videoId: raw.videoId || raw.vid || existing.videoId || 'youtube-video',
+          videoTitle: raw.videoTitle || raw.vt || existing.videoTitle || 'YouTube Video',
+          timestamp: Number(raw.timestamp ?? raw.videoTimestampSec ?? raw.vts ?? existing.timestamp ?? 0),
+          cefr: raw.cefr || raw.c || existing.cefr || 'B1',
+          freqTag: raw.freqTag || existing.freqTag || 'tag 2k',
+          status: raw.status || raw.s || existing.status || (box >= 5 ? 'known' : 'learning'),
+          ankiState: raw.ankiState || raw.a || existing.ankiState || 'new',
+          intervalDays: Number(raw.intervalDays ?? raw.iv ?? existing.intervalDays ?? 0),
+          box,
+          leitnerBox: box,
+          easeFactor: Number(raw.easeFactor || existing.easeFactor || 2.5),
+          nextReviewAt: Number(raw.nextReviewAt || raw.nr || existing.nextReviewAt || Date.now()),
+          updatedAt: incomingTs || Date.now()
+        });
+        mergedCount++;
+        cardsChanged = true;
+      }
+    }
+
+    if (cardsChanged) {
+      await writeStorageKey(CARDS_KEY, cardsMap);
+    }
     return mergedCount;
   }
 
@@ -777,6 +944,8 @@
     saveCard,
     updateCardBack,
     deleteCard,
+    deleteCardsBatch,
+    getDeletedCards,
     reviewCard,
     getDueCards,
     getReviewHistory,

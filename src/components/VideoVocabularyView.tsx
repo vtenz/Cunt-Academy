@@ -37,6 +37,7 @@ interface VideoVocabularyViewProps {
     }
   ) => void;
   onDeleteCard: (cardId: string) => void;
+  onDeleteVideoGroup?: (videoId: string) => void;
 }
 
 export const VideoVocabularyView: React.FC<VideoVocabularyViewProps> = ({
@@ -50,6 +51,7 @@ export const VideoVocabularyView: React.FC<VideoVocabularyViewProps> = ({
   onUpdateCardStatus,
   onUpdateCardBack,
   onDeleteCard,
+  onDeleteVideoGroup,
 }) => {
   const [internalVideoFilter, setInternalVideoFilter] = useState<string>('all');
   const activeVideoFilter =
@@ -71,6 +73,18 @@ export const VideoVocabularyView: React.FC<VideoVocabularyViewProps> = ({
   const [editTranslationFa, setEditTranslationFa] = useState<string>('');
   const [editNotesFa, setEditNotesFa] = useState<string>('');
   const [brokenThumbs, setBrokenThumbs] = useState<Record<string, boolean>>({});
+  const [confirmDeleteVideoId, setConfirmDeleteVideoId] = useState<string | null>(null);
+
+  const handleConfirmDeleteVideo = (e: React.MouseEvent, videoId: string) => {
+    e.stopPropagation();
+    if (!onDeleteVideoGroup) return;
+    if (confirmDeleteVideoId === videoId) {
+      onDeleteVideoGroup(videoId);
+      setConfirmDeleteVideoId(null);
+    } else {
+      setConfirmDeleteVideoId(videoId);
+    }
+  };
 
   const videoGroups = useMemo(
     () => groupCardsByVideo(cards, savedSentences),
@@ -310,6 +324,43 @@ export const VideoVocabularyView: React.FC<VideoVocabularyViewProps> = ({
                       ↗ یوتیوب
                     </a>
                   )}
+
+                  {onDeleteVideoGroup && (
+                    confirmDeleteVideoId === group.videoId ? (
+                      <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                        <button
+                          type="button"
+                          data-testid={`confirm-delete-video-btn-${group.videoId}`}
+                          onClick={(e) => handleConfirmDeleteVideo(e, group.videoId)}
+                          className="duo-btn duo-btn-red py-2 px-2.5 text-xs whitespace-nowrap"
+                        >
+                          تأیید حذف؟
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setConfirmDeleteVideoId(null);
+                          }}
+                          className="duo-btn duo-btn-neutral py-2 px-2 text-xs whitespace-nowrap"
+                          aria-label="انصراف از حذف ویدیو"
+                        >
+                          لغو
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        data-testid={`delete-video-btn-${group.videoId}`}
+                        onClick={(e) => handleConfirmDeleteVideo(e, group.videoId)}
+                        className="duo-btn duo-btn-neutral py-2 px-2.5 text-xs text-[#FF4B4B] hover:bg-[#FF4B4B]/15 whitespace-nowrap"
+                        title="حذف این ویدیو و همه لغات ذخیره‌شده آن"
+                        aria-label={`حذف ویدیو ${group.videoTitle}`}
+                      >
+                        🗑 حذف ویدیو
+                      </button>
+                    )
+                  )}
                 </div>
               </div>
             );
@@ -394,6 +445,39 @@ export const VideoVocabularyView: React.FC<VideoVocabularyViewProps> = ({
                   >
                     ↗ مشاهده در یوتیوب
                   </a>
+                )}
+                {onDeleteVideoGroup && (
+                  confirmDeleteVideoId === group.videoId ? (
+                    <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                      <button
+                        type="button"
+                        onClick={(e) => handleConfirmDeleteVideo(e, group.videoId)}
+                        className="duo-btn duo-btn-red px-3 py-2 text-xs whitespace-nowrap"
+                      >
+                        تأیید حذف کامل؟
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setConfirmDeleteVideoId(null);
+                        }}
+                        className="duo-btn duo-btn-neutral px-2.5 py-2 text-xs whitespace-nowrap"
+                      >
+                        لغو
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={(e) => handleConfirmDeleteVideo(e, group.videoId)}
+                      className="duo-btn duo-btn-neutral px-3 py-2 text-xs text-[#FF4B4B] hover:bg-[#FF4B4B]/15 whitespace-nowrap"
+                      title="حذف کامل همه لغات و جملات این ویدیو"
+                      aria-label={`حذف همه لغات ویدیو ${group.videoTitle}`}
+                    >
+                      🗑 حذف همه لغات این ویدیو
+                    </button>
+                  )
                 )}
               </div>
             </div>
@@ -639,9 +723,13 @@ export const VideoVocabularyView: React.FC<VideoVocabularyViewProps> = ({
                         </button>
                         <button
                           type="button"
-                          onClick={() => onDeleteCard(card.id)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onDeleteCard(card.id);
+                          }}
+                          title="حذف این لغت"
                           aria-label={`حذف لغت ${card.word}`}
-                          className="duo-btn duo-btn-neutral px-2 py-1 text-[11px] text-[#FF4B4B]"
+                          className="duo-btn duo-btn-neutral px-2 py-1 text-[11px] text-[#FF4B4B] hover:bg-[#FF4B4B]/15"
                         >
                           🗑
                         </button>

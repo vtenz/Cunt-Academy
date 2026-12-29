@@ -84,6 +84,66 @@ import {
 const CARDS_STORAGE_KEY = 'cunt_academy_cards_v5';
 const SENTENCES_STORAGE_KEY = 'cunt_academy_sentences_v5';
 const SETTINGS_STORAGE_KEY = 'cunt_academy_settings_v5';
+const DELETED_CARDS_STORAGE_KEY = 'linguatube_deleted_cards_v1';
+const DELETED_SENTENCES_STORAGE_KEY = 'linguatube_deleted_sentences_v1';
+const MAX_TOMBSTONES = 1000;
+const TOMBSTONE_TTL_MS = 90 * DAY_MS;
+
+function canonicalDeletionKey(raw: unknown): string {
+  return String(raw || '')
+    .trim()
+    .toLowerCase()
+    .replace(/^word_+/, '')
+    .replace(/[_-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function pruneTombstones(rawMap: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (!rawMap || typeof rawMap !== 'object') return out;
+  const cutoff = Date.now() - TOMBSTONE_TTL_MS;
+  const entries = Object.entries(rawMap as Record<string, unknown>)
+    .filter(([k, ts]) => Boolean(k) && Number(ts) > cutoff)
+    .sort((a, b) => Number(b[1]) - Number(a[1]))
+    .slice(0, MAX_TOMBSTONES);
+  for (const [k, ts] of entries) {
+    out[k] = Number(ts);
+  }
+  return out;
+}
+
+function getCardAliasKeys(card: { id?: string; word?: string }): string[] {
+  const set = new Set<string>();
+  const idRaw = String(card.id || '').trim().toLowerCase();
+  const wordRaw = String(card.word || '').trim().toLowerCase();
+  const idNorm = canonicalDeletionKey(idRaw);
+  const wordNorm = canonicalDeletionKey(wordRaw);
+  if (idRaw) set.add(idRaw);
+  if (wordRaw) {
+    set.add(wordRaw);
+    set.add(`word_${wordRaw.replace(/[^a-z0-9]/gi, '_')}`);
+  }
+  if (idNorm) set.add(idNorm);
+  if (wordNorm) set.add(wordNorm);
+  return Array.from(set);
+}
+
+function getMatchingTombstoneTs(
+  item: { id?: string; word?: string },
+  tombstones: Record<string, number>
+): number {
+  let maxTs = 0;
+  for (const key of getCardAliasKeys(item)) {
+    const ts = Number(tombstones[key] || 0);
+    if (ts > maxTs) maxTs = ts;
+  }
+  return maxTs;
+}
+
+function getCardTimestamp(card: { lastReviewedAt?: number; createdAt?: number }): number {
+  return Math.max(Number(card.lastReviewedAt || 0), Number(card.createdAt || 0));
+}
 
 export type MainNavSection =
   | 'media'
@@ -137,6 +197,19 @@ export default function App() {
   );
   const [aiConfig, setAiConfig] = useState<AiProviderConfig>(() => loadAiProviderConfig());
   const [mobileNavOpen, setMobileNavOpen] = useState<boolean>(false);
+  const [deleteToast, setDeleteToast] = useState<string | null>(null);
+  const deleteToastTimerRef = useRef<number | null>(null);
+
+  const showDeleteToast = (msg: string) => {
+    setDeleteToast(msg);
+    if (deleteToastTimerRef.current) {
+      window.clearTimeout(deleteToastTimerRef.current);
+    }
+    deleteToastTimerRef.current = window.setTimeout(() => {
+      setDeleteToast(null);
+      deleteToastTimerRef.current = null;
+    }, 3200);
+  };
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', duoTheme);
@@ -189,7 +262,7 @@ export default function App() {
       const raw = localStorage.getItem(acctKey) || localStorage.getItem(CARDS_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed)) return parsed;
       }
     } catch {
       // ignore
@@ -206,12 +279,30 @@ export default function App() {
       const raw = localStorage.getItem(acctKey) || localStorage.getItem(SENTENCES_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed)) return parsed;
       }
     } catch {
       // ignore
     }
     return INITIAL_SAVED_SENTENCES;
+  });
+
+  const [deletedCards, setDeletedCards] = useState<Record<string, number>>(() => {
+    try {
+      const raw = localStorage.getItem(DELETED_CARDS_STORAGE_KEY);
+      return raw ? pruneTombstones(JSON.parse(raw)) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  const [deletedSentences, setDeletedSentences] = useState<Record<string, number>>(() => {
+    try {
+      const raw = localStorage.getItem(DELETED_SENTENCES_STORAGE_KEY);
+      return raw ? pruneTombstones(JSON.parse(raw)) : {};
+    } catch {
+      return {};
+    }
   });
 
   const cardsRef = useRef<LeitnerCard[]>(cards);
@@ -220,6 +311,10 @@ export default function App() {
   sentencesRef.current = savedSentences;
   const settingsRef = useRef<LanguageReactorSettings>(settings);
   settingsRef.current = settings;
+  const deletedCardsRef = useRef<Record<string, number>>(deletedCards);
+  deletedCardsRef.current = deletedCards;
+  const deletedSentencesRef = useRef<Record<string, number>>(deletedSentences);
+  deletedSentencesRef.current = deletedSentences;
   const initialCloudSeededRef = useRef<Record<string, boolean>>({});
 
   useEffect(() => {
@@ -255,28 +350,91 @@ export default function App() {
     }
   }, [savedSentences, authUser]);
 
-  // Helper to merge extension cards into website state without losing existing cards
-  const mergeIncomingExtensionCards = (rawList: Array<Record<string, unknown>>) => {
-    if (!Array.isArray(rawList) || rawList.length === 0) return;
-    setCards((prev) => {
-      const byWord = new Map<string, LeitnerCard>();
-      for (const c of prev) {
-        byWord.set(c.word.toLowerCase(), c);
-      }
-      let changed = false;
-      for (const raw of rawList) {
-        const converted = convertExtensionCardToWebCard(raw);
-        if (!converted) continue;
-        const key = converted.word.toLowerCase();
-        const existing = byWord.get(key);
-        if (
-          !existing ||
-          (converted.lastReviewedAt || 0) > (existing.lastReviewedAt || 0)
-        ) {
-          byWord.set(key, converted);
-          changed = true;
+  useEffect(() => {
+    try {
+      localStorage.setItem(DELETED_CARDS_STORAGE_KEY, JSON.stringify(deletedCards));
+    } catch {
+      // ignore
+    }
+  }, [deletedCards]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(DELETED_SENTENCES_STORAGE_KEY, JSON.stringify(deletedSentences));
+    } catch {
+      // ignore
+    }
+  }, [deletedSentences]);
+
+  // Helper to merge extension cards & deletion tombstones without resurrecting deleted cards
+  const mergeIncomingExtensionCards = (
+    rawList: Array<Record<string, unknown>> | undefined,
+    incomingDeletedMap?: Record<string, unknown>
+  ) => {
+    const mergedDeleted = pruneTombstones(deletedCardsRef.current);
+    let tombstonesChanged = false;
+    if (incomingDeletedMap && typeof incomingDeletedMap === 'object') {
+      for (const [rawKey, rawTs] of Object.entries(incomingDeletedMap)) {
+        const ts = Number(rawTs || 0);
+        if (!ts) continue;
+        const lowerKey = rawKey.trim().toLowerCase();
+        const normKey = canonicalDeletionKey(rawKey);
+        if (lowerKey && ts > (mergedDeleted[lowerKey] || 0)) {
+          mergedDeleted[lowerKey] = ts;
+          tombstonesChanged = true;
+        }
+        if (normKey && ts > (mergedDeleted[normKey] || 0)) {
+          mergedDeleted[normKey] = ts;
+          tombstonesChanged = true;
         }
       }
+    }
+    const finalDeleted = pruneTombstones(mergedDeleted);
+    if (tombstonesChanged) {
+      deletedCardsRef.current = finalDeleted;
+      setDeletedCards(finalDeleted);
+    }
+
+    const hasIncomingCards = Array.isArray(rawList) && rawList.length > 0;
+    if (!hasIncomingCards && !tombstonesChanged) return;
+
+    setCards((prev) => {
+      const byWord = new Map<string, LeitnerCard>();
+      let changed = false;
+
+      for (const c of prev) {
+        const tombTs = getMatchingTombstoneTs(c, finalDeleted);
+        if (tombTs > 0 && tombTs >= getCardTimestamp(c)) {
+          changed = true;
+          if (auth.currentUser) {
+            deleteCloudCard(auth.currentUser.uid, c.id).catch(() => {});
+          }
+          continue;
+        }
+        byWord.set(c.word.toLowerCase(), c);
+      }
+
+      if (hasIncomingCards && rawList) {
+        for (const raw of rawList) {
+          const converted = convertExtensionCardToWebCard(raw);
+          if (!converted) continue;
+          const tombTs = getMatchingTombstoneTs(converted, finalDeleted);
+          const incomingTs = getCardTimestamp(converted);
+          if (tombTs > 0 && tombTs >= incomingTs) {
+            continue;
+          }
+          const key = converted.word.toLowerCase();
+          const existing = byWord.get(key);
+          if (
+            !existing ||
+            (converted.lastReviewedAt || 0) > (existing.lastReviewedAt || 0)
+          ) {
+            byWord.set(key, converted);
+            changed = true;
+          }
+        }
+      }
+
       if (!changed) return prev;
       return Array.from(byWord.values()).sort(
         (a, b) => (b.lastReviewedAt || b.createdAt || 0) - (a.lastReviewedAt || a.createdAt || 0)
@@ -346,15 +504,20 @@ export default function App() {
       if (!data || data.source !== 'CUNT_ACADEMY_EXTENSION') return;
       setExtensionBridgeConnected(true);
 
+      if (data.type === 'EXTENSION_DELETE_ACK') {
+        return;
+      }
+
       if (data.type === 'EXTENSION_SYNC_PAYLOAD' || data.type === 'EXT_STATE_PUSH') {
         const bag = data.payload && typeof data.payload === 'object' ? data.payload : data;
         const extCards = bag.cards || data.cards;
+        const extDeletedCards = bag.deletedCards || data.deletedCards;
         const cloudAccount = bag.cloudAccount || data.cloudAccount;
         const incomingAi = bag.aiConfig || data.aiConfig;
         const incomingGeminiKey = bag.geminiApiKey || data.geminiApiKey;
 
-        if (Array.isArray(extCards) && extCards.length > 0) {
-          mergeIncomingExtensionCards(extCards);
+        if ((Array.isArray(extCards) && extCards.length > 0) || (extDeletedCards && typeof extDeletedCards === 'object')) {
+          mergeIncomingExtensionCards(Array.isArray(extCards) ? extCards : [], extDeletedCards);
         }
         applyIncomingAiConfig(incomingAi, incomingGeminiKey);
         if (cloudAccount && cloudAccount.email && !authUser) {
@@ -384,7 +547,7 @@ export default function App() {
     };
   }, [authUser]);
 
-  // Push website state changes to extension bridge whenever cards, authUser, or aiConfig updates
+  // Push website state changes (including deletion tombstones) to extension bridge
   useEffect(() => {
     try {
       const syncAi = sanitizeAiConfigForSync(aiConfig);
@@ -393,6 +556,7 @@ export default function App() {
           source: 'CUNT_ACADEMY_WEBSITE',
           type: 'PUSH_WEBSITE_STATE',
           cards: cards.slice(0, 250),
+          deletedCards: deletedCardsRef.current,
           cloudAccount: authUser
             ? {
                 uid: authUser.uid,
@@ -414,7 +578,7 @@ export default function App() {
     } catch {
       // ignore
     }
-  }, [cards, authUser, aiConfig, geminiConfig]);
+  }, [cards, deletedCards, authUser, aiConfig, geminiConfig]);
 
   // Firebase Auth & Real-Time Firestore Subscription (with fallback to direct client session)
   useEffect(() => {
@@ -446,25 +610,59 @@ export default function App() {
           user.uid,
           async (cloudCards) => {
             if (cloudCards.length > 0) {
-              setCards(cloudCards);
+              initialCloudSeededRef.current[user.uid] = true;
+              const tombstones = deletedCardsRef.current;
+              const activeCloudCards: LeitnerCard[] = [];
+              for (const c of cloudCards) {
+                const tombTs = getMatchingTombstoneTs(c, tombstones);
+                if (tombTs > 0 && tombTs >= getCardTimestamp(c)) {
+                  deleteCloudCard(user.uid, c.id).catch(() => {});
+                  continue;
+                }
+                activeCloudCards.push(c);
+              }
+              setCards(activeCloudCards);
               setSyncStatus('synced');
             } else if (!initialCloudSeededRef.current[user.uid]) {
               initialCloudSeededRef.current[user.uid] = true;
-              const localToPush = cardsRef.current;
+              const tombstones = deletedCardsRef.current;
+              const localToPush = cardsRef.current.filter((c) => {
+                const tombTs = getMatchingTombstoneTs(c, tombstones);
+                return !(tombTs > 0 && tombTs >= getCardTimestamp(c));
+              });
               for (const c of localToPush) {
                 await upsertCloudCard(user.uid, c);
               }
+              setSyncStatus('synced');
+            } else {
+              setCards([]);
               setSyncStatus('synced');
             }
           },
           async (cloudSentences) => {
             if (cloudSentences.length > 0) {
-              setSavedSentences(cloudSentences);
+              initialCloudSeededRef.current[`sent_${user.uid}`] = true;
+              const tombstones = deletedSentencesRef.current;
+              const activeCloudSentences: SavedSentence[] = [];
+              for (const s of cloudSentences) {
+                const tombTs = Number(tombstones[s.id] || 0);
+                if (tombTs > 0 && tombTs >= Number(s.createdAt || 0)) {
+                  deleteCloudSentence(user.uid, s.id).catch(() => {});
+                  continue;
+                }
+                activeCloudSentences.push(s);
+              }
+              setSavedSentences(activeCloudSentences);
             } else if (!initialCloudSeededRef.current[`sent_${user.uid}`]) {
               initialCloudSeededRef.current[`sent_${user.uid}`] = true;
+              const tombstones = deletedSentencesRef.current;
               for (const s of sentencesRef.current) {
+                const tombTs = Number(tombstones[s.id] || 0);
+                if (tombTs > 0 && tombTs >= Number(s.createdAt || 0)) continue;
                 await upsertCloudSentence(user.uid, s);
               }
+            } else {
+              setSavedSentences([]);
             }
           }
         );
@@ -512,7 +710,7 @@ export default function App() {
       const savedAcctCards = localStorage.getItem(`${CARDS_STORAGE_KEY}_${sessionUser.uid}`);
       if (savedAcctCards) {
         const parsed = JSON.parse(savedAcctCards);
-        if (Array.isArray(parsed) && parsed.length > 0) {
+        if (Array.isArray(parsed)) {
           setCards(parsed);
         }
       } else {
@@ -592,6 +790,7 @@ export default function App() {
           source: 'CUNT_ACADEMY_WEBSITE',
           type: 'PUSH_WEBSITE_STATE',
           cards: cards.slice(0, 250),
+          deletedCards: deletedCardsRef.current,
           cloudAccount: authUser
             ? {
                 uid: authUser.uid,
@@ -658,6 +857,21 @@ export default function App() {
       cardInput.id || `word_${cleanWord.replace(/[^a-z0-9]/gi, '_')}`,
       'word'
     );
+
+    // Clear any prior deletion tombstones if the user intentionally re-saves this word
+    const clearKeys = getCardAliasKeys({ id, word: cleanWord });
+    const nextDeleted = { ...deletedCardsRef.current };
+    let clearedTombstone = false;
+    for (const k of clearKeys) {
+      if (k in nextDeleted) {
+        delete nextDeleted[k];
+        clearedTombstone = true;
+      }
+    }
+    if (clearedTombstone) {
+      deletedCardsRef.current = nextDeleted;
+      setDeletedCards(nextDeleted);
+    }
 
     setCards((prev) => {
       const existing = prev.find((c) => c.id === id || c.word.toLowerCase() === cleanWord);
@@ -798,10 +1012,15 @@ export default function App() {
   };
 
   const handleDeleteSentence = (sentenceId: string) => {
+    const now = Date.now();
+    const nextDeleted = pruneTombstones({ ...deletedSentencesRef.current, [sentenceId]: now });
+    deletedSentencesRef.current = nextDeleted;
+    setDeletedSentences(nextDeleted);
     setSavedSentences((prev) => prev.filter((s) => s.id !== sentenceId));
     if (auth.currentUser) {
       deleteCloudSentence(auth.currentUser.uid, sentenceId).catch(() => {});
     }
+    showDeleteToast('جمله با موفقیت حذف شد.');
   };
 
   const handleGradeCard = (cardId: string, grade: AnkiGrade) => {
@@ -817,11 +1036,128 @@ export default function App() {
     );
   };
 
-  const handleDeleteCard = (cardId: string) => {
-    setCards((prev) => prev.filter((c) => c.id !== cardId));
-    if (auth.currentUser) {
-      deleteCloudCard(auth.currentUser.uid, cardId).catch(() => {});
+  const executeCardsDeletion = (targets: LeitnerCard[], rawFallbackKeys: string[] = []) => {
+    const now = Date.now();
+    const keySet = new Set<string>();
+    const cloudIdSet = new Set<string>();
+
+    for (const raw of rawFallbackKeys) {
+      const lower = String(raw || '').trim().toLowerCase();
+      const norm = canonicalDeletionKey(raw);
+      if (lower) {
+        keySet.add(lower);
+        cloudIdSet.add(sanitizeFirestoreId(raw, 'word'));
+      }
+      if (norm) keySet.add(norm);
     }
+
+    for (const card of targets) {
+      for (const alias of getCardAliasKeys(card)) {
+        keySet.add(alias);
+      }
+      if (card.id) cloudIdSet.add(card.id);
+      if (card.word) {
+        cloudIdSet.add(
+          sanitizeFirestoreId(
+            `word_${card.word.trim().toLowerCase().replace(/[^a-z0-9]/gi, '_')}`,
+            'word'
+          )
+        );
+      }
+    }
+
+    const keys = Array.from(keySet);
+    if (keys.length === 0) return;
+
+    const nextDeletedMap = { ...deletedCardsRef.current };
+    for (const k of keys) {
+      nextDeletedMap[k] = now;
+    }
+    const prunedDeleted = pruneTombstones(nextDeletedMap);
+    deletedCardsRef.current = prunedDeleted;
+    setDeletedCards(prunedDeleted);
+
+    setCards((prev) =>
+      prev.filter((c) => {
+        const aliases = getCardAliasKeys(c);
+        return !aliases.some((a) => keySet.has(a));
+      })
+    );
+
+    if (auth.currentUser) {
+      for (const cid of cloudIdSet) {
+        deleteCloudCard(auth.currentUser.uid, cid).catch(() => {});
+      }
+    }
+
+    try {
+      window.postMessage(
+        {
+          source: 'CUNT_ACADEMY_WEBSITE',
+          type: 'DELETE_WEBSITE_CARDS',
+          keys,
+          deletedAt: now,
+        },
+        window.location.origin
+      );
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleDeleteCard = (cardId: string) => {
+    const targetNorm = canonicalDeletionKey(cardId);
+    const matching = cardsRef.current.filter((c) => {
+      if (c.id === cardId) return true;
+      const aliases = getCardAliasKeys(c);
+      return aliases.includes(cardId.trim().toLowerCase()) || (Boolean(targetNorm) && aliases.includes(targetNorm));
+    });
+    executeCardsDeletion(matching, [cardId]);
+    const label = matching[0]?.word || cardId;
+    showDeleteToast(`«${label}» حذف شد.`);
+  };
+
+  const handleDeleteVideoGroup = (videoId: string) => {
+    const targetVid = String(videoId || '').trim().toLowerCase();
+    if (!targetVid) return;
+
+    const targetCards = cardsRef.current.filter(
+      (c) => String(c.videoId || 'general').trim().toLowerCase() === targetVid
+    );
+    const targetSentences = sentencesRef.current.filter(
+      (s) => String(s.videoId || 'general').trim().toLowerCase() === targetVid
+    );
+
+    if (targetCards.length > 0) {
+      executeCardsDeletion(targetCards);
+    }
+
+    if (targetSentences.length > 0) {
+      const now = Date.now();
+      const nextDelSent = { ...deletedSentencesRef.current };
+      const sentIds = new Set<string>();
+      for (const s of targetSentences) {
+        sentIds.add(s.id);
+        nextDelSent[s.id] = now;
+      }
+      const prunedSent = pruneTombstones(nextDelSent);
+      deletedSentencesRef.current = prunedSent;
+      setDeletedSentences(prunedSent);
+      setSavedSentences((prev) => prev.filter((s) => !sentIds.has(s.id)));
+      if (auth.currentUser) {
+        for (const sid of sentIds) {
+          deleteCloudSentence(auth.currentUser.uid, sid).catch(() => {});
+        }
+      }
+    }
+
+    if (initialVideoFilterId && initialVideoFilterId.toLowerCase() === targetVid) {
+      setInitialVideoFilterId(null);
+    }
+
+    showDeleteToast(
+      `ویدیو و ${targetCards.length} لغت${targetSentences.length > 0 ? ` و ${targetSentences.length} جمله` : ''} حذف شدند.`
+    );
   };
 
   const handleBulkImport = (imported: LeitnerCard[]) => {
@@ -1501,6 +1837,7 @@ export default function App() {
               onUpdateCardStatus={handleUpdateCardStatus}
               onUpdateCardBack={handleUpdateCardBack}
               onDeleteCard={handleDeleteCard}
+              onDeleteVideoGroup={handleDeleteVideoGroup}
             />
           )}
 
@@ -1564,6 +1901,18 @@ export default function App() {
         onGeminiConfigChange={(cfg) => setGeminiConfig(cfg)}
         onAiConfigChange={(cfg) => setAiConfig(cfg)}
       />
+
+      {deleteToast && (
+        <div
+          role="status"
+          dir="rtl"
+          data-testid="delete-toast"
+          className="fixed bottom-5 right-5 z-[100] px-4 py-2.5 rounded-2xl bg-[#131F24] border-2 border-[#FF4B4B]/60 text-white text-xs font-extrabold shadow-xl flex items-center gap-2"
+        >
+          <span>🗑</span>
+          <span>{deleteToast}</span>
+        </div>
+      )}
     </div>
   );
 }

@@ -1573,8 +1573,13 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                       <td className="p-3">
                         <button
                           type="button"
-                          onClick={() => onDeleteSentence(s.id)}
-                          className="text-rose-400 hover:text-rose-300"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onDeleteSentence(s.id);
+                          }}
+                          title="حذف جمله"
+                          aria-label="حذف جمله"
+                          className="px-2 py-1 rounded bg-rose-500/15 hover:bg-rose-500/30 text-rose-300"
                         >
                           🗑
                         </button>
@@ -1719,7 +1724,12 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                             </button>
                             <button
                               type="button"
-                              onClick={() => onDeleteCard(c.id)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onDeleteCard(c.id);
+                              }}
+                              title="حذف لغت"
+                              aria-label={`حذف لغت ${c.word}`}
                               className="px-2 py-1 rounded bg-rose-500/15 hover:bg-rose-500/30 text-rose-300"
                             >
                               🗑

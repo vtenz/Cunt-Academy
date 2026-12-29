@@ -269,6 +269,13 @@ assert(contentMainJs.includes('requestVideoFrameCallback'), 'content-main.js mus
 assert(contentMainJs.includes('requestAnimationFrame'), 'content-main.js must fallback to requestAnimationFrame');
 assert(contentMainJs.includes('stopKaraokeLoop()'), 'content-main.js must stop karaoke loop on pause/hidden');
 assert(!contentMainJs.includes('fastKaraokeTimerId'), 'content-main.js must NOT use 50ms setInterval karaoke polling');
+assert(contentMainJs.includes('function bindOverlayScrollIsolation()'), 'content-main.js must isolate wheel/touch scrolling inside floating dictionary and modals');
+assert(contentMainJs.includes("e.code === 'ArrowUp' || e.code === 'ArrowDown'"), 'content-main.js must pass ArrowUp and ArrowDown straight through to YouTube volume control');
+assert(!contentMainJs.includes("useArrows && e.code === 'ArrowDown'"), 'content-main.js must NOT bind ArrowDown to repeat subtitle line');
+const dictBodyCssBlock = stylesContent.slice(stylesContent.indexOf('.lt-dict-body {'), stylesContent.indexOf('.lt-dict-pos-block'));
+assert(dictBodyCssBlock.includes('overscroll-behavior: contain'), '.lt-dict-body must include overscroll-behavior: contain');
+const floatingDictCssBlock = stylesContent.slice(stylesContent.indexOf('.lt-floating-dict {'), stylesContent.indexOf('.lt-dict-card {'));
+assert(floatingDictCssBlock.includes('overscroll-behavior: contain'), '.lt-floating-dict must include overscroll-behavior: contain');
 
 // Regression check: Priority 1 security hardening (no <all_urls>, exact bridge origins, sender check, no secret auto-broadcast)
 assert(!manifest.permissions.includes('<all_urls>'), 'Firefox manifest.json must NOT contain <all_urls>');
@@ -296,6 +303,82 @@ assert(dashboardHtml.includes('data-ui-lang="fa"') && dashboardHtml.includes('da
 assert(dashboardJs.includes('function setUiLang('), 'dashboard.js must implement setUiLang switcher');
 assert(dashboardJs.includes('escapeRegExp('), 'dashboard.js must escape RegExp special chars in cloze mode');
 
+// Regression check: Tombstone & alias-safe deletion across db.js, background.js, and site-bridge.js
+assert(bridgeJs.includes('DELETE_WEBSITE_CARDS'), 'site-bridge.js must handle DELETE_WEBSITE_CARDS');
+assert(bridgeJs.includes('deletedCards'), 'site-bridge.js must forward deletedCards tombstones');
+assert(backgroundJs.includes('LT_WEB_BRIDGE_DELETE_CARDS'), 'background.js must handle LT_WEB_BRIDGE_DELETE_CARDS');
+assert(backgroundJs.includes('deletedCards'), 'background.js must sync deletedCards tombstones');
+
+// Runtime simulation of LTDatabase alias deletion & resurrection blocking
+const mockStorageStore = {};
+const prevBrowser = globalThis.browser;
+const prevLocalStorage = globalThis.localStorage;
+globalThis.browser = {
+  runtime: {},
+  storage: {
+    local: {
+      get: (key, cb) => {
+        const res = {};
+        if (Array.isArray(key)) {
+          for (const k of key) res[k] = mockStorageStore[k];
+        } else {
+          res[key] = mockStorageStore[key];
+        }
+        if (cb) cb(res);
+        return Promise.resolve(res);
+      },
+      set: (obj, cb) => {
+        Object.assign(mockStorageStore, obj);
+        if (cb) cb();
+        return Promise.resolve();
+      }
+    }
+  }
+};
+globalThis.localStorage = undefined;
+await import(pathToFileURL(path.join(extRoot, 'src/shared/db.js')).href + '?test=tombstone');
+const ltDb = globalThis.LTDatabase;
+assert(ltDb && typeof ltDb.deleteCardsBatch === 'function', 'LTDatabase must export deleteCardsBatch');
+assert(typeof ltDb.getDeletedCards === 'function', 'LTDatabase must export getDeletedCards');
+
+const nowTs = Date.now();
+await ltDb.saveCard({
+  id: 'going through',
+  word: 'going through',
+  translationFa: 'در حال گذراندن',
+  lastReviewedAt: nowTs - 5000,
+  createdAt: nowTs - 10000
+});
+await ltDb.saveCard({
+  id: 'resilient',
+  word: 'resilient',
+  translationFa: 'مقاوم',
+  lastReviewedAt: nowTs - 5000,
+  createdAt: nowTs - 10000
+});
+
+// Delete using website Firestore alias ID format ('word_going_through')
+await ltDb.deleteCardsBatch(['word_going_through'], nowTs);
+const afterDelete = await ltDb.getAllCards();
+assert(!afterDelete.some((c) => c.word === 'going through'), 'deleteCardsBatch must delete "going through" via alias "word_going_through"');
+assert(afterDelete.some((c) => c.word === 'resilient'), 'deleteCardsBatch must preserve unrelated cards');
+
+// Attempt resurrection via mergeWebsiteCards with older timestamp
+await ltDb.mergeWebsiteCards([
+  { id: 'word_going_through', word: 'going through', translationFa: 'در حال گذراندن', lastReviewedAt: nowTs - 2000 }
+]);
+const afterMergeOld = await ltDb.getAllCards();
+assert(!afterMergeOld.some((c) => c.word === 'going through'), 'mergeWebsiteCards must NOT resurrect tombstoned card with older timestamp');
+
+// Merge incoming tombstone from website should delete local card ('resilient')
+await ltDb.mergeWebsiteCards([], { word_resilient: nowTs + 1000 });
+const afterMergeTomb = await ltDb.getAllCards();
+assert(!afterMergeTomb.some((c) => c.word === 'resilient'), 'mergeWebsiteCards must delete local cards matching incoming tombstones');
+
+// Restore globals
+if (prevBrowser === undefined) delete globalThis.browser; else globalThis.browser = prevBrowser;
+if (prevLocalStorage === undefined) delete globalThis.localStorage; else globalThis.localStorage = prevLocalStorage;
+
 const bannedMarkers = ['TO' + 'DO', 'FIX' + 'ME', 'implement' + ' here'];
 for (const f of srcFiles) {
   const txt = fs.readFileSync(f, 'utf8');
@@ -303,5 +386,5 @@ for (const f of srcFiles) {
     assert(!txt.includes(marker), `Found placeholder marker ${marker} in ${f}`);
   }
 }
-console.log('✓ RTL typography, compact pill CSS, WEBVTT/ASR clamping, security hardening, persistent cache, frame callbacks, & Zero-Placeholder audit passed with 0 errors.');
+console.log('✓ RTL typography, compact pill CSS, WEBVTT/ASR clamping, security hardening, persistent cache, frame callbacks, tombstone deletion, & Zero-Placeholder audit passed with 0 errors.');
 console.log('\nALL LINGUATUBE REACTOR PRO v2.0 VERIFICATION CHECKS PASSED 100%!');

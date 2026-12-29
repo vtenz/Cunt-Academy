@@ -540,11 +540,13 @@
 
       bindSubtitleDragEvents();
       bindHoverTooltipEvents();
+      bindOverlayScrollIsolation();
     } else {
       overlayRoot = existingOverlay;
       hoverTooltipEl = existingOverlay.querySelector('#lt-hover-tooltip');
       floatingDictEl = existingOverlay.querySelector('#lt-floating-dict');
       subtitleBoxEl = existingOverlay.querySelector('#lt-subtitle-box');
+      bindOverlayScrollIsolation();
     }
 
     if (!videoEl.dataset.ltTimeBound) {
@@ -2238,10 +2240,105 @@
     highlightActiveCueInDock(true);
   }
 
+  let overlayScrollIsolationBound = false;
+
+  function findScrollableAncestorWithin(startNode, rootEl) {
+    let node = startNode && startNode.nodeType === 1 ? startNode : null;
+    while (node && rootEl && rootEl.contains(node)) {
+      const style = window.getComputedStyle(node);
+      const overflowY = style ? style.overflowY : '';
+      const isScrollableY =
+        (overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'overlay') &&
+        node.scrollHeight > node.clientHeight + 1;
+      if (isScrollableY) return node;
+      if (node === rootEl) break;
+      node = node.parentElement;
+    }
+    return null;
+  }
+
+  function getIsolatedOverlayRoot(target) {
+    const elTarget = target && target.nodeType === 1 ? target : (target && target.parentElement ? target.parentElement : null);
+    if (!elTarget || typeof elTarget.closest !== 'function') return null;
+    if (floatingDictEl && !floatingDictEl.classList.contains('lt-hidden') && floatingDictEl.contains(elTarget)) {
+      return floatingDictEl;
+    }
+    const modal = elTarget.closest('.lt-modal-backdrop');
+    if (modal && !modal.classList.contains('lt-hidden')) {
+      return modal;
+    }
+    return null;
+  }
+
+  function bindOverlayScrollIsolation() {
+    if (overlayScrollIsolationBound) return;
+    overlayScrollIsolationBound = true;
+
+    let touchStartY = 0;
+
+    // Capture phase on window ensures YouTube's fullscreen recommended-videos wheel listeners never fire
+    window.addEventListener('wheel', (e) => {
+      const rootEl = getIsolatedOverlayRoot(e.target);
+      if (!rootEl) return;
+
+      e.stopPropagation();
+      if (typeof e.stopImmediatePropagation === 'function') {
+        e.stopImmediatePropagation();
+      }
+
+      const scroller = findScrollableAncestorWithin(e.target, rootEl);
+      if (!scroller) {
+        e.preventDefault();
+        return;
+      }
+
+      const dy = e.deltaY;
+      if (dy !== 0) {
+        const atTop = scroller.scrollTop <= 0;
+        const atBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1;
+        if ((dy < 0 && atTop) || (dy > 0 && atBottom)) {
+          e.preventDefault();
+        }
+      }
+    }, { capture: true, passive: false });
+
+    window.addEventListener('touchstart', (e) => {
+      const rootEl = getIsolatedOverlayRoot(e.target);
+      if (!rootEl) return;
+      e.stopPropagation();
+      if (e.touches && e.touches[0]) {
+        touchStartY = e.touches[0].clientY;
+      }
+    }, { capture: true, passive: true });
+
+    window.addEventListener('touchmove', (e) => {
+      const rootEl = getIsolatedOverlayRoot(e.target);
+      if (!rootEl) return;
+      e.stopPropagation();
+      const scroller = findScrollableAncestorWithin(e.target, rootEl);
+      if (!scroller) {
+        e.preventDefault();
+        return;
+      }
+      if (e.touches && e.touches[0]) {
+        const currentY = e.touches[0].clientY;
+        const scrollingDown = currentY < touchStartY;
+        const scrollingUp = currentY > touchStartY;
+        const atTop = scroller.scrollTop <= 0;
+        const atBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1;
+        if ((scrollingUp && atTop) || (scrollingDown && atBottom)) {
+          e.preventDefault();
+        }
+      }
+    }, { capture: true, passive: false });
+  }
+
   function bindKeyboardShortcuts() {
     window.addEventListener('keydown', async (e) => {
       if (!isWatchPage() || !state.settings.enabled) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      // Always let ArrowUp and ArrowDown pass straight through to YouTube volume control
+      if (e.code === 'ArrowUp' || e.code === 'ArrowDown') return;
       const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
       if (tag === 'input' || tag === 'textarea' || (e.target && e.target.isContentEditable)) return;
 
@@ -2259,7 +2356,7 @@
       if (e.code === 'KeyA' || (useArrows && e.code === 'ArrowLeft')) {
         e.preventDefault();
         seekRelativeCue(-1);
-      } else if (e.code === 'KeyS' || (useArrows && e.code === 'ArrowDown')) {
+      } else if (e.code === 'KeyS') {
         e.preventDefault();
         seekRelativeCue(0);
       } else if (e.code === 'KeyD' || (useArrows && e.code === 'ArrowRight')) {
@@ -2807,7 +2904,7 @@
 
             <div style="font-weight:700;color:#fff;margin-bottom:8px;">Keyboard shortcuts:</div>
             <div class="lt-shortcut-row"><span>Previous</span><span class="lt-kbd">A / ←</span></div>
-            <div class="lt-shortcut-row"><span>Repeat</span><span class="lt-kbd">S / ↓</span></div>
+            <div class="lt-shortcut-row"><span>Repeat</span><span class="lt-kbd">S</span></div>
             <div class="lt-shortcut-row"><span>Next</span><span class="lt-kbd">D / →</span></div>
             <div class="lt-shortcut-row"><span>Play / Pause</span><span class="lt-kbd">Space</span></div>
             <div class="lt-shortcut-row"><span>Toggle auto-pause</span><span class="lt-kbd">Q</span></div>

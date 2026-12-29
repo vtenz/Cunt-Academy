@@ -1731,7 +1731,10 @@ ${historyText ? `سابقه گفتگوی قبلی:\n${historyText}\n` : ''}
       const isInternal = isInternalExtensionSender(sender);
       const isYouTube = isTrustedYouTubeSender(sender);
       const isBridge = isTrustedBridgeSender(sender);
-      const isBridgeMsg = message.type === 'LT_WEB_BRIDGE_PULL' || message.type === 'LT_WEB_BRIDGE_PUSH';
+      const isBridgeMsg =
+        message.type === 'LT_WEB_BRIDGE_PULL' ||
+        message.type === 'LT_WEB_BRIDGE_PUSH' ||
+        message.type === 'LT_WEB_BRIDGE_DELETE_CARDS';
 
       if (isBridgeMsg) {
         if (!isInternal && !isBridge) {
@@ -1931,10 +1934,11 @@ ${historyText ? `سابقه گفتگوی قبلی:\n${historyText}\n` : ''}
             }
 
             case 'LT_WEB_BRIDGE_PULL': {
-              const [cards, cloudAccount, settings] = await Promise.all([
+              const [cards, cloudAccount, settings, deletedCards] = await Promise.all([
                 globalThis.LTDatabase.getAllCards(),
                 globalThis.LTDatabase.getCloudAccount(),
-                globalThis.LTDatabase.getSettings()
+                globalThis.LTDatabase.getSettings(),
+                globalThis.LTDatabase.getDeletedCards ? globalThis.LTDatabase.getDeletedCards() : Promise.resolve({})
               ]);
               const rawAi = (settings && settings.aiConfig) || null;
               const allowSecret = Boolean(message.includeSecret) && (isInternal || isBridge);
@@ -1953,6 +1957,7 @@ ${historyText ? `سابقه گفتگوی قبلی:\n${historyText}\n` : ''}
               const resp = {
                 ok: true,
                 cards,
+                deletedCards: deletedCards || {},
                 cloudAccount,
                 hasAiKey: Boolean((rawAi && rawAi.apiKey) || (settings && settings.geminiApiKey)),
                 aiConfig: safeAiConfig
@@ -1964,9 +1969,24 @@ ${historyText ? `سابقه گفتگوی قبلی:\n${historyText}\n` : ''}
               break;
             }
 
+            case 'LT_WEB_BRIDGE_DELETE_CARDS': {
+              const keys = Array.isArray(message.keys) ? message.keys : [];
+              let deletedCount = 0;
+              if (keys.length > 0 && globalThis.LTDatabase.deleteCardsBatch) {
+                deletedCount = await globalThis.LTDatabase.deleteCardsBatch(keys, message.deletedAt || Date.now());
+              }
+              sendResponse({ ok: true, deletedCount });
+              break;
+            }
+
             case 'LT_WEB_BRIDGE_PUSH': {
-              if (Array.isArray(message.cards) && message.cards.length > 0 && globalThis.LTDatabase.mergeWebsiteCards) {
-                await globalThis.LTDatabase.mergeWebsiteCards(message.cards);
+              const hasIncomingCards = Array.isArray(message.cards) && message.cards.length > 0;
+              const hasIncomingDeleted = message.deletedCards && typeof message.deletedCards === 'object' && Object.keys(message.deletedCards).length > 0;
+              if ((hasIncomingCards || hasIncomingDeleted) && globalThis.LTDatabase.mergeWebsiteCards) {
+                await globalThis.LTDatabase.mergeWebsiteCards(
+                  Array.isArray(message.cards) ? message.cards : [],
+                  message.deletedCards || null
+                );
               }
               if (message.cloudAccount && message.cloudAccount.email && globalThis.LTDatabase.connectCloudSyncToken) {
                 await globalThis.LTDatabase.connectCloudSyncToken(message.cloudAccount.email).catch(() => {});
