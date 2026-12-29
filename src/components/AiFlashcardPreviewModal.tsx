@@ -70,25 +70,25 @@ export const AiFlashcardPreviewModal: React.FC<AiFlashcardPreviewModalProps> = (
       data-testid="ai-flashcard-preview-modal"
       dir="rtl"
       onClick={onClose}
-      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-black/35 dark:bg-black/60 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto"
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={`پیش‌نمایش فلش‌کارت هوش مصنوعی برای ${word}`}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl bg-[#131F24] border-2 border-b-4 border-[#37464F] rounded-3xl overflow-hidden flex flex-col max-h-[90vh] shadow-2xl"
+        className="w-full max-w-2xl hig-sheet overflow-hidden flex flex-col max-h-[90vh]"
       >
-        {/* Modal Header */}
-        <div className="px-5 py-3.5 bg-[#0B1218] border-b border-white/10 flex items-center justify-between gap-3">
+        {/* Sheet Header */}
+        <div className="px-6 py-4 hig-glass-chrome border-b border-[var(--separator)] flex items-center justify-between gap-3 shrink-0">
           <div className="min-w-0">
-            <h3 className="text-sm sm:text-base font-black text-white flex flex-wrap items-center gap-2">
+            <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-[var(--label-primary)] flex flex-wrap items-center gap-2">
               <span>پیش‌نمایش فلش‌کارت هوش مصنوعی</span>
-              <span dir="ltr" className="text-emerald-300 font-mono text-sm">
+              <span dir="ltr" className="text-[var(--accent-blue)] font-mono text-[14px]">
                 &ldquo;{word}&rdquo;
               </span>
             </h3>
-            <p className="text-[11px] font-bold text-slate-400 mt-0.5">
+            <p className="text-[12px] text-[var(--label-secondary)] mt-0.5 tabular-nums">
               {loading
                 ? `در حال طراحی کامل پشت کارت${providerBadge ? ` با ${providerBadge}` : ''}...`
                 : draft
@@ -100,31 +100,28 @@ export const AiFlashcardPreviewModal: React.FC<AiFlashcardPreviewModalProps> = (
             type="button"
             onClick={onClose}
             aria-label="بستن پیش‌نمایش فلش‌کارت"
-            className="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-black shrink-0 cursor-pointer"
+            className="w-8 h-8 rounded-full bg-[var(--bg-surface-secondary)] hover:bg-[var(--bg-surface-tertiary)] text-[var(--label-secondary)] hover:text-[var(--label-primary)] text-xs font-semibold shrink-0 cursor-pointer flex items-center justify-center transition-colors"
           >
             ✕
           </button>
         </div>
 
-        {/* Body */}
-        <div className="p-5 overflow-y-auto flex-1 space-y-4">
+        {/* Body (Crisp Opaque Reading Area) */}
+        <div className="p-6 overflow-y-auto flex-1 space-y-4">
           {loading && (
-            <div data-testid="ai-flashcard-loading" className="space-y-3 py-6">
-              <div className="flex flex-col items-center gap-3 text-center">
-                <div className="w-11 h-11 rounded-2xl bg-indigo-500/20 border border-indigo-400/40 flex items-center justify-center text-indigo-300 text-lg animate-pulse">
-                  ✦
+            <div data-testid="ai-flashcard-loading" className="space-y-4 py-4">
+              <div className="flex flex-col items-center gap-2 text-center">
+                <div className="text-[15px] font-semibold text-[var(--label-primary)]">
+                  در حال ساخت فلش‌کارت حرفه‌ای برای «{word}»
                 </div>
-                <div className="text-sm font-black text-white">
-                  در حال ساخت فلش‌کارت حرفه‌ای برای «{word}»...
-                </div>
-                <p className="text-xs text-slate-400 max-w-md leading-relaxed">
-                  در یک درخواست واحد، معنی دقیق در بافت جمله، همه نقش‌های دستوری، مثال‌های واقعی، هم‌نشینی‌ها، مترادف‌ها و ترفند حفظ طراحی می‌شود.
+                <p className="text-[13px] text-[var(--label-secondary)] max-w-md leading-relaxed">
+                  در یک درخواست واحد، معنی دقیق در بافت جمله، نقش‌های دستوری، مثال‌های واقعی، هم‌نشینی‌ها و ترفند حفظ طراحی می‌شود.
                 </p>
               </div>
-              <div className="space-y-2 pt-2">
-                <div className="h-24 rounded-2xl bg-white/5 animate-pulse" />
-                <div className="h-16 rounded-xl bg-white/5 animate-pulse" />
-                <div className="h-20 rounded-xl bg-white/5 animate-pulse" />
+              <div className="space-y-2.5 pt-2">
+                <div className="h-24 hig-skeleton" />
+                <div className="h-16 hig-skeleton" />
+                <div className="h-20 hig-skeleton" />
               </div>
             </div>
           )}
@@ -132,12 +129,12 @@ export const AiFlashcardPreviewModal: React.FC<AiFlashcardPreviewModalProps> = (
           {!loading && error && (
             <div
               data-testid="ai-flashcard-error"
-              className="rounded-2xl bg-rose-950/50 border border-rose-500/40 p-5 space-y-3 text-center"
+              className="rounded-[16px] bg-[var(--status-red-tint)] p-6 space-y-3 text-center"
             >
-              <div className="text-sm font-black text-rose-200">
+              <div className="text-[15px] font-semibold text-[var(--status-red-text)]">
                 امکان طراحی فلش‌کارت با هوش مصنوعی نبود
               </div>
-              <p className="text-xs text-rose-100/90 leading-relaxed max-w-md mx-auto">
+              <p className="text-[13px] text-[var(--label-primary)] leading-relaxed max-w-md mx-auto">
                 {error}
               </p>
               <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
@@ -148,7 +145,7 @@ export const AiFlashcardPreviewModal: React.FC<AiFlashcardPreviewModalProps> = (
                       onClose();
                       onOpenSettings();
                     }}
-                    className="duo-btn duo-btn-blue px-4 py-2 text-xs"
+                    className="hig-btn-tinted px-4 h-9 text-[13px]"
                   >
                     باز کردن تنظیمات AI
                   </button>
@@ -156,7 +153,7 @@ export const AiFlashcardPreviewModal: React.FC<AiFlashcardPreviewModalProps> = (
                 <button
                   type="button"
                   onClick={onRegenerate}
-                  className="duo-btn duo-btn-purple px-4 py-2 text-xs"
+                  className="hig-btn-primary px-4 h-9 text-[13px]"
                 >
                   تلاش دوباره
                 </button>
@@ -166,37 +163,33 @@ export const AiFlashcardPreviewModal: React.FC<AiFlashcardPreviewModalProps> = (
 
           {!loading && !error && draft && (
             <>
-              {/* Preview Side Toggle + Quick Edit Toggle */}
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5">
+              {/* Segmented Side Switch + Subtle Actions */}
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="hig-segmented">
                   <button
                     type="button"
                     data-testid="preview-side-back-btn"
                     onClick={() => setPreviewSide('back')}
-                    className={`duo-btn px-3.5 py-1.5 text-xs ${
-                      previewSide === 'back' ? 'duo-btn-green' : 'duo-btn-neutral'
-                    }`}
+                    className={`hig-segmented-btn ${previewSide === 'back' ? 'is-active' : ''}`}
                   >
-                    پشت کارت (جزئیات کامل)
+                    پشت کارت
                   </button>
                   <button
                     type="button"
                     data-testid="preview-side-front-btn"
                     onClick={() => setPreviewSide('front')}
-                    className={`duo-btn px-3.5 py-1.5 text-xs ${
-                      previewSide === 'front' ? 'duo-btn-blue' : 'duo-btn-neutral'
-                    }`}
+                    className={`hig-segmented-btn ${previewSide === 'front' ? 'is-active' : ''}`}
                   >
                     روی کارت
                   </button>
                 </div>
 
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
                     data-testid="preview-edit-toggle-btn"
                     onClick={() => setEditing((v) => !v)}
-                    className="duo-btn duo-btn-neutral px-3 py-1.5 text-xs"
+                    className="hig-btn-subtle px-3 h-8 text-[12px]"
                   >
                     {editing ? 'بستن ویرایش' : 'ویرایش معنی / یادداشت'}
                   </button>
@@ -204,7 +197,7 @@ export const AiFlashcardPreviewModal: React.FC<AiFlashcardPreviewModalProps> = (
                     type="button"
                     data-testid="preview-regenerate-btn"
                     onClick={onRegenerate}
-                    className="duo-btn duo-btn-neutral px-3 py-1.5 text-xs"
+                    className="hig-btn-subtle px-3 h-8 text-[12px]"
                     title="درخواست دوباره از AI برای طراحی متفاوت"
                   >
                     بازطراحی
@@ -214,9 +207,9 @@ export const AiFlashcardPreviewModal: React.FC<AiFlashcardPreviewModalProps> = (
 
               {/* Optional Quick Inline Edit before Confirm */}
               {editing && (
-                <div className="rounded-2xl bg-[#0B0D14] border border-amber-500/40 p-3.5 space-y-2.5 text-xs">
+                <div className="rounded-[14px] bg-[var(--bg-surface-secondary)] border border-[var(--separator)] p-4 space-y-3 text-[13px]">
                   <div>
-                    <label className="block text-[11px] font-bold text-amber-300 mb-1">
+                    <label className="block text-[12px] font-medium text-[var(--label-secondary)] mb-1">
                       معنی اصلی فارسی پشت کارت:
                     </label>
                     <input
@@ -224,12 +217,12 @@ export const AiFlashcardPreviewModal: React.FC<AiFlashcardPreviewModalProps> = (
                       data-testid="preview-edit-meaning-input"
                       value={customMeaning}
                       onChange={(e) => setCustomMeaning(e.target.value)}
-                      className="w-full bg-[#141C24] border border-white/20 rounded-xl px-3 py-2 text-white font-bold"
+                      className="w-full hig-input font-medium"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-300 mb-1">
-                      یادداشت شخصی اختیاری (زیر پشت کارت اضافه می‌شود):
+                    <label className="block text-[12px] font-medium text-[var(--label-secondary)] mb-1">
+                      یادداشت شخصی اختیاری:
                     </label>
                     <input
                       type="text"
@@ -237,7 +230,7 @@ export const AiFlashcardPreviewModal: React.FC<AiFlashcardPreviewModalProps> = (
                       value={customNotes}
                       onChange={(e) => setCustomNotes(e.target.value)}
                       placeholder="مثلاً: این کلمه رو زیاد توی پادکست می‌شنوم..."
-                      className="w-full bg-[#141C24] border border-white/20 rounded-xl px-3 py-2 text-amber-200 font-semibold"
+                      className="w-full hig-input"
                     />
                   </div>
                 </div>
@@ -247,24 +240,24 @@ export const AiFlashcardPreviewModal: React.FC<AiFlashcardPreviewModalProps> = (
               {previewSide === 'front' ? (
                 <div
                   data-testid="ai-flashcard-front-preview"
-                  className="rounded-2xl border border-indigo-400/35 bg-gradient-to-br from-[#162030] via-[#121926] to-[#0B1018] p-8 min-h-[220px] flex flex-col items-center justify-center text-center space-y-3"
+                  className="rounded-[18px] border border-[var(--separator)] bg-[var(--bg-surface-secondary)] p-8 min-h-[220px] flex flex-col items-center justify-center text-center space-y-3"
                 >
-                  <span className="text-[11px] font-bold text-indigo-300 tracking-wide">
+                  <span className="text-[12px] font-medium text-[var(--label-secondary)]">
                     روی کارت (هنگام مرور ابتدا این را می‌بینید)
                   </span>
-                  <div dir="ltr" className="text-3xl font-black text-white">
+                  <div dir="ltr" className="text-[32px] font-bold tracking-[-0.02em] text-[var(--label-primary)]">
                     {draft.word}
                   </div>
-                  <div dir="ltr" className="text-xs font-mono text-sky-300 flex items-center gap-2">
+                  <div dir="ltr" className="text-[13px] font-mono text-[var(--label-secondary)] flex items-center gap-2">
                     <span>{draft.phonetic}</span>
-                    <span className="px-2 py-0.5 rounded bg-sky-500/20 border border-sky-400/30 text-[10px]">
+                    <span className="px-2 py-0.5 rounded-full bg-[var(--bg-surface-primary)] border border-[var(--separator)] text-[11px]">
                       {draft.cefr}
                     </span>
                   </div>
                   {draft.contextSentenceEn && (
                     <p
                       dir="ltr"
-                      className="text-sm text-slate-300 max-w-lg leading-relaxed pt-2"
+                      className="text-[14px] text-[var(--label-secondary)] max-w-lg leading-relaxed pt-2"
                     >
                       &ldquo;{draft.contextSentenceEn}&rdquo;
                     </p>
@@ -303,13 +296,13 @@ export const AiFlashcardPreviewModal: React.FC<AiFlashcardPreviewModalProps> = (
           )}
         </div>
 
-        {/* Modal Footer */}
-        <div className="px-5 py-3.5 bg-[#0B1218] border-t border-white/10 flex flex-wrap items-center justify-between gap-2.5">
+        {/* Sheet Footer */}
+        <div className="px-6 py-3.5 hig-glass-chrome border-t border-[var(--separator)] flex flex-wrap items-center justify-between gap-2.5 shrink-0">
           <button
             type="button"
             data-testid="ai-flashcard-cancel-btn"
             onClick={onClose}
-            className="duo-btn duo-btn-neutral px-4 py-2 text-xs"
+            className="hig-btn-subtle px-4 h-9 text-[13px]"
           >
             انصراف
           </button>
@@ -326,11 +319,11 @@ export const AiFlashcardPreviewModal: React.FC<AiFlashcardPreviewModalProps> = (
                 customNotesFa: customNotes.trim(),
               });
             }}
-            className="duo-btn duo-btn-green px-5 py-2.5 text-xs disabled:opacity-50"
+            className="hig-btn-primary px-5 h-9 text-[13px]"
           >
             {alreadySaved
-              ? 'تایید و به‌روزرسانی فلش‌کارت ذخیره‌شده'
-              : 'تایید و افزودن به فلش‌کارت‌ها'}
+              ? 'به‌روزرسانی فلش‌کارت ذخیره‌شده'
+              : 'افزودن به فلش‌کارت‌ها'}
           </button>
         </div>
       </div>

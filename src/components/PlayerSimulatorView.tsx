@@ -1282,7 +1282,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <span className="w-9 h-9 rounded-2xl bg-[#FF4B4B] border-b-4 border-[#EA2B2B] text-white flex items-center justify-center text-base font-black">
+            <span className="w-9 h-9 rounded-[11px] bg-[var(--status-red)] text-white flex items-center justify-center text-sm font-bold shrink-0">
               ▶
             </span>
             <div>
@@ -1301,7 +1301,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                 type="button"
                 data-testid="open-current-video-vocab-btn"
                 onClick={() => onOpenVideoVocabulary(currentVideo.videoId)}
-                className="duo-btn duo-btn-purple px-3.5 py-2 text-xs"
+                className="hig-btn-secondary px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5"
               >
                 📂 لغات ذخیره‌شده این ویدیو ({toPersianDigits(currentVideoSavedCardsCount)})
               </button>
@@ -1311,7 +1311,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
               data-testid="ai-translate-subtitles-btn"
               disabled={aiTranslatingSubs}
               onClick={() => handleTranslateSubtitlesWithAi(false)}
-              className="duo-btn duo-btn-purple px-3 py-2 text-xs"
+              className="hig-btn-tinted px-3.5 py-2 text-xs font-semibold disabled:opacity-50"
               title="ترجمه یکجای کل زیرنویس این ویدیو در یک درخواست به AI شما برای صرفه‌جویی در سهمیه"
             >
               {aiTranslatingSubs
@@ -1324,7 +1324,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                 data-testid="ai-retranslate-subtitles-btn"
                 disabled={aiTranslatingSubs}
                 onClick={() => handleTranslateSubtitlesWithAi(true)}
-                className="duo-btn duo-btn-neutral px-2.5 py-2 text-xs"
+                className="hig-btn-secondary px-2.5 py-2 text-xs font-semibold"
                 title="ترجمه مجدد بدون استفاده از حافظه کش"
               >
                 ↻
@@ -1334,7 +1334,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
               type="button"
               data-testid="open-custom-subtitles-modal-btn"
               onClick={() => setCustomTranscriptModalOpen(true)}
-              className="duo-btn duo-btn-neutral px-3 py-2 text-xs"
+              className="hig-btn-secondary px-3 py-2 text-xs font-semibold"
             >
               الصاق زیرنویس دلخواه (.SRT / متن)
             </button>
@@ -1342,8 +1342,10 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
               type="button"
               data-testid="toggle-real-youtube-embed-btn"
               onClick={() => setShowRealYouTubeEmbed((prev) => !prev)}
-              className={`duo-btn px-3 py-2 text-xs ${
-                showRealYouTubeEmbed ? 'duo-btn-green' : 'duo-btn-blue'
+              className={`px-3 py-2 text-xs font-semibold rounded-[10px] transition-all border ${
+                showRealYouTubeEmbed
+                  ? 'bg-[var(--status-green-tint)] border-[var(--status-green)]/30 text-[var(--status-green-text)]'
+                  : 'hig-btn-secondary border-transparent'
               }`}
             >
               {showRealYouTubeEmbed
@@ -1360,7 +1362,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
               {savedFlashcardsInCurrentVideoCount > 0 && (
                 <span
                   data-testid="saved-in-video-count-badge"
-                  className="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/35 text-amber-600 dark:text-amber-300"
+                  className="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/35 text-amber-600 dark:text-[var(--status-orange-text)]"
                 >
                   ★ {toPersianDigits(savedFlashcardsInCurrentVideoCount)} فلش‌کارت ذخیره‌شده در زیرنویس این ویدیو هایلایت شده‌اند
                 </span>
@@ -1373,7 +1375,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                   aiTranslateStatus.kind === 'error'
                     ? 'bg-rose-500/15 border-rose-500/35 text-rose-600 dark:text-rose-300'
                     : aiTranslateStatus.kind === 'cache'
-                      ? 'bg-sky-500/15 border-sky-500/35 text-sky-600 dark:text-sky-300'
+                      ? 'bg-sky-500/15 border-sky-500/35 text-sky-600 dark:text-[var(--accent-blue)]'
                       : 'bg-emerald-500/15 border-emerald-500/35 text-emerald-600 dark:text-emerald-300'
                 }`}
               >
@@ -1395,14 +1397,14 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
               value={youtubeUrlInput}
               onChange={(e) => setYoutubeUrlInput(e.target.value)}
               placeholder="Paste YouTube URL or Video ID (e.g. https://www.youtube.com/watch?v=M7lc1UVf-VE or https://youtu.be/dQw4w9WgXcQ)"
-              className="w-full duo-surface-secondary border-2 duo-border-color rounded-2xl px-4 py-2.5 text-xs font-mono font-bold duo-text-main focus:outline-none focus:border-[#1CB0F6]"
+              className="w-full duo-surface-secondary border-2 duo-border-color rounded-2xl px-4 py-2.5 text-xs font-mono font-bold duo-text-main focus:outline-none focus:border-[var(--accent-blue)]"
             />
           </div>
           <button
             type="submit"
             disabled={isLoadingYoutubeVideo}
             data-testid="youtube-url-studio-load-btn"
-            className="duo-btn duo-btn-green px-5 py-2.5 text-xs shrink-0"
+            className="hig-btn-primary px-5 py-2.5 text-xs shrink-0 whitespace-nowrap"
           >
             {isLoadingYoutubeVideo ? '⏳ در حال استخراج زیرنویس...' : '🚀 لود ویدیو در استودیو'}
           </button>
@@ -1410,7 +1412,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
 
         {/* Quick Curated Multi-Video Switcher Chips */}
         <div className="flex flex-wrap items-center gap-2 pt-1">
-          <span className="text-[11px] font-black duo-text-muted">ویدیوهای آماده تمرین:</span>
+          <span className="text-[11px] font-semibold text-[var(--label-secondary)]">ویدیوهای آماده تمرین:</span>
           {CURATED_YOUTUBE_STUDIO_VIDEOS.map((vid) => {
             const isSelected = currentVideo.videoId === vid.videoId;
             const savedCount = cards.filter(
@@ -1422,17 +1424,17 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                 type="button"
                 data-testid={`studio-preset-video-${vid.videoId}`}
                 onClick={() => handleSelectCuratedVideo(vid)}
-                className={`px-3 py-1.5 rounded-xl text-[11px] font-black border-2 transition-all flex items-center gap-1.5 ${
+                className={`px-3 py-1.5 rounded-[10px] text-[11px] font-semibold border transition-all inline-flex items-center gap-2 ${
                   isSelected
-                    ? 'bg-[#1CB0F6] border-[#1899D6] text-white'
-                    : 'duo-surface-secondary duo-border-color duo-text-main hover:border-[#1CB0F6]'
+                    ? 'bg-[var(--accent-tint)] border-[var(--accent-blue)]/35 text-[var(--accent-blue)]'
+                    : 'bg-[var(--bg-surface-secondary)] border-[var(--separator)] text-[var(--label-primary)] hover:bg-[var(--bg-surface-tertiary)]'
                 }`}
               >
-                <span>{vid.categoryFa}</span>
-                <span dir="ltr" className="truncate max-w-[200px]">
+                <span className="truncate">{vid.categoryFa}</span>
+                <span dir="ltr" className="truncate max-w-[180px] opacity-80 font-normal">
                   {vid.videoTitle}
                 </span>
-                <span className="px-1.5 py-0.5 rounded-lg bg-black/20 text-[10px] font-mono">
+                <span className="px-1.5 py-0.5 rounded-full bg-black/5 dark:bg-white/10 text-[10px] tabular-nums shrink-0">
                   {toPersianDigits(savedCount)} لغت
                 </span>
               </button>
@@ -1458,7 +1460,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
               setFloatingPopupOpen(false);
               setTrancyStyleDrawerOpen(false);
             }}
-            className="relative min-h-[560px] bg-gradient-to-br from-[#101524] via-[#0B0D14] to-[#141122] flex flex-col justify-between p-5 select-none overflow-hidden"
+            className="relative min-h-[560px] bg-gradient-to-br from-[#1C1C1E] via-[#1C1C1E] to-[#1C1C1E] flex flex-col justify-between p-5 select-none overflow-hidden"
           >
             {/* Optional Real Embedded YouTube Iframe Layer */}
             {showRealYouTubeEmbed && (
@@ -1476,20 +1478,20 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
               </div>
             )}
 
-            {/* Top Status Strip inside Video Canvas */}
+            {/* Top Status Strip inside Video Canvas (Always Dark Frosted Glass over Video) */}
             <div className="flex flex-wrap items-center justify-between gap-2 z-10">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <span
                   data-testid="active-studio-video-title"
-                  className="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-violet-500/20 text-violet-300 border border-violet-500/30"
+                  className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[rgba(20,20,22,0.72)] backdrop-blur-md text-white/95 border border-white/15"
                 >
                   🎬 {currentVideo.videoTitle}
                 </span>
-                <span className="px-2 py-0.5 rounded text-[11px] font-mono bg-slate-900/90 text-slate-300 border border-slate-700/70">
+                <span className="px-2.5 py-1 rounded-full text-[11px] tabular-nums font-medium bg-[rgba(20,20,22,0.72)] backdrop-blur-md text-white/80 border border-white/15">
                   {formatTimestamp(activeCue.tStartMs / 1000)} / {formatTimestamp(currentVideo.durationSec)}
                 </span>
                 {loopCurrentCue && (
-                  <span className="px-2 py-0.5 rounded text-[10px] font-black bg-emerald-500/25 text-emerald-300 border border-emerald-500/40">
+                  <span className="px-2.5 py-1 rounded-full text-[10.5px] font-semibold bg-[#30D158]/20 text-[#8EEAA7] border border-[#30D158]/40 backdrop-blur-md">
                     🔁 A-B Loop فعال
                   </span>
                 )}
@@ -1497,16 +1499,16 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
 
               <div className="flex items-center gap-2">
                 {hoverPausedAtCueEnd && (
-                  <span className="px-2.5 py-1 rounded-md text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 animate-pulse">
+                  <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#FF9F0A]/25 text-[#FFD089] border border-[#FF9F0A]/40 backdrop-blur-md">
                     ⏸ متوقف در انتهای خط فعلی (موس را کنار ببرید تا پخش ادامه یابد)
                   </span>
                 )}
                 <span
                   data-testid="playbar-autohide-indicator"
-                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors ${
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-medium border backdrop-blur-md transition-colors ${
                     isYoutubePlaybarVisible
-                      ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                      : 'bg-slate-900/90 text-slate-400 border-slate-800'
+                      ? 'bg-[#30D158]/20 text-[#8EEAA7] border-[#30D158]/35'
+                      : 'bg-[rgba(20,20,22,0.72)] text-white/80 border-white/15'
                   }`}
                 >
                   {settings.hidePlaybackBar
@@ -1521,13 +1523,13 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
             {/* Center Visual Stage / Interactive Feature Guide */}
             {!floatingPopupOpen && !trancyStyleDrawerOpen && !hoveredWordInfo && !showRealYouTubeEmbed && (
               <div className="my-auto flex flex-col items-center justify-center text-center py-6 pointer-events-none z-10">
-                <div className="text-xs uppercase tracking-widest text-violet-400/90 font-bold mb-1.5">
-                  Cunt Academy Studio — {currentVideo.channelName} • ID: {currentVideo.videoId}
+                <div className="text-[11px] uppercase tracking-wider text-white/55 font-semibold mb-2">
+                  Cunt Academy Studio · {currentVideo.channelName} · {currentVideo.videoId}
                 </div>
-                <p className="text-xs text-slate-400 max-w-xl leading-relaxed" dir="rtl">
-                  • <strong>ذخیره خودکار به تفکیک ویدیو:</strong> هر کلمه‌ای که از این ویدیو ذخیره کنید، مستقیماً در پوشه{' '}
-                  <span className="text-sky-300 font-bold">«{currentVideo.videoTitle}»</span> قرار می‌گیرد.
-                  <br />• <strong>ابزارهای استودیویی:</strong> از نوار بالا می‌توانید هر لینک یوتیوبی را لود کنید، پلیر واقعی یوتیوب را روشن کنید یا فایل زیرنویس دلخواه خود را وارد نمایید.
+                <p className="text-xs text-white/75 max-w-xl leading-relaxed" dir="rtl">
+                  • <strong className="text-white">ذخیره خودکار به تفکیک ویدیو:</strong> هر کلمه‌ای که از این ویدیو ذخیره کنید، مستقیماً در پوشه{' '}
+                  <span className="text-[#64B5FF] font-semibold">«{currentVideo.videoTitle}»</span> قرار می‌گیرد.
+                  <br />• <strong className="text-white">ابزارهای استودیویی:</strong> از نوار بالا می‌توانید هر لینک یوتیوبی را لود کنید، پلیر واقعی یوتیوب را روشن کنید یا فایل زیرنویس دلخواه خود را وارد نمایید.
                 </p>
               </div>
             )}
@@ -1537,10 +1539,10 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
               <div
                 data-testid="floating-dictionary-popup"
                 onClick={(e) => e.stopPropagation()}
-                className="absolute top-3 right-3 bottom-16 z-30 w-full max-w-[415px] bg-[#131F24] border-2 border-b-4 border-[#37464F] rounded-3xl flex flex-col overflow-hidden text-left"
+                className="absolute top-3 right-3 bottom-16 z-30 w-full max-w-[415px] hig-glass-popover rounded-[18px] flex flex-col overflow-hidden text-left"
               >
                 {/* Top Status Action Strip: Known (Green) | Learn (Orange) | Ignore (Purple) */}
-                <div className="flex items-center gap-1.5 px-3 py-2 bg-[#0B0D14] border-b border-white/10">
+                <div className="flex items-center gap-1.5 px-3 py-2 bg-[var(--bg-surface-secondary)] border-b border-[var(--separator)]">
                   <button
                     type="button"
                     data-testid="dict-mark-known"
@@ -1548,7 +1550,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                     className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-colors border ${
                       savedCardForSelected?.status === 'known'
                         ? 'bg-emerald-500/25 border-emerald-400 text-emerald-300'
-                        : 'bg-slate-800/70 border-slate-700 text-slate-300 hover:text-white'
+                        : 'bg-[var(--bg-surface-secondary)] border-[var(--separator)] text-[var(--label-secondary)] hover:text-[var(--label-primary)]'
                     }`}
                   >
                     ✓ Known
@@ -1559,8 +1561,8 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                     onClick={() => handleSetWordStatus('learning')}
                     className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-colors border ${
                       savedCardForSelected?.status === 'learning'
-                        ? 'bg-amber-500/25 border-amber-400 text-amber-300'
-                        : 'bg-slate-800/70 border-slate-700 text-slate-300 hover:text-white'
+                        ? 'bg-amber-500/25 border-amber-400 text-[var(--status-orange-text)]'
+                        : 'bg-[var(--bg-surface-secondary)] border-[var(--separator)] text-[var(--label-secondary)] hover:text-[var(--label-primary)]'
                     }`}
                   >
                     📖 Add to Anki
@@ -1575,19 +1577,19 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                       setDrawerCustomNotesFa(savedCardForSelected?.customNotesFa || '');
                       setDrawerEditOpen((o) => !o);
                     }}
-                    className="px-2 py-1 rounded-md text-[11px] font-bold bg-amber-500/20 hover:bg-amber-500/35 border border-amber-500/40 text-amber-200"
+                    className="px-2 py-1 rounded-md text-[11px] font-bold bg-amber-500/20 hover:bg-amber-500/35 border border-amber-500/40 text-[var(--status-orange-text)]"
                     title="ویرایش معنی پشت فلش‌کارت"
                   >
                     ✏️ ویرایش پشت کارت
                   </button>
 
-                  <span className="ml-auto px-2 py-0.5 rounded bg-white/5 text-[10px] font-mono text-slate-300">
+                  <span className="ml-auto px-2 py-0.5 rounded bg-[var(--bg-surface-secondary)] text-[10px] font-mono text-[var(--label-secondary)]">
                     {currentDictEntry.cefr} • {currentDictEntry.freqTag}
                   </span>
                   <button
                     type="button"
                     onClick={() => setFloatingPopupOpen(false)}
-                    className="text-slate-400 hover:text-white px-1 text-xs"
+                    className="text-[var(--label-secondary)] hover:text-[var(--label-primary)] px-1 text-xs"
                   >
                     ✕
                   </button>
@@ -1595,7 +1597,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
 
                 {/* Multi-Word Phrasal Verb Range Expander Bar */}
                 {phraseRange !== null && (
-                  <div className="px-3 py-1.5 bg-[#10131e] border-b border-white/10 flex items-center justify-between text-[11px]">
+                  <div className="px-3 py-1.5 bg-[var(--bg-surface-secondary)] border-b border-[var(--separator)] flex items-center justify-between text-[11px]">
                     <span className="text-violet-300 font-semibold">
                       {/\s+/.test(currentDictEntry.word) ? '🔗 Phrasal Verb / Idiom' : 'انتخاب چندکلمه‌ای:'}
                     </span>
@@ -1627,18 +1629,18 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                 )}
 
                 {/* Teal Header (#0b5772) matching Language Reactor */}
-                <div className="bg-[#0b5772] px-3.5 py-2.5 flex items-center justify-between gap-2">
+                <div className="bg-[rgba(28,28,30,0.82)] backdrop-blur-xl px-3.5 py-2.5 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => speakWord(currentDictEntry.word)}
-                      className="w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-xs"
+                      className="w-7 h-7 rounded-full bg-[var(--accent-tint)] hover:brightness-95 text-[var(--accent-blue)] text-[var(--label-primary)] flex items-center justify-center text-xs"
                       title="تلفظ صوتی"
                     >
                       🔊
                     </button>
                     <div>
-                      <div className="text-base font-extrabold text-white leading-tight">
+                      <div className="text-base font-extrabold text-[var(--label-primary)] leading-tight">
                         {currentDictEntry.word}
                       </div>
                       <div className="text-[11px] font-mono text-sky-200">
@@ -1646,13 +1648,13 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                       </div>
                     </div>
                   </div>
-                  <div dir="rtl" className="text-sm font-extrabold text-amber-300 text-right">
+                  <div dir="rtl" className="text-sm font-extrabold text-[var(--status-orange-text)] text-right">
                     {savedCardForSelected?.translationFa || currentDictEntry.translationFa}
                   </div>
                 </div>
 
                 {/* Primary CTA: Design Pro AI Flashcard with Preview & Confirm before Saving */}
-                <div dir="rtl" className="px-3 py-2 bg-[#0F2430] border-b border-emerald-500/30 flex items-center justify-between gap-2">
+                <div dir="rtl" className="px-3 py-2 bg-[var(--accent-tint)] border-b border-emerald-500/30 flex items-center justify-between gap-2">
                   <button
                     type="button"
                     data-testid="dict-design-ai-flashcard-btn"
@@ -1669,9 +1671,9 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                   <div
                     dir="rtl"
                     data-testid="drawer-card-back-editor"
-                    className="p-3 bg-[#0B0D14] border-b border-amber-500/40 space-y-2 text-xs"
+                    className="p-3 bg-[var(--bg-surface-secondary)] border-b border-amber-500/40 space-y-2 text-xs"
                   >
-                    <div className="text-[11px] font-extrabold text-amber-300">
+                    <div className="text-[11px] font-extrabold text-[var(--status-orange-text)]">
                       ✏️ شخصی‌سازی معنی و یادداشت پشت کارت Anki:
                     </div>
                     <input
@@ -1679,20 +1681,20 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                       value={drawerCustomTranslationFa}
                       onChange={(e) => setDrawerCustomTranslationFa(e.target.value)}
                       placeholder="معنی فارسی دلخواه برای پشت کارت..."
-                      className="w-full bg-[#141722] border border-white/20 rounded-lg px-2.5 py-1.5 text-white font-bold"
+                      className="w-full bg-[var(--bg-surface-primary)] border border-[var(--separator)] rounded-lg px-2.5 py-1.5 text-[var(--label-primary)] font-bold"
                     />
                     <input
                       type="text"
                       value={drawerCustomNotesFa}
                       onChange={(e) => setDrawerCustomNotesFa(e.target.value)}
                       placeholder="یادداشت یا مثال شخصی شما..."
-                      className="w-full bg-[#141722] border border-white/20 rounded-lg px-2.5 py-1.5 text-amber-200"
+                      className="w-full bg-[var(--bg-surface-primary)] border border-[var(--separator)] rounded-lg px-2.5 py-1.5 text-[var(--status-orange-text)]"
                     />
                     <div className="flex justify-end gap-1.5">
                       <button
                         type="button"
                         onClick={() => setDrawerEditOpen(false)}
-                        className="px-2.5 py-1 rounded bg-slate-800 text-slate-300"
+                        className="px-2.5 py-1 rounded bg-[var(--bg-surface-secondary)] text-[var(--label-secondary)]"
                       >
                         بستن
                       </button>
@@ -1726,8 +1728,8 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                 {/* Dictionary Body: Multi-POS Meanings + On-Demand Gemini Lexa AI + Interactive Word Q&A + Examples */}
                 <div className="p-3 space-y-2.5 flex-1 overflow-y-auto text-xs">
                   {/* Comprehensive Multi-POS Meanings (Noun, Verb, Adjective, Phrasal Verb) */}
-                  <div className="space-y-1.5 bg-[#0B0D14]/70 p-2.5 rounded-xl border border-white/10">
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-sky-300 mb-1">
+                  <div className="space-y-1.5 bg-[var(--bg-surface-secondary)]/70 p-2.5 rounded-xl border border-[var(--separator)]">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--accent-blue)] mb-1">
                       All Meanings by Part of Speech (معانی کامل):
                     </div>
                     {currentDictEntry.posEntries.map((entry, idx) => (
@@ -1735,7 +1737,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                         <span className="text-[11px] italic text-emerald-400 font-mono shrink-0">
                           {entry.pos}
                         </span>
-                        <span dir="rtl" className="text-slate-100 text-right font-medium">
+                        <span dir="rtl" className="text-[var(--label-primary)] text-right font-medium">
                           {entry.terms.join('، ')}
                         </span>
                       </div>
@@ -1751,7 +1753,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                   <div
                     dir="rtl"
                     data-testid="lexa-ai-contextual-box"
-                    className="p-3 rounded-xl bg-slate-900/90 border border-indigo-500/30 space-y-2.5"
+                    className="p-3 rounded-xl bg-[var(--bg-surface-secondary)] border border-indigo-500/30 space-y-2.5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-[11px] font-bold text-indigo-200 flex items-center gap-1.5">
@@ -1761,7 +1763,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                           className={`px-1.5 py-0.5 rounded text-[9.5px] font-mono border ${
                             aiReady
                               ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
-                              : 'bg-amber-500/15 border-amber-500/30 text-amber-300'
+                              : 'bg-amber-500/15 border-amber-500/30 text-[var(--status-orange-text)]'
                           }`}
                         >
                           {aiBadgeLabel}
@@ -1772,7 +1774,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                         data-testid="ask-gemini-context-btn"
                         disabled={geminiLoading}
                         onClick={handleRequestGeminiContextualAi}
-                        className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-[11px] font-bold cursor-pointer"
+                        className="px-3 py-1.5 rounded-[10px] bg-[var(--accent-blue)] hover:brightness-105 disabled:opacity-50 text-white text-[11px] font-semibold cursor-pointer"
                       >
                         {geminiLoading ? 'در حال تحلیل...' : 'تحلیل در این جمله'}
                       </button>
@@ -1781,14 +1783,14 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                     {activeGeminiResult ? (
                       <div
                         data-testid="gemini-context-result-panel"
-                        className="space-y-2 text-[11px] pt-1.5 border-t border-white/10"
+                        className="space-y-2 text-[11px] pt-1.5 border-t border-[var(--separator)]"
                       >
                         <div className="flex items-center justify-between gap-2 text-[10px]">
                           <span
                             className={`px-1.5 py-0.5 rounded font-semibold ${
                               activeGeminiResult.usedLiveAi
                                 ? 'bg-emerald-500/15 text-emerald-300'
-                                : 'bg-amber-500/15 text-amber-300'
+                                : 'bg-amber-500/15 text-[var(--status-orange-text)]'
                             }`}
                           >
                             منبع: {activeGeminiResult.modelUsed}
@@ -1803,11 +1805,11 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                           معنی در این دیالوگ: «{activeGeminiResult.contextualMeaningFa}» ({activeGeminiResult.posInSentence})
                         </div>
                         {activeGeminiResult.sentenceTranslationFa && (
-                          <div className="text-amber-200 font-semibold">
+                          <div className="text-[var(--status-orange-text)] font-semibold">
                             ترجمه دیالوگ: «{activeGeminiResult.sentenceTranslationFa}»
                           </div>
                         )}
-                        <p className="text-slate-200 leading-relaxed">
+                        <p className="text-[var(--label-primary)] leading-relaxed">
                           {activeGeminiResult.grammarNuanceFa}
                         </p>
                         {activeGeminiResult.mnemonicFa && (
@@ -1831,7 +1833,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                         </button>
                       </div>
                     ) : (
-                      <div className="text-[11px] text-slate-300 leading-relaxed">
+                      <div className="text-[11px] text-[var(--label-secondary)] leading-relaxed">
                         {geminiError ? (
                           <div className="text-rose-300 font-semibold">{geminiError}</div>
                         ) : !aiReady ? (
@@ -1847,8 +1849,8 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                     )}
 
                     {/* Interactive Q&A Chat inside Dictionary Drawer */}
-                    <div className="pt-2 border-t border-white/10 space-y-2">
-                      <div className="text-[10.5px] font-bold text-slate-300">
+                    <div className="pt-2 border-t border-[var(--separator)] space-y-2">
+                      <div className="text-[10.5px] font-bold text-[var(--label-secondary)]">
                         پرسش درباره «{currentDictEntry.word}» در این زیرنویس:
                       </div>
                       <div className="flex flex-wrap gap-1">
@@ -1862,7 +1864,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                             key={chipText}
                             type="button"
                             onClick={() => handleAskWordQuestion(chipText)}
-                            className="px-2 py-0.5 rounded-full bg-violet-500/20 hover:bg-violet-500/35 border border-violet-400/35 text-violet-100 text-[10px] font-bold transition-colors"
+                            className="px-2 py-0.5 rounded-full bg-[var(--accent-tint)] hover:brightness-95 border border-[var(--accent-blue)]/25 text-[var(--accent-blue)] text-[10px] font-semibold transition-colors"
                           >
                             {chipText}
                           </button>
@@ -1872,15 +1874,15 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                       {activeWordQaHistory.length > 0 && (
                         <div
                           data-testid="dict-word-qa-history"
-                          className="max-h-36 overflow-y-auto space-y-1.5 p-2 rounded-lg bg-[#0B0D14]/80 border border-white/10"
+                          className="max-h-36 overflow-y-auto space-y-1.5 p-2 rounded-[10px] bg-[var(--bg-surface-secondary)] border border-[var(--separator)]"
                         >
                           {activeWordQaHistory.map((turn, tIdx) => (
                             <div
                               key={tIdx}
-                              className={`p-2 rounded-lg text-[11px] leading-relaxed whitespace-pre-line ${
+                              className={`p-2 rounded-[8px] text-[11px] leading-relaxed whitespace-pre-line ${
                                 turn.role === 'user'
-                                  ? 'bg-violet-500/20 border border-violet-400/30 text-violet-100 font-bold'
-                                  : 'bg-emerald-500/15 border border-emerald-400/30 text-emerald-100'
+                                  ? 'bg-[var(--accent-tint)] border border-[var(--accent-blue)]/25 text-[var(--label-primary)] font-semibold'
+                                  : 'bg-[var(--status-green-tint)] border border-[var(--status-green)]/25 text-[var(--label-primary)]'
                               }`}
                             >
                               {turn.role === 'user' ? `❓ شما: ${turn.text}` : turn.text}
@@ -1902,13 +1904,13 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                           onChange={(e) => setWordQaInput(e.target.value)}
                           placeholder={`سوال شما درباره "${currentDictEntry.word}"...`}
                           data-testid="dict-word-qa-input"
-                          className="flex-1 bg-[#0B0D14] border border-violet-400/40 rounded-lg px-2.5 py-1.5 text-[11px] text-white focus:outline-none focus:border-violet-300"
+                          className="flex-1 bg-[var(--bg-surface-secondary)] border border-violet-400/40 rounded-lg px-2.5 py-1.5 text-[11px] text-[var(--label-primary)] focus:outline-none focus:border-violet-300"
                         />
                         <button
                           type="submit"
                           disabled={wordQaLoading}
                           data-testid="dict-word-qa-send-btn"
-                          className="px-3 py-1.5 rounded-lg bg-[#CE82FF] hover:bg-[#b968f0] disabled:opacity-50 text-white text-[11px] font-black shrink-0"
+                          className="px-3 py-1.5 rounded-[10px] bg-[var(--accent-blue)] hover:brightness-105 disabled:opacity-50 text-white text-[11px] font-semibold shrink-0"
                         >
                           {wordQaLoading ? '...' : 'پرسش ✨'}
                         </button>
@@ -1920,13 +1922,13 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
 
                   {/* Examples: Current text */}
                   <div>
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--label-secondary)] mb-1">
                       Examples: Current text ({concordanceExamples.length})
                     </div>
                     {concordanceExamples.slice(0, 2).map((ex) => (
-                      <div key={ex.id} className="py-1.5 border-b border-slate-800/70 last:border-none">
-                        <div className="text-slate-200">{ex.textEn}</div>
-                        <div dir="rtl" className="text-slate-400 text-[11px]">
+                      <div key={ex.id} className="py-1.5 border-b border-[var(--separator)]/70 last:border-none">
+                        <div className="text-[var(--label-primary)]">{ex.textEn}</div>
+                        <div dir="rtl" className="text-[var(--label-secondary)] text-[11px]">
                           {ex.textFa}
                         </div>
                       </div>
@@ -1940,9 +1942,9 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                         Examples: Tatoeba
                       </div>
                       {currentDictEntry.tatoebaExamples.map((tex, i) => (
-                        <div key={i} className="py-1.5 border-b border-slate-800/70 last:border-none">
-                          <div className="text-slate-200">🔊 {tex.en}</div>
-                          <div dir="rtl" className="text-amber-300/90 text-[11px]">
+                        <div key={i} className="py-1.5 border-b border-[var(--separator)]/70 last:border-none">
+                          <div className="text-[var(--label-primary)]">🔊 {tex.en}</div>
+                          <div dir="rtl" className="text-[var(--status-orange-text)]/90 text-[11px]">
                             {tex.fa}
                           </div>
                         </div>
@@ -1952,8 +1954,8 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                 </div>
 
                 {/* External Dictionary Links Strip: Re | Ca | Wr | Gl */}
-                <div className="px-3 py-2 bg-[#0B0D14] border-t border-white/10 flex items-center justify-between">
-                  <span className="text-[10px] text-slate-500">External Dictionaries:</span>
+                <div className="px-3 py-2 bg-[var(--bg-surface-secondary)] border-t border-[var(--separator)] flex items-center justify-between">
+                  <span className="text-[10px] text-[var(--label-tertiary)]">External Dictionaries:</span>
                   <div className="flex items-center gap-1.5">
                     {[
                       { code: 'Re', name: 'Reverso Context', url: `https://context.reverso.net/translation/english-persian/${encodeURIComponent(currentDictEntry.word)}` },
@@ -1967,7 +1969,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                         target="_blank"
                         rel="noopener noreferrer"
                         title={extLink.name}
-                        className="px-2 py-0.5 rounded bg-slate-800 hover:bg-violet-600 text-sky-300 hover:text-white text-[10px] font-bold transition-colors"
+                        className="px-2 py-0.5 rounded-[6px] bg-[var(--bg-surface-secondary)] hover:bg-[var(--accent-blue)] text-[var(--accent-blue)] hover:text-white text-[10px] font-semibold transition-colors"
                       >
                         {extLink.code}
                       </a>
@@ -1982,21 +1984,21 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
               <div
                 onClick={(e) => e.stopPropagation()}
                 dir="rtl"
-                className="absolute top-3 left-3 z-30 w-full max-w-[350px] bg-[#131F24] border-2 border-b-4 border-[#37464F] rounded-3xl p-4 space-y-3 text-xs"
+                className="absolute top-3 left-3 z-30 w-full max-w-[350px] hig-glass-popover rounded-[18px] p-4 space-y-3 text-xs"
               >
-                <div className="flex items-center justify-between border-b border-white/10 pb-2">
-                  <span className="font-extrabold text-white text-sm">🎨 شخصی‌سازی زیرنویس (Trancy + LR)</span>
+                <div className="flex items-center justify-between border-b border-[var(--separator)] pb-2">
+                  <span className="font-extrabold text-[var(--label-primary)] text-sm">🎨 شخصی‌سازی زیرنویس (Trancy + LR)</span>
                   <button
                     type="button"
                     onClick={() => setTrancyStyleDrawerOpen(false)}
-                    className="text-slate-400 hover:text-white"
+                    className="text-[var(--label-secondary)] hover:text-[var(--label-primary)]"
                   >
                     ✕
                   </button>
                 </div>
 
                 <label className="flex items-center justify-between">
-                  <span className="text-slate-200 font-semibold">برجسته‌سازی کلمه به کلمه (همگام با گوینده)</span>
+                  <span className="text-[var(--label-primary)] font-semibold">برجسته‌سازی کلمه به کلمه (همگام با گوینده)</span>
                   <input
                     type="checkbox"
                     checked={settings.wordByWordHighlight}
@@ -2005,7 +2007,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                 </label>
 
                 <label className="flex items-center justify-between">
-                  <span className="text-slate-200 font-semibold">مکث خودکار در پایان خط هنگام هاور روی کلمه</span>
+                  <span className="text-[var(--label-primary)] font-semibold">مکث خودکار در پایان خط هنگام هاور روی کلمه</span>
                   <input
                     type="checkbox"
                     checked={settings.hoverPauseAtCueEnd}
@@ -2014,7 +2016,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                 </label>
 
                 <div className="space-y-1">
-                  <div className="flex justify-between text-slate-300">
+                  <div className="flex justify-between text-[var(--label-secondary)]">
                     <span>شفافیت پس‌زمینه زیرنویس (Opacity)</span>
                     <span className="font-mono text-violet-300">{settings.subtitleBgOpacity}%</span>
                   </div>
@@ -2029,8 +2031,8 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
-                  <div className="p-2 rounded-lg bg-[#0B0D14] border border-white/10">
-                    <div className="text-[11px] text-slate-400 mb-1">اندازه فونت اصلی</div>
+                  <div className="p-2 rounded-lg bg-[var(--bg-surface-secondary)] border border-[var(--separator)]">
+                    <div className="text-[11px] text-[var(--label-secondary)] mb-1">اندازه فونت اصلی</div>
                     <div className="flex items-center justify-between">
                       <button
                         type="button"
@@ -2039,11 +2041,11 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                             subtitleFontSizePercent: Math.max(70, settings.subtitleFontSizePercent - 5),
                           })
                         }
-                        className="px-2 py-0.5 rounded bg-slate-800 text-white font-bold"
+                        className="px-2 py-0.5 rounded bg-[var(--bg-surface-secondary)] text-[var(--label-primary)] font-bold"
                       >
                         -
                       </button>
-                      <span className="font-mono text-white">{settings.subtitleFontSizePercent}%</span>
+                      <span className="font-mono text-[var(--label-primary)]">{settings.subtitleFontSizePercent}%</span>
                       <button
                         type="button"
                         onClick={() =>
@@ -2051,15 +2053,15 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                             subtitleFontSizePercent: Math.min(160, settings.subtitleFontSizePercent + 5),
                           })
                         }
-                        className="px-2 py-0.5 rounded bg-slate-800 text-white font-bold"
+                        className="px-2 py-0.5 rounded bg-[var(--bg-surface-secondary)] text-[var(--label-primary)] font-bold"
                       >
                         +
                       </button>
                     </div>
                   </div>
 
-                  <div className="p-2 rounded-lg bg-[#0B0D14] border border-white/10">
-                    <div className="text-[11px] text-slate-400 mb-1">اندازه فونت ترجمه</div>
+                  <div className="p-2 rounded-lg bg-[var(--bg-surface-secondary)] border border-[var(--separator)]">
+                    <div className="text-[11px] text-[var(--label-secondary)] mb-1">اندازه فونت ترجمه</div>
                     <div className="flex items-center justify-between">
                       <button
                         type="button"
@@ -2068,7 +2070,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                             translationFontSizePercent: Math.max(70, settings.translationFontSizePercent - 5),
                           })
                         }
-                        className="px-2 py-0.5 rounded bg-slate-800 text-white font-bold"
+                        className="px-2 py-0.5 rounded bg-[var(--bg-surface-secondary)] text-[var(--label-primary)] font-bold"
                       >
                         -
                       </button>
@@ -2080,7 +2082,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                             translationFontSizePercent: Math.min(160, settings.translationFontSizePercent + 5),
                           })
                         }
-                        className="px-2 py-0.5 rounded bg-slate-800 text-white font-bold"
+                        className="px-2 py-0.5 rounded bg-[var(--bg-surface-secondary)] text-[var(--label-primary)] font-bold"
                       >
                         +
                       </button>
@@ -2097,7 +2099,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                         subtitleTextStyle: e.target.value as LanguageReactorSettings['subtitleTextStyle'],
                       })
                     }
-                    className="bg-[#0B0D14] border border-white/15 rounded-lg px-2.5 py-1 text-white"
+                    className="bg-[var(--bg-surface-secondary)] border border-[var(--separator)] rounded-lg px-2.5 py-1 text-[var(--label-primary)]"
                   >
                     <option value="shadow">۱. سایه نرم (Drop Shadow)</option>
                     <option value="outline">۲. خط دور مشکی (Outline)</option>
@@ -2112,7 +2114,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                   <select
                     value={settings.subtitleFontFamily}
                     onChange={(e) => onUpdateSettings({ subtitleFontFamily: e.target.value })}
-                    className="bg-[#0B0D14] border border-white/15 rounded-lg px-2.5 py-1 text-white"
+                    className="bg-[var(--bg-surface-secondary)] border border-[var(--separator)] rounded-lg px-2.5 py-1 text-[var(--label-primary)]"
                   >
                     {['Inter', 'Rubik', 'Roboto', 'Noto Sans', 'Vollkorn', 'Work Sans', 'Open Sans', 'Merriweather'].map(
                       (f) => (
@@ -2125,7 +2127,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                 </div>
 
                 <label className="flex items-center justify-between">
-                  <span className="text-slate-200">اولویت ترجمه (نمایش فارسی بالای انگلیسی)</span>
+                  <span className="text-[var(--label-primary)]">اولویت ترجمه (نمایش فارسی بالای انگلیسی)</span>
                   <input
                     type="checkbox"
                     checked={settings.translationPriority}
@@ -2208,11 +2210,11 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                       transform: 'translateX(-50%)',
                       fontFamily: `'Vazirmatn', 'Plus Jakarta Sans', system-ui, sans-serif`,
                     }}
-                    className="z-30 w-max min-w-[205px] max-w-[320px] bg-[#1b6b85] border border-white/25 rounded-lg p-2.5 shadow-2xl text-white text-left"
+                    className="z-30 w-max min-w-[205px] max-w-[320px] bg-[rgba(28,28,30,0.86)] backdrop-blur-xl border border-white/25 rounded-lg p-2.5 shadow-2xl text-white text-left"
                   >
                     {/* Detected 2–3 Word Collocation / Phrasal Verb Top Box (Video 1 `most people` / `going through`) */}
                     {hoveredWordInfo.collocation && (
-                      <div className="bg-[#104e63] rounded-md px-2.5 py-1.5 mb-2 border border-white/15">
+                      <div className="bg-[rgba(255,255,255,0.08)] rounded-md px-2.5 py-1.5 mb-2 border border-white/15">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-xs font-extrabold text-white">
                             {hoveredWordInfo.collocation.phrase}
@@ -2279,7 +2281,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                     type="button"
                     data-testid="reveal-blur-btn"
                     onClick={() => setCueRevealedStep((prev) => (prev >= 2 ? 0 : prev + 1))}
-                    className="px-1.5 py-0.5 rounded bg-white/10 hover:bg-violet-600/40 text-white"
+                    className="px-1.5 py-0.5 rounded bg-white/10 hover:bg-[var(--accent-blue)]/40 text-white"
                   >
                     👁 Reveal (E)
                   </button>
@@ -2518,14 +2520,14 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
               }`}
             >
               {/* Red YouTube Scrubber Progress Line */}
-              <div className="w-full h-1 bg-slate-700/80 rounded-full overflow-hidden mb-2">
+              <div className="w-full h-1 bg-[var(--bg-surface-tertiary)] rounded-full overflow-hidden mb-2">
                 <div
                   className="h-full bg-red-600 transition-all"
                   style={{ width: `${((activeCueIndex + 1) / cues.length) * 100}%` }}
                 />
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 bg-[#11131a]/95 border border-white/10 px-3 py-1.5 rounded-lg">
+              <div className="flex flex-wrap items-center justify-between gap-2 hig-glass-chrome border border-[var(--separator)] px-3 py-1.5 rounded-lg">
                 {/* Left YouTube Controls */}
                 <div className="flex items-center gap-2">
                   <button
@@ -2544,7 +2546,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                       setSpokenWordCursor(0);
                       setActiveCueIndex((prev) => Math.max(0, prev - 1));
                     }}
-                    className="px-2 py-1 rounded bg-slate-800 text-slate-200 text-xs hover:bg-slate-700"
+                    className="px-2 py-1 rounded bg-[var(--bg-surface-secondary)] text-[var(--label-primary)] text-xs hover:bg-[var(--bg-surface-tertiary)]"
                   >
                     ⏮ A
                   </button>
@@ -2554,7 +2556,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                       setSpokenWordCursor(0);
                       setActiveCueIndex((prev) => Math.min(cues.length - 1, prev + 1));
                     }}
-                    className="px-2 py-1 rounded bg-slate-800 text-slate-200 text-xs hover:bg-slate-700"
+                    className="px-2 py-1 rounded bg-[var(--bg-surface-secondary)] text-[var(--label-primary)] text-xs hover:bg-[var(--bg-surface-tertiary)]"
                   >
                     D ⏭
                   </button>
@@ -2562,7 +2564,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                     aria-label="سرعت پخش"
                     value={playbackSpeed}
                     onChange={(e) => setPlaybackSpeed(Number(e.target.value))}
-                    className="bg-slate-900 border border-slate-700 rounded px-2 py-0.5 text-xs text-slate-200"
+                    className="bg-[var(--bg-surface-secondary)] border border-[var(--separator)] rounded px-2 py-0.5 text-xs text-[var(--label-primary)]"
                   >
                     <option value={0.5}>0.5x</option>
                     <option value={0.75}>0.75x</option>
@@ -2577,7 +2579,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                     className={`px-2.5 py-1 rounded text-xs font-bold border transition-colors ${
                       loopCurrentCue
                         ? 'bg-emerald-600 border-emerald-400 text-white'
-                        : 'bg-slate-800 border-slate-700 text-slate-300 hover:text-white'
+                        : 'bg-[var(--bg-surface-secondary)] border-[var(--separator)] text-[var(--label-secondary)] hover:text-[var(--label-primary)]'
                     }`}
                     title="تکرار مداوم همین دیالوگ (A-B Loop)"
                   >
@@ -2596,7 +2598,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                       });
                       showToast(`💬 این جمله در پوشه ویدیوی «${currentVideo.videoTitle}» ذخیره شد`);
                     }}
-                    className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-bold border border-amber-500/30"
+                    className="px-2.5 py-1 rounded bg-[var(--bg-surface-secondary)] hover:bg-[var(--bg-surface-tertiary)] text-[var(--status-orange-text)] text-xs font-bold border border-amber-500/30"
                     title="ذخیره کل این جمله زیرنویس به همراه نام ویدیو (کلید میانبر R)"
                   >
                     ⭐ ذخیره جمله
@@ -2608,30 +2610,30 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setTrancyStyleDrawerOpen((o) => !o)}
-                    className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-violet-300 text-xs font-bold border border-violet-500/30"
+                    className="px-2.5 py-1 rounded-lg bg-[var(--bg-surface-secondary)] hover:bg-[var(--bg-surface-tertiary)] text-violet-300 text-xs font-bold border border-violet-500/30"
                   >
                     🎨 استایل زیرنویس
                   </button>
 
                   <div
                     data-testid="ytp-lr-toggle-widget"
-                    className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#161822] border border-violet-500/50"
+                    className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[var(--bg-surface-secondary)] border border-[var(--accent-blue)]"
                   >
                     <button
                       type="button"
                       data-testid="ytp-lr-switch-btn"
                       onClick={() => onUpdateSettings({ lrEnabled: !settings.lrEnabled })}
-                      className="inline-flex items-center gap-1.5 text-xs font-bold text-white cursor-pointer"
+                      className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--label-primary)] cursor-pointer"
                       title="فعال یا غیرفعال کردن افزونه Cunt Academy از داخل پلی‌بار یوتیوب"
                     >
-                      <span className="w-5 h-5 rounded-md bg-gradient-to-br from-violet-600 to-emerald-500 text-[10px] font-black flex items-center justify-center text-white">
+                      <span className="w-5 h-5 rounded-[6px] bg-[var(--accent-blue)] text-[9.5px] font-bold flex items-center justify-center text-white">
                         CA
                       </span>
                       <span
                         className={`px-1.5 py-0.5 rounded text-[10px] font-mono ${
                           settings.lrEnabled
                             ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-500/40'
-                            : 'bg-slate-800 text-slate-400'
+                            : 'bg-[var(--bg-surface-secondary)] text-[var(--label-secondary)]'
                         }`}
                       >
                         {settings.lrEnabled ? 'ON' : 'OFF'}
@@ -2641,7 +2643,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setQuickSettingsOpen((o) => !o)}
-                      className="text-slate-300 hover:text-white text-xs px-1"
+                      className="text-[var(--label-secondary)] hover:text-[var(--label-primary)] text-xs px-1"
                       title="تنظیمات سریع Cunt Academy"
                     >
                       ⚙
@@ -2651,7 +2653,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                   <button
                     type="button"
                     onClick={onOpenPhrasePump}
-                    className="px-2.5 py-1 rounded-lg bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white text-xs font-bold"
+                    className="px-2.5 py-1 rounded-lg bg-[var(--accent-blue)] hover:brightness-105 text-white text-xs font-bold"
                   >
                     ⚡ Practice Hub ({toPersianDigits(cards.length)})
                   </button>
@@ -2743,12 +2745,14 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
         {/* RIGHT COLUMN (4 Cols): 3-Tab Cunt Academy Dock (Subtitles | Words | Saved) */}
         <div className="lg:col-span-4 duo-card overflow-hidden flex flex-col h-[605px] min-h-0">
           <div className="shrink-0 px-2.5 py-2.5 duo-surface-secondary border-b duo-border flex flex-wrap items-center justify-between gap-1.5">
-            <div className="flex items-center gap-1 flex-wrap">
+            <div className="inline-flex items-center gap-0.5 p-0.5 rounded-[10px] bg-[var(--bg-surface-tertiary)]">
               <button
                 type="button"
                 onClick={() => setRightTab('subtitles')}
-                className={`duo-btn px-2 py-1 text-[11px] ${
-                  rightTab === 'subtitles' ? 'duo-btn-blue' : 'duo-btn-neutral'
+                className={`px-2.5 py-1 rounded-[8px] text-[11px] transition-all whitespace-nowrap ${
+                  rightTab === 'subtitles'
+                    ? 'bg-[var(--bg-surface-primary)] text-[var(--label-primary)] font-semibold shadow-sm'
+                    : 'text-[var(--label-secondary)] font-medium hover:text-[var(--label-primary)]'
                 }`}
               >
                 Subtitles
@@ -2756,8 +2760,10 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
               <button
                 type="button"
                 onClick={() => setRightTab('words')}
-                className={`duo-btn px-2 py-1 text-[11px] ${
-                  rightTab === 'words' ? 'duo-btn-blue' : 'duo-btn-neutral'
+                className={`px-2.5 py-1 rounded-[8px] text-[11px] transition-all whitespace-nowrap tabular-nums ${
+                  rightTab === 'words'
+                    ? 'bg-[var(--bg-surface-primary)] text-[var(--label-primary)] font-semibold shadow-sm'
+                    : 'text-[var(--label-secondary)] font-medium hover:text-[var(--label-primary)]'
                 }`}
               >
                 Words ({allVideoWords.length})
@@ -2765,8 +2771,10 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
               <button
                 type="button"
                 onClick={() => setRightTab('saved')}
-                className={`duo-btn px-2 py-1 text-[11px] ${
-                  rightTab === 'saved' ? 'duo-btn-blue' : 'duo-btn-neutral'
+                className={`px-2.5 py-1 rounded-[8px] text-[11px] transition-all whitespace-nowrap tabular-nums ${
+                  rightTab === 'saved'
+                    ? 'bg-[var(--bg-surface-primary)] text-[var(--label-primary)] font-semibold shadow-sm'
+                    : 'text-[var(--label-secondary)] font-medium hover:text-[var(--label-primary)]'
                 }`}
               >
                 Saved ({cards.length})
@@ -2994,13 +3002,13 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                         />
                         <strong className="duo-text-main font-black">{c.word}</strong>
                         {c.isPhrase && (
-                          <span className="px-1.5 py-0.5 rounded bg-[#CE82FF]/20 text-[#CE82FF] text-[9px] font-black">
+                          <span className="px-1.5 py-0.5 rounded bg-[var(--accent-tint)] text-[var(--accent-blue)] text-[9px] font-black">
                             PHRASE
                           </span>
                         )}
                         <span className="text-[10px] font-mono font-bold duo-text-muted">Box {c.box}</span>
                       </div>
-                      <span dir="rtl" className="text-[#58CC02] font-black">
+                      <span dir="rtl" className="text-[var(--status-green-text)] font-black">
                         {c.translationFa}
                       </span>
                     </div>
@@ -3021,21 +3029,21 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-[#161929] border border-white/15 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4"
+            className="hig-sheet rounded-[20px] max-w-md w-full p-5 shadow-2xl space-y-4"
           >
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <h3 className="text-base font-bold text-white">📤 Export Subtitles (Cunt Academy)</h3>
+            <div className="flex items-center justify-between border-b border-[var(--separator)] pb-3">
+              <h3 className="text-base font-bold text-[var(--label-primary)]">📤 Export Subtitles (Cunt Academy)</h3>
               <button
                 type="button"
                 onClick={() => setExportModalOpen(false)}
-                className="text-slate-400 hover:text-white"
+                className="text-[var(--label-secondary)] hover:text-[var(--label-primary)]"
               >
                 ✕
               </button>
             </div>
 
             <div className="space-y-3 text-xs">
-              <label className="flex items-start gap-3 p-3 rounded-xl bg-[#0B0D14] border border-white/10 cursor-pointer">
+              <label className="flex items-start gap-3 p-3 rounded-xl bg-[var(--bg-surface-secondary)] border border-[var(--separator)] cursor-pointer">
                 <input
                   type="radio"
                   name="export_fmt"
@@ -3044,14 +3052,14 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                   className="mt-1"
                 />
                 <div>
-                  <div className="font-bold text-white text-sm">Print (HTML) — Two-Column Study Sheet</div>
-                  <p className="text-slate-400 mt-0.5" dir="rtl">
+                  <div className="font-bold text-[var(--label-primary)] text-sm">Print (HTML) — Two-Column Study Sheet</div>
+                  <p className="text-[var(--label-secondary)] mt-0.5" dir="rtl">
                     خروجی دو ستونی قابل چاپ (متن انگلیسی + ترجمه فارسی + تایم‌استمپ).
                   </p>
                 </div>
               </label>
 
-              <label className="flex items-start gap-3 p-3 rounded-xl bg-[#0B0D14] border border-white/10 cursor-pointer">
+              <label className="flex items-start gap-3 p-3 rounded-xl bg-[var(--bg-surface-secondary)] border border-[var(--separator)] cursor-pointer">
                 <input
                   type="radio"
                   name="export_fmt"
@@ -3060,8 +3068,8 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                   className="mt-1"
                 />
                 <div>
-                  <div className="font-bold text-white text-sm">Excel (CSV) / Anki Deck</div>
-                  <p className="text-slate-400 mt-0.5" dir="rtl">
+                  <div className="font-bold text-[var(--label-primary)] text-sm">Excel (CSV) / Anki Deck</div>
+                  <p className="text-[var(--label-secondary)] mt-0.5" dir="rtl">
                     خروجی جدول استاندارد UTF-8 CSV برای اکسل یا Anki.
                   </p>
                 </div>
@@ -3072,7 +3080,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
               <button
                 type="button"
                 onClick={() => setExportModalOpen(false)}
-                className="px-4 py-2 rounded-lg bg-slate-800 text-slate-300 text-xs font-semibold"
+                className="px-4 py-2 rounded-lg bg-[var(--bg-surface-secondary)] text-[var(--label-secondary)] text-xs font-semibold"
               >
                 Cancel
               </button>
@@ -3080,7 +3088,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                 type="button"
                 data-testid="confirm-export-btn"
                 onClick={handleExecuteExport}
-                className="px-4 py-2 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold"
+                className="px-4 py-2 rounded-lg bg-[var(--accent-blue)] hover:brightness-105 text-white text-xs font-bold"
               >
                 Export Now
               </button>
@@ -3097,14 +3105,14 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-[#161929] border border-white/15 rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-4 text-xs"
+            className="hig-sheet rounded-[20px] max-w-lg w-full p-5 shadow-2xl space-y-4 text-xs"
           >
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <h3 className="text-sm font-bold text-white">⚙ تنظیمات سریع Cunt Academy</h3>
+            <div className="flex items-center justify-between border-b border-[var(--separator)] pb-3">
+              <h3 className="text-sm font-bold text-[var(--label-primary)]">⚙ تنظیمات سریع Cunt Academy</h3>
               <button
                 type="button"
                 onClick={() => setQuickSettingsOpen(false)}
-                className="text-slate-400 hover:text-white"
+                className="text-[var(--label-secondary)] hover:text-[var(--label-primary)]"
               >
                 ✕
               </button>
@@ -3152,7 +3160,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                   setQuickSettingsOpen(false);
                   onOpenSettingsPage();
                 }}
-                className="px-3 py-1.5 rounded-lg bg-violet-600 text-white font-bold"
+                className="px-3 py-1.5 rounded-lg bg-[var(--accent-blue)] text-white font-bold"
               >
                 باز کردن صفحه کامل تنظیمات (Settings)
               </button>
@@ -3172,22 +3180,22 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
             onClick={(e) => e.stopPropagation()}
             onSubmit={handleImportCustomSubtitles}
             dir="rtl"
-            className="bg-[#161929] border border-white/15 rounded-2xl max-w-xl w-full p-5 shadow-2xl space-y-4 text-xs"
+            className="hig-sheet rounded-[20px] max-w-xl w-full p-5 shadow-2xl space-y-4 text-xs"
           >
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <h3 className="text-sm font-black text-white">
+            <div className="flex items-center justify-between border-b border-[var(--separator)] pb-3">
+              <h3 className="text-sm font-black text-[var(--label-primary)]">
                 📝 الصاق زیرنویس دلخواه (.SRT / .VTT یا متن انگلیسی) برای «{currentVideo.videoTitle}»
               </h3>
               <button
                 type="button"
                 onClick={() => setCustomTranscriptModalOpen(false)}
-                className="text-slate-400 hover:text-white"
+                className="text-[var(--label-secondary)] hover:text-[var(--label-primary)]"
               >
                 ✕
               </button>
             </div>
 
-            <p className="text-slate-300 leading-relaxed">
+            <p className="text-[var(--label-secondary)] leading-relaxed">
               اگر ویدیوی یوتیوب شما زیرنویس آماده نداشت یا می‌خواهید متن خاص خودتان را روی این ویدیو تمرین کنید، محتوای فایل <strong>.SRT</strong> یا جملات انگلیسی را در کادر زیر Paste کنید:
             </p>
 
@@ -3198,14 +3206,14 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
               value={customTranscriptInput}
               onChange={(e) => setCustomTranscriptInput(e.target.value)}
               placeholder={`1\n00:00:02,000 --> 00:00:06,500\nSo column A in retrospect is even more impressive.\nبنابراین ستون الف در نگاه به گذشته حتی چشمگیرتر است.`}
-              className="w-full bg-[#0B0D14] border border-white/15 rounded-xl p-3 text-xs font-mono text-white focus:outline-none focus:border-sky-400"
+              className="w-full bg-[var(--bg-surface-secondary)] border border-[var(--separator)] rounded-xl p-3 text-xs font-mono text-[var(--label-primary)] focus:outline-none focus:border-sky-400"
             />
 
             <div className="flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setCustomTranscriptModalOpen(false)}
-                className="px-4 py-2 rounded-lg bg-slate-800 text-slate-300 font-bold"
+                className="px-4 py-2 rounded-lg bg-[var(--bg-surface-secondary)] text-[var(--label-secondary)] font-bold"
               >
                 انصراف
               </button>

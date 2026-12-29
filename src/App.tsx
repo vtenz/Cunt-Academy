@@ -213,6 +213,7 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', duoTheme);
+    document.documentElement.classList.toggle('dark', duoTheme === 'dark');
     try {
       localStorage.setItem('cunt_academy_duo_theme', duoTheme);
     } catch {
@@ -1205,20 +1206,20 @@ export default function App() {
       {/* MOBILE SIDEBAR BACKDROP */}
       {mobileNavOpen && (
         <div
-          className="fixed inset-0 z-40 bg-slate-950/60 lg:hidden"
+          className="fixed inset-0 z-40 bg-black/35 backdrop-blur-xs lg:hidden"
           onClick={() => setMobileNavOpen(false)}
         />
       )}
 
-      {/* RESPONSIVE SIDEBAR NAVIGATION */}
+      {/* macOS-STYLE TRANSLUCENT SPLIT SIDEBAR (240px) */}
       <aside
-        className={`fixed lg:static inset-y-0 left-0 z-50 w-64 lg:w-60 shrink-0 duo-surface-main border-r duo-border-color flex flex-col justify-between p-4 select-none transition-transform duration-200 ${
+        className={`fixed lg:sticky lg:top-0 lg:h-screen inset-y-0 left-0 z-50 w-60 shrink-0 hig-glass-chrome border-r duo-border-color flex flex-col justify-between p-4 select-none transition-transform duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] overflow-y-auto ${
           mobileNavOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
-        <div className="space-y-4">
+        <div className="space-y-6">
           {/* Brand Header */}
-          <div className="flex items-center justify-between px-1.5 py-1">
+          <div className="flex items-center justify-between px-2">
             <div
               onClick={() => {
                 setActiveNav('media');
@@ -1226,7 +1227,7 @@ export default function App() {
               }}
               className="flex items-center gap-2.5 cursor-pointer"
             >
-              <BrandLogo size={38} showWordmark={true} subtitle="YouTube AI Studio" />
+              <BrandLogo size={34} showWordmark={true} subtitle="YouTube Studio" />
             </div>
             <button
               type="button"
@@ -1238,42 +1239,39 @@ export default function App() {
             </button>
           </div>
 
-          {/* Account & Extension Status Card */}
+          {/* Account & Sync Inset Row */}
           <button
             type="button"
             data-testid="sidebar-cloud-account-btn"
             onClick={() => setCloudModalOpen(true)}
-            className={`w-full text-left p-2.5 rounded-xl border transition-colors ${
-              authUser
-                ? 'bg-emerald-500/10 border-emerald-500/30'
-                : 'duo-surface-secondary duo-border-color hover:border-indigo-400/50'
-            }`}
+            className="w-full text-left p-3 rounded-[14px] duo-card hover:bg-[var(--bg-surface-secondary)] transition-colors cursor-pointer"
           >
             {authUser ? (
               <div className="flex items-center gap-2.5">
-                <div className="w-7 h-7 rounded-lg bg-emerald-600 text-white font-bold flex items-center justify-center text-xs shrink-0">
+                <div className="w-8 h-8 rounded-full bg-[var(--accent-blue)] text-white font-semibold flex items-center justify-center text-xs shrink-0">
                   {(authUser.displayName || authUser.email || 'U').slice(0, 1).toUpperCase()}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="text-[11px] font-bold text-emerald-500 truncate">
+                  <div className="text-[12px] font-semibold duo-text-main truncate">
                     اکانت متصل است
                   </div>
-                  <div className="text-[10px] font-mono duo-text-muted truncate">
+                  <div className="text-[11px] duo-text-muted truncate tabular-nums">
                     {authUser.email}
                   </div>
                 </div>
               </div>
             ) : (
-              <div className="space-y-0.5" dir="rtl">
-                <div className="text-xs font-bold flex items-center justify-between duo-text-main">
-                  <span className="inline-flex items-center gap-1.5">
-                    <Cloud className="w-3.5 h-3.5 text-indigo-500" />
-                    ورود و سینک
-                  </span>
-                  <span className="text-[10px] text-emerald-500 font-semibold">رایگان</span>
-                </div>
-                <div className="text-[10px] duo-text-muted">
-                  همگام‌سازی کارت‌ها و کلید AI
+              <div className="flex items-center justify-between gap-2" dir="rtl">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Cloud className="w-4 h-4 text-[var(--accent-blue)] shrink-0" strokeWidth={1.75} />
+                  <div className="min-w-0">
+                    <div className="text-[12.5px] font-semibold duo-text-main truncate">
+                      ورود و همگام‌سازی
+                    </div>
+                    <div className="text-[11px] duo-text-muted truncate">
+                      کارت‌ها و کلید هوش مصنوعی
+                    </div>
+                  </div>
                 </div>
               </div>
             )}
@@ -1284,11 +1282,14 @@ export default function App() {
             <button
               type="button"
               data-testid="nav-media"
-              onClick={() => setActiveNav('media')}
+              onClick={() => {
+                setActiveNav('media');
+                setMobileNavOpen(false);
+              }}
               className={`duo-nav-item ${activeNav === 'media' ? 'is-active' : ''}`}
             >
               <span className="flex items-center gap-2.5">
-                <PlayCircle className="w-4 h-4 shrink-0" />
+                <PlayCircle className="w-[17px] h-[17px] shrink-0" strokeWidth={1.75} />
                 <span>ویدیو و زیرنویس</span>
               </span>
             </button>
@@ -1296,11 +1297,14 @@ export default function App() {
             <button
               type="button"
               data-testid="nav-duopractice"
-              onClick={() => setActiveNav('duopractice')}
+              onClick={() => {
+                setActiveNav('duopractice');
+                setMobileNavOpen(false);
+              }}
               className={`duo-nav-item ${activeNav === 'duopractice' ? 'is-active' : ''}`}
             >
               <span className="flex items-center gap-2.5">
-                <Target className="w-4 h-4 shrink-0" />
+                <Target className="w-[17px] h-[17px] shrink-0" strokeWidth={1.75} />
                 <span>تمرین تعاملی</span>
               </span>
             </button>
@@ -1308,16 +1312,19 @@ export default function App() {
             <button
               type="button"
               data-testid="nav-phrasepump"
-              onClick={() => setActiveNav('phrasepump')}
+              onClick={() => {
+                setActiveNav('phrasepump');
+                setMobileNavOpen(false);
+              }}
               className={`duo-nav-item ${activeNav === 'phrasepump' ? 'is-active' : ''}`}
             >
               <span className="flex items-center gap-2.5">
-                <Layers className="w-4 h-4 shrink-0" />
+                <Layers className="w-[17px] h-[17px] shrink-0" strokeWidth={1.75} />
                 <span>فلش‌کارت Anki</span>
               </span>
               <span
                 data-testid="sidebar-anki-due-badge"
-                className="px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-500 font-mono text-[10px] font-bold"
+                className="text-[11px] font-medium tabular-nums text-[var(--label-secondary)]"
               >
                 {ankiCounts.totalDueToday}
               </span>
@@ -1326,28 +1333,37 @@ export default function App() {
             <button
               type="button"
               data-testid="nav-saved"
-              onClick={() => setActiveNav('saved')}
+              onClick={() => {
+                setActiveNav('saved');
+                setMobileNavOpen(false);
+              }}
               className={`duo-nav-item ${activeNav === 'saved' ? 'is-active' : ''}`}
             >
               <span className="flex items-center gap-2.5">
-                <BookOpen className="w-4 h-4 shrink-0" />
-                <span>بانک لغات ({cards.length})</span>
+                <BookOpen className="w-[17px] h-[17px] shrink-0" strokeWidth={1.75} />
+                <span>بانک لغات</span>
+              </span>
+              <span className="text-[11px] font-medium tabular-nums text-[var(--label-secondary)]">
+                {cards.length}
               </span>
             </button>
 
             <button
               type="button"
               data-testid="nav-videos"
-              onClick={() => setActiveNav('videos')}
+              onClick={() => {
+                setActiveNav('videos');
+                setMobileNavOpen(false);
+              }}
               className={`duo-nav-item ${activeNav === 'videos' ? 'is-active' : ''}`}
             >
               <span className="flex items-center gap-2.5">
-                <Film className="w-4 h-4 shrink-0" />
-                <span>لغات بر اساس ویدیو</span>
+                <Film className="w-[17px] h-[17px] shrink-0" strokeWidth={1.75} />
+                <span>لغات ویدیوها</span>
               </span>
               <span
                 data-testid="sidebar-videos-count-badge"
-                className="px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-500 font-mono text-[10px] font-bold"
+                className="text-[11px] font-medium tabular-nums text-[var(--label-secondary)]"
               >
                 {videoGroupsCount}
               </span>
@@ -1356,11 +1372,14 @@ export default function App() {
             <button
               type="button"
               data-testid="nav-drills"
-              onClick={() => setActiveNav('drills')}
+              onClick={() => {
+                setActiveNav('drills');
+                setMobileNavOpen(false);
+              }}
               className={`duo-nav-item ${activeNav === 'drills' ? 'is-active' : ''}`}
             >
               <span className="flex items-center gap-2.5">
-                <Headphones className="w-4 h-4 shrink-0" />
+                <Headphones className="w-[17px] h-[17px] shrink-0" strokeWidth={1.75} />
                 <span>شنیداری و دیکته</span>
               </span>
             </button>
@@ -1368,11 +1387,14 @@ export default function App() {
             <button
               type="button"
               data-testid="nav-settings"
-              onClick={() => setActiveNav('settings')}
+              onClick={() => {
+                setActiveNav('settings');
+                setMobileNavOpen(false);
+              }}
               className={`duo-nav-item ${activeNav === 'settings' ? 'is-active' : ''}`}
             >
               <span className="flex items-center gap-2.5">
-                <SlidersHorizontal className="w-4 h-4 shrink-0" />
+                <SlidersHorizontal className="w-[17px] h-[17px] shrink-0" strokeWidth={1.75} />
                 <span>تنظیمات زیرنویس</span>
               </span>
             </button>
@@ -1380,113 +1402,113 @@ export default function App() {
             <button
               type="button"
               data-testid="nav-extension"
-              onClick={() => setActiveNav('extension')}
+              onClick={() => {
+                setActiveNav('extension');
+                setMobileNavOpen(false);
+              }}
               className={`duo-nav-item ${activeNav === 'extension' ? 'is-active' : ''}`}
             >
               <span className="flex items-center gap-2.5">
-                <Puzzle className="w-4 h-4 shrink-0" />
+                <Puzzle className="w-[17px] h-[17px] shrink-0" strokeWidth={1.75} />
                 <span>اکستنشن یوتیوب</span>
               </span>
             </button>
           </nav>
         </div>
 
-        {/* Bottom Extension Status Strip */}
-        <div className="pt-3 border-t duo-border-color space-y-2">
-          <div
-            className={`px-3 py-2 rounded-xl border text-[11px] font-semibold flex items-center justify-between ${
-              extensionBridgeConnected
-                ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-500'
-                : 'duo-surface-secondary duo-border-color duo-text-muted'
-            }`}
-          >
+        {/* Bottom Quiet Extension Status */}
+        <div className="pt-4 border-t duo-border-color space-y-2">
+          <div className="px-2 py-1 text-[11.5px] font-medium flex items-center justify-between duo-text-muted">
             <span>پل اکستنشن</span>
-            <span>{extensionBridgeConnected ? 'متصل' : 'آفلاین'}</span>
+            <span
+              className={
+                extensionBridgeConnected
+                  ? 'text-[var(--status-green-text)] font-semibold'
+                  : 'text-[var(--label-tertiary)]'
+              }
+            >
+              {extensionBridgeConnected ? 'متصل' : 'آفلاین'}
+            </span>
           </div>
           <button
             type="button"
             onClick={() => setActiveNav('extension')}
             className="duo-btn duo-btn-neutral w-full py-2 px-3 text-xs"
           >
-            <Puzzle className="w-3.5 h-3.5" />
-            <span>راهنمای نصب اکستنشن</span>
+            <Puzzle className="w-3.5 h-3.5" strokeWidth={1.75} />
+            <span>راهنمای نصب</span>
           </button>
         </div>
       </aside>
 
       {/* MAIN VIEWPORT CONTENT */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* TOP STUDIO HEADER */}
-        <header className="px-3.5 sm:px-6 py-3 duo-surface-main border-b duo-border-color flex flex-wrap items-center justify-between gap-2.5 relative z-30">
-          {/* Left: Mobile Menu + Clean Stats */}
-          <div className="flex flex-wrap items-center gap-2 text-xs">
+        {/* STICKY TRANSLUCENT FROSTED HEADER (56px) */}
+        <header className="sticky top-0 min-h-[56px] px-4 sm:px-6 py-2 hig-glass-chrome border-b duo-border-color flex flex-wrap items-center justify-between gap-3 z-30">
+          {/* Left: Mobile Menu + Unboxed Tabular Stats */}
+          <div className="flex items-center gap-3 text-[12.5px]">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
-              className="lg:hidden duo-btn duo-btn-neutral p-1.5"
+              className="lg:hidden duo-btn duo-btn-neutral p-2"
               aria-label="باز کردن منو"
             >
-              <Menu className="w-4 h-4" />
+              <Menu className="w-4 h-4" strokeWidth={1.75} />
             </button>
-            <div
-              data-testid="duo-stat-streak"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg duo-surface-secondary border duo-border-color font-semibold"
-              title="روزهای متوالی تمرین"
-            >
-              <Flame className="w-3.5 h-3.5 text-amber-500" />
-              <span className="tabular-nums">{streakDays}</span>
-              <span className="duo-text-muted">روز</span>
+            <div className="flex items-center gap-2.5 duo-text-muted font-medium">
+              <span
+                data-testid="duo-stat-streak"
+                className="inline-flex items-center gap-1 whitespace-nowrap"
+                title="روزهای متوالی تمرین"
+              >
+                <Flame className="w-3.5 h-3.5 text-[var(--status-orange)]" strokeWidth={1.75} />
+                <span className="tabular-nums duo-text-main font-semibold">{streakDays}</span>
+                <span className="hidden sm:inline">روز</span>
+              </span>
+              <span aria-hidden="true" className="text-[var(--label-tertiary)]">·</span>
+              <button
+                type="button"
+                data-testid="duo-stat-gems"
+                onClick={() => setActiveNav('saved')}
+                className="inline-flex items-center gap-1 hover:text-[var(--label-primary)] transition-colors whitespace-nowrap cursor-pointer"
+                title="تعداد لغات ذخیره‌شده"
+              >
+                <Bookmark className="w-3.5 h-3.5 text-[var(--accent-blue)]" strokeWidth={1.75} />
+                <span className="tabular-nums duo-text-main font-semibold">{cards.length}</span>
+                <span className="hidden sm:inline">لغت</span>
+              </button>
+              <span aria-hidden="true" className="text-[var(--label-tertiary)]">·</span>
+              <button
+                type="button"
+                data-testid="duo-stat-xp"
+                onClick={() => setActiveNav('duopractice')}
+                className="inline-flex items-center gap-1 hover:text-[var(--label-primary)] transition-colors whitespace-nowrap cursor-pointer"
+                title="امتیاز تجربه (XP)"
+              >
+                <Zap className="w-3.5 h-3.5 text-[var(--status-green)]" strokeWidth={1.75} />
+                <span className="tabular-nums duo-text-main font-semibold">{userXp} XP</span>
+              </button>
             </div>
-
-            <button
-              type="button"
-              data-testid="duo-stat-gems"
-              onClick={() => setActiveNav('saved')}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg duo-surface-secondary border duo-border-color font-semibold hover:border-indigo-400/50 transition-colors"
-              title="تعداد لغات ذخیره‌شده"
-            >
-              <Bookmark className="w-3.5 h-3.5 text-sky-500" />
-              <span className="tabular-nums">{cards.length}</span>
-              <span className="duo-text-muted">لغت</span>
-            </button>
-
-            <button
-              type="button"
-              data-testid="duo-stat-xp"
-              onClick={() => setActiveNav('duopractice')}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg duo-surface-secondary border duo-border-color font-semibold hover:border-indigo-400/50 transition-colors"
-              title="امتیاز تجربه (XP)"
-            >
-              <Zap className="w-3.5 h-3.5 text-emerald-500" />
-              <span className="tabular-nums">{userXp} XP</span>
-            </button>
           </div>
 
-          {/* Right: Actions + Honest AI Badge + Toolbar Popup + Account + Theme */}
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <button
-              type="button"
-              data-testid="header-start-duo-practice-btn"
-              onClick={() => setActiveNav('duopractice')}
-              className="duo-btn duo-btn-green px-3 py-1.5 text-xs"
-            >
-              <Target className="w-3.5 h-3.5" />
-              <span>شروع تمرین</span>
-            </button>
-
+          {/* Right: Quiet Utilities + Single Primary Filled CTA */}
+          <div className="flex items-center gap-2 text-xs">
             <button
               type="button"
               data-testid="header-gemini-status-btn"
               onClick={() => setCloudModalOpen(true)}
-              className={`duo-btn px-3 py-1.5 text-xs ${
-                hasConfiguredAiKey(aiConfig) && aiConfig.verified
-                  ? 'duo-btn-purple'
-                  : 'duo-btn-neutral'
-              }`}
+              className="duo-btn duo-btn-neutral px-3 py-1.5 text-xs"
               title="تنظیم پرووایدر و کلید API هوش مصنوعی دلخواه"
             >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span dir="ltr">
+              <Sparkles
+                className={`w-3.5 h-3.5 ${
+                  hasConfiguredAiKey(aiConfig) && aiConfig.verified
+                    ? 'text-[var(--status-green)]'
+                    : 'text-[var(--label-secondary)]'
+                }`}
+                strokeWidth={1.75}
+              />
+              <span dir="ltr" className="max-w-[140px] truncate">
                 {hasConfiguredAiKey(aiConfig)
                   ? formatAiModelBadge(aiConfig)
                   : 'تنظیمات AI'}
@@ -1503,21 +1525,24 @@ export default function App() {
               className="duo-btn duo-btn-neutral px-3 py-1.5 text-xs"
               title="پیش‌نمایش پاپ‌آپ لایتنر"
             >
-              <PanelRightOpen className="w-3.5 h-3.5" />
-              <span>لایتنر ({ankiCounts.totalDueToday})</span>
+              <PanelRightOpen className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <span className="tabular-nums">لایتنر ({ankiCounts.totalDueToday})</span>
             </button>
 
             <button
               type="button"
               data-testid="header-cloud-account-btn"
               onClick={() => setCloudModalOpen(true)}
-              className={`duo-btn px-3 py-1.5 text-xs ${
-                authUser ? 'duo-btn-green' : 'duo-btn-neutral'
-              }`}
+              className="duo-btn duo-btn-neutral px-3 py-1.5 text-xs"
             >
-              <Cloud className="w-3.5 h-3.5" />
-              <span className="max-w-[140px] truncate">
-                {authUser ? authUser.email : 'ورود / سینک'}
+              <Cloud
+                className={`w-3.5 h-3.5 ${
+                  authUser ? 'text-[var(--accent-blue)]' : 'text-[var(--label-secondary)]'
+                }`}
+                strokeWidth={1.75}
+              />
+              <span className="max-w-[120px] truncate hidden sm:inline">
+                {authUser ? authUser.email : 'ورود'}
               </span>
             </button>
 
@@ -1525,15 +1550,29 @@ export default function App() {
               type="button"
               data-testid="duo-theme-toggle-btn"
               onClick={() => setDuoTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
-              className="duo-btn duo-btn-neutral p-1.5"
+              className="duo-btn duo-btn-neutral w-8 h-8 p-0"
               title={duoTheme === 'light' ? 'تغییر به تم تاریک' : 'تغییر به تم روشن'}
               aria-label="تغییر تم"
             >
-              {duoTheme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+              {duoTheme === 'light' ? (
+                <Moon className="w-4 h-4" strokeWidth={1.75} />
+              ) : (
+                <Sun className="w-4 h-4" strokeWidth={1.75} />
+              )}
+            </button>
+
+            <button
+              type="button"
+              data-testid="header-start-duo-practice-btn"
+              onClick={() => setActiveNav('duopractice')}
+              className="duo-btn hig-btn-primary px-3.5 py-1.5 text-xs"
+            >
+              <Target className="w-3.5 h-3.5" strokeWidth={2} />
+              <span>شروع تمرین</span>
             </button>
           </div>
 
-          {/* COMPACT BROWSER TOOLBAR LEITNER POPUP WIDGET IN TOP-RIGHT CORNER */}
+          {/* COMPACT FROSTED GLASS TOOLBAR LEITNER POPOVER */}
           {toolbarPopupOpen && (() => {
             const activeDeck = cards.filter((c) => c.status !== 'ignored');
             const filteredDeck =
@@ -1547,62 +1586,68 @@ export default function App() {
               <div
                 data-testid="toolbar-leitner-popup-drawer"
                 dir="rtl"
-                className="fixed top-16 right-6 z-50 w-[395px] duo-card overflow-hidden flex flex-col"
+                className="fixed top-[68px] right-4 sm:right-6 z-50 w-[372px] max-w-[calc(100vw-2rem)] hig-glass-popover overflow-hidden flex flex-col"
               >
-                {/* Popup Header */}
-                <div className="px-4 py-3 duo-surface-secondary border-b-2 duo-border-color flex items-center justify-between">
-                  <div className="flex items-center gap-2" dir="ltr">
+                {/* Popover Header */}
+                <div className="px-4 py-3 border-b duo-border-color flex items-center justify-between">
+                  <div className="flex items-center gap-2.5" dir="ltr">
                     <BrandLogo size={28} />
                     <div>
-                      <div className="text-[10px] font-black tracking-widest text-[#1CB0F6]">
-                        CUNT ACADEMY
+                      <div className="text-[12.5px] font-semibold duo-text-main leading-tight">
+                        Cunt Academy
                       </div>
-                      <div className="text-xs font-extrabold">Leitner &amp; Anki Popup</div>
+                      <div className="text-[11px] duo-text-muted leading-tight">
+                        {authUser ? 'همگام‌سازی فعال' : 'مرور سریع لایتنر'}
+                      </div>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="px-2 py-0.5 rounded-xl bg-[#58CC02] text-white text-[10px] font-black">
-                      {authUser ? '☁ سینک فعال' : '☁ آماده سینک'}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setToolbarPopupOpen(false)}
-                      className="duo-btn duo-btn-neutral w-7 h-7 text-xs font-black"
-                    >
-                      ✕
-                    </button>
+                  <button
+                    type="button"
+                    onClick={() => setToolbarPopupOpen(false)}
+                    className="duo-btn duo-btn-neutral w-7 h-7 p-0 text-xs"
+                    aria-label="بستن"
+                  >
+                    <X className="w-3.5 h-3.5" strokeWidth={2} />
+                  </button>
+                </div>
+
+                {/* Inset Tabular Counters */}
+                <div className="grid grid-cols-4 gap-2 px-4 py-3 border-b duo-border-color text-center">
+                  <div>
+                    <div className="text-[15px] font-semibold tabular-nums text-[var(--accent-blue)]">
+                      {ankiCounts.newCount}
+                    </div>
+                    <div className="text-[10.5px] duo-text-muted">جدید</div>
+                  </div>
+                  <div>
+                    <div className="text-[15px] font-semibold tabular-nums text-[var(--status-orange-text)]">
+                      {ankiCounts.learningCount}
+                    </div>
+                    <div className="text-[10.5px] duo-text-muted">یادگیری</div>
+                  </div>
+                  <div>
+                    <div className="text-[15px] font-semibold tabular-nums text-[var(--status-green-text)]">
+                      {ankiCounts.reviewDueCount}
+                    </div>
+                    <div className="text-[10.5px] duo-text-muted">مرور</div>
+                  </div>
+                  <div>
+                    <div className="text-[15px] font-semibold tabular-nums duo-text-main">
+                      {pipelineCounts.learnedCount}
+                    </div>
+                    <div className="text-[10.5px] duo-text-muted">مسلط</div>
                   </div>
                 </div>
 
-                {/* Anki Counters Strip */}
-                <div className="grid grid-cols-4 gap-2 p-3 duo-surface-secondary border-b-2 duo-border-color text-center">
-                  <div className="p-1.5 rounded-xl duo-surface-main border-2 duo-border-color">
-                    <div className="text-xs font-black font-mono text-[#1CB0F6]">{ankiCounts.newCount}</div>
-                    <div className="text-[9px] font-bold duo-text-muted">جدید (New)</div>
-                  </div>
-                  <div className="p-1.5 rounded-xl duo-surface-main border-2 duo-border-color">
-                    <div className="text-xs font-black font-mono text-[#FF9600]">{ankiCounts.learningCount}</div>
-                    <div className="text-[9px] font-bold duo-text-muted">در حال یادگیری</div>
-                  </div>
-                  <div className="p-1.5 rounded-xl duo-surface-main border-2 duo-border-color">
-                    <div className="text-xs font-black font-mono text-[#58CC02]">{ankiCounts.reviewDueCount}</div>
-                    <div className="text-[9px] font-bold duo-text-muted">مرور امروز</div>
-                  </div>
-                  <div className="p-1.5 rounded-xl duo-surface-main border-2 duo-border-color">
-                    <div className="text-xs font-black font-mono text-[#CE82FF]">{pipelineCounts.learnedCount}</div>
-                    <div className="text-[9px] font-bold duo-text-muted">تثبیت‌شده ★</div>
-                  </div>
-                </div>
-
-                {/* 5-Box Leitner Mini Filter Chips */}
-                <div className="px-3 py-2 duo-surface-main border-b-2 duo-border-color flex items-center gap-1.5 overflow-x-auto">
+                {/* Segmented Box Filter */}
+                <div className="px-4 py-2.5 border-b duo-border-color flex flex-wrap items-center gap-1">
                   {[
                     { box: 0, label: `همه (${activeDeck.length})` },
-                    { box: 1, label: 'جعبه ۱' },
-                    { box: 2, label: 'جعبه ۲' },
-                    { box: 3, label: 'جعبه ۳' },
-                    { box: 4, label: 'جعبه ۴' },
-                    { box: 5, label: 'جعبه ۵' },
+                    { box: 1, label: '۱' },
+                    { box: 2, label: '۲' },
+                    { box: 3, label: '۳' },
+                    { box: 4, label: '۴' },
+                    { box: 5, label: '۵' },
                   ].map((item) => (
                     <button
                       key={item.box}
@@ -1611,10 +1656,8 @@ export default function App() {
                         setPopupBoxFilter(item.box);
                         setPopupFlipped(false);
                       }}
-                      className={`px-2.5 py-1 rounded-xl text-[10px] font-black whitespace-nowrap border-2 transition-colors ${
-                        popupBoxFilter === item.box
-                          ? 'bg-[#1CB0F6] border-[#1899D6] text-white'
-                          : 'duo-surface-secondary duo-border-color'
+                      className={`hig-segmented-btn tabular-nums px-2.5 py-1 text-[11px] ${
+                        popupBoxFilter === item.box ? 'is-active' : ''
                       }`}
                     >
                       {item.label}
@@ -1622,28 +1665,32 @@ export default function App() {
                   ))}
                 </div>
 
-                {/* Compact Flashcard Area */}
-                <div className="p-3.5 space-y-3 duo-surface-main max-h-[380px] overflow-y-auto">
+                {/* Opaque Reading Area for Active Flashcard */}
+                <div className="p-4 space-y-3 bg-[var(--bg-surface-primary)] max-h-[380px] overflow-y-auto">
                   {currentPopupCard ? (
-                    <div className="p-4 rounded-2xl duo-surface-secondary border-2 border-b-4 duo-border-color space-y-3">
-                      <div className="flex items-center justify-between text-[10px]">
-                        <span className="px-2.5 py-0.5 rounded-lg bg-[#CE82FF] text-white font-black">
-                          جعبه {currentPopupCard.box} لایتنر
+                    <div className="p-4 rounded-[14px] bg-[var(--bg-surface-secondary)] space-y-3">
+                      <div className="flex items-center justify-between text-[11px] duo-text-muted">
+                        <span className="font-medium tabular-nums">
+                          جعبه {currentPopupCard.box} · {currentPopupCard.cefr}
                         </span>
-                        <span dir="ltr" className="font-mono font-bold duo-text-muted">
-                          {currentPopupCard.cefr} • {currentPopupCard.freqTag}
+                        <span dir="ltr" className="tabular-nums">
+                          {currentPopupCard.freqTag}
                         </span>
                       </div>
 
                       <div className="text-center py-2" dir="ltr">
-                        <div className="text-xl font-black">{currentPopupCard.word}</div>
-                        <div className="text-xs font-mono duo-text-muted">{currentPopupCard.phonetic}</div>
+                        <div className="text-[20px] font-semibold tracking-[-0.015em] duo-text-main">
+                          {currentPopupCard.word}
+                        </div>
+                        <div className="text-[12px] duo-text-muted mt-0.5">
+                          {currentPopupCard.phonetic}
+                        </div>
                       </div>
 
                       {currentPopupCard.contextSentenceEn && (
                         <div
                           dir="ltr"
-                          className="p-2.5 rounded-xl duo-surface-main border-2 duo-border-color text-xs font-bold text-center"
+                          className="p-3 rounded-[10px] bg-[var(--bg-surface-primary)] text-[12.5px] leading-relaxed text-center duo-text-main"
                         >
                           {currentPopupCard.contextSentenceEn}
                         </div>
@@ -1654,26 +1701,22 @@ export default function App() {
                           type="button"
                           data-testid="popup-show-answer-btn"
                           onClick={() => setPopupFlipped(true)}
-                          className="duo-btn duo-btn-blue w-full py-2.5 text-xs"
+                          className="duo-btn hig-btn-primary w-full py-2.5 text-[13px]"
                         >
-                          👁 نمایش پشت کارت (معانی کامل + جملات کاربردی)
+                          نمایش پشت کارت
                         </button>
                       ) : (
-                        <div className="space-y-2.5 pt-2 border-t-2 duo-border-color">
-                          <div className="text-center text-base font-black text-[#58CC02]">
+                        <div className="space-y-3 pt-3 border-t duo-border-color">
+                          <div className="text-center text-[16px] font-semibold text-[var(--accent-blue)]">
                             {currentPopupCard.translationFa}
                           </div>
 
-                          {/* Multi-POS Meanings on Popup Card Back */}
                           {currentPopupCard.posEntries && currentPopupCard.posEntries.length > 0 && (
-                            <div className="p-2.5 rounded-xl duo-surface-main border-2 duo-border-color space-y-1 text-[11px]">
-                              <div className="font-black text-[#1CB0F6] text-[10px]">
-                                📚 معانی مختلف به تفکیک نقش دستوری:
-                              </div>
+                            <div className="p-3 rounded-[10px] bg-[var(--bg-surface-primary)] space-y-1.5 text-[12px]">
                               {currentPopupCard.posEntries.map((pe, idx) => (
                                 <div key={idx} className="flex items-baseline justify-between gap-2">
-                                  <span className="font-bold">{pe.terms.join('، ')}</span>
-                                  <span dir="ltr" className="font-mono text-[10px] text-[#58CC02] font-black">
+                                  <span className="font-medium duo-text-main">{pe.terms.join('، ')}</span>
+                                  <span dir="ltr" className="text-[11px] duo-text-muted shrink-0">
                                     {pe.pos}
                                   </span>
                                 </div>
@@ -1682,41 +1725,31 @@ export default function App() {
                           )}
 
                           {currentPopupCard.aiExplanationFa && (
-                            <div className="p-2.5 rounded-xl duo-surface-main border-2 duo-border-color text-[11px] font-bold leading-relaxed">
-                              ✨ {currentPopupCard.aiExplanationFa}
+                            <div className="p-3 rounded-[10px] bg-[var(--bg-surface-primary)] text-[12px] leading-relaxed duo-text-main">
+                              {currentPopupCard.aiExplanationFa}
                             </div>
                           )}
 
-                          {/* Usage Example Sentences at Bottom of Popup Card Back */}
                           {(currentPopupCard.contextSentenceFa ||
                             (currentPopupCard.tatoebaExamples &&
                               currentPopupCard.tatoebaExamples.length > 0)) && (
-                            <div className="p-2.5 rounded-xl duo-surface-main border-2 duo-border-color space-y-1.5 text-[11px]">
-                              <div className="font-black text-[#CE82FF] text-[10px]">
-                                💬 جملات نمونه کاربردی با این معنی:
-                              </div>
+                            <div className="p-3 rounded-[10px] bg-[var(--bg-surface-primary)] space-y-2 text-[12px]">
                               {currentPopupCard.contextSentenceEn && (
                                 <div className="space-y-0.5">
-                                  <div dir="ltr" className="text-left font-bold text-[10.5px]">
-                                    • &ldquo;{currentPopupCard.contextSentenceEn}&rdquo;
+                                  <div dir="ltr" className="text-left font-medium duo-text-main">
+                                    {currentPopupCard.contextSentenceEn}
                                   </div>
                                   {currentPopupCard.contextSentenceFa && (
-                                    <div className="text-[#FF9600] font-bold text-[10.5px]">
-                                      {currentPopupCard.contextSentenceFa}
-                                    </div>
+                                    <div className="duo-text-muted">{currentPopupCard.contextSentenceFa}</div>
                                   )}
                                 </div>
                               )}
                               {currentPopupCard.tatoebaExamples?.slice(0, 2).map((ex, i) => (
-                                <div key={i} className="space-y-0.5 pt-1 border-t duo-border-color">
-                                  <div dir="ltr" className="text-left font-bold text-[10.5px]">
-                                    • &ldquo;{ex.en}&rdquo;
+                                <div key={i} className="space-y-0.5 pt-2 border-t duo-border-color">
+                                  <div dir="ltr" className="text-left font-medium duo-text-main">
+                                    {ex.en}
                                   </div>
-                                  {ex.fa && (
-                                    <div className="text-[#FF9600] font-bold text-[10.5px]">
-                                      {ex.fa}
-                                    </div>
-                                  )}
+                                  {ex.fa && <div className="duo-text-muted">{ex.fa}</div>}
                                 </div>
                               ))}
                             </div>
@@ -1729,9 +1762,9 @@ export default function App() {
                                 handleGradeCard(currentPopupCard.id, 'again');
                                 setPopupFlipped(false);
                               }}
-                              className="duo-btn duo-btn-red py-1.5 text-[10px]"
+                              className="duo-btn duo-btn-red py-2 text-[11px] tabular-nums"
                             >
-                              Again &lt;10m
+                              Again
                             </button>
                             <button
                               type="button"
@@ -1739,9 +1772,9 @@ export default function App() {
                                 handleGradeCard(currentPopupCard.id, 'hard');
                                 setPopupFlipped(false);
                               }}
-                              className="duo-btn duo-btn-orange py-1.5 text-[10px]"
+                              className="duo-btn duo-btn-orange py-2 text-[11px] tabular-nums"
                             >
-                              Hard 1d
+                              Hard
                             </button>
                             <button
                               type="button"
@@ -1749,9 +1782,9 @@ export default function App() {
                                 handleGradeCard(currentPopupCard.id, 'good');
                                 setPopupFlipped(false);
                               }}
-                              className="duo-btn duo-btn-green py-1.5 text-[10px]"
+                              className="duo-btn hig-btn-tinted py-2 text-[11px] tabular-nums"
                             >
-                              Good 4d
+                              Good
                             </button>
                             <button
                               type="button"
@@ -1759,31 +1792,36 @@ export default function App() {
                                 handleGradeCard(currentPopupCard.id, 'easy');
                                 setPopupFlipped(false);
                               }}
-                              className="duo-btn duo-btn-blue py-1.5 text-[10px]"
+                              className="duo-btn duo-btn-neutral py-2 text-[11px] tabular-nums"
                             >
-                              Easy 7d
+                              Easy
                             </button>
                           </div>
                         </div>
                       )}
                     </div>
                   ) : (
-                    <div className="p-4 text-center text-xs font-bold duo-text-muted">
-                      تمام کارت‌های این جعبه مرور شده‌اند!
+                    <div className="py-8 text-center space-y-1">
+                      <div className="text-[14px] font-semibold duo-text-main">
+                        همه کارت‌ها مرور شدند
+                      </div>
+                      <div className="text-[12px] duo-text-muted">
+                        این جعبه فعلاً کارت سررسید ندارد.
+                      </div>
                     </div>
                   )}
                 </div>
 
-                {/* Bottom Direct Website Link & Full Portal Footer */}
-                <div className="p-3 duo-surface-secondary border-t-2 duo-border-color flex items-center gap-2">
+                {/* Popover Footer */}
+                <div className="p-3 border-t duo-border-color flex items-center gap-2">
                   <a
                     href="https://cunt-academy.netlify.app/"
                     target="_blank"
                     rel="noopener noreferrer"
                     data-testid="popup-direct-website-link"
-                    className="duo-btn duo-btn-green flex-1 py-2 px-3 text-[11px] text-center"
+                    className="duo-btn hig-btn-tinted flex-1 py-2 px-3 text-[12px]"
                   >
-                    🌐 ورود مستقیم به سایت اصلی Cunt Academy ↗
+                    ورود به سایت اصلی ↗
                   </a>
                   <button
                     type="button"
@@ -1791,9 +1829,9 @@ export default function App() {
                       setToolbarPopupOpen(false);
                       setActiveNav('phrasepump');
                     }}
-                    className="duo-btn duo-btn-neutral py-2 px-3 text-[11px]"
+                    className="duo-btn duo-btn-neutral py-2 px-3 text-[12px]"
                   >
-                    🪭 پنل کامل
+                    پنل کامل
                   </button>
                 </div>
               </div>
@@ -1907,9 +1945,8 @@ export default function App() {
           role="status"
           dir="rtl"
           data-testid="delete-toast"
-          className="fixed bottom-5 right-5 z-[100] px-4 py-2.5 rounded-2xl bg-[#131F24] border-2 border-[#FF4B4B]/60 text-white text-xs font-extrabold shadow-xl flex items-center gap-2"
+          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] px-4 py-2.5 rounded-full hig-glass-popover text-[var(--label-primary)] text-[12.5px] font-medium flex items-center gap-2"
         >
-          <span>🗑</span>
           <span>{deleteToast}</span>
         </div>
       )}

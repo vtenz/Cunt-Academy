@@ -250,26 +250,28 @@ export const CloudAccountModal: React.FC<CloudAccountModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-black/35 dark:bg-black/60 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto"
       onClick={onClose}
     >
       <div
         dir="rtl"
+        role="dialog"
+        aria-modal="true"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl duo-card overflow-hidden"
+        className="w-full max-w-2xl hig-sheet overflow-hidden flex flex-col max-h-[90vh]"
       >
-        {/* Modal Header */}
-        <div className="px-6 py-4 duo-surface-secondary border-b duo-border flex items-center justify-between gap-3">
+        {/* Sheet Header */}
+        <div className="px-6 py-4 hig-glass-chrome border-b border-[var(--separator)] flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
-              {activeTab === 'ai' ? <Cpu className="w-5 h-5" /> : <Cloud className="w-5 h-5" />}
+            <div className="w-9 h-9 rounded-[10px] bg-[var(--accent-blue)] text-white flex items-center justify-center shrink-0">
+              {activeTab === 'ai' ? <Cpu className="w-[18px] h-[18px]" strokeWidth={1.75} /> : <Cloud className="w-[18px] h-[18px]" strokeWidth={1.75} />}
             </div>
             <div className="min-w-0">
-              <h2 className="text-sm font-extrabold duo-text-main truncate">
-                تنظیمات هوش مصنوعی اختصاصی و همگام‌سازی اکستنشن
+              <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-[var(--label-primary)] truncate">
+                هوش مصنوعی و همگام‌سازی
               </h2>
-              <p className="text-[11px] duo-text-muted truncate">
-                اتصال مستقیم مرورگر و اکستنشن یوتیوب به هر پرووایدر دلخواه (بدون وابستگی به سرور Preview)
+              <p className="text-[12px] text-[var(--label-secondary)] truncate">
+                اتصال مستقیم مرورگر و اکستنشن به پرووایدر AI و حساب ابری
               </p>
             </div>
           </div>
@@ -277,71 +279,64 @@ export const CloudAccountModal: React.FC<CloudAccountModalProps> = ({
             type="button"
             onClick={onClose}
             data-testid="close-cloud-modal-btn"
-            className="duo-btn duo-btn-neutral p-2"
+            className="w-8 h-8 rounded-full bg-[var(--bg-surface-secondary)] hover:bg-[var(--bg-surface-tertiary)] text-[var(--label-secondary)] hover:text-[var(--label-primary)] flex items-center justify-center transition-colors shrink-0"
             aria-label="بستن"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" strokeWidth={1.75} />
           </button>
         </div>
 
-        {/* Clean Tab Bar */}
-        <div className="px-6 pt-3 pb-0 duo-surface-main border-b duo-border flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setActiveTab('ai')}
-            className={`px-3.5 py-2.5 text-xs font-bold border-b-2 transition-colors flex items-center gap-2 ${
-              activeTab === 'ai'
-                ? 'border-indigo-500 text-indigo-500'
-                : 'border-transparent duo-text-muted hover:text-[var(--duo-text-main)]'
-            }`}
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>هوش مصنوعی (BYO API Key)</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('sync')}
-            className={`px-3.5 py-2.5 text-xs font-bold border-b-2 transition-colors flex items-center gap-2 ${
-              activeTab === 'sync'
-                ? 'border-indigo-500 text-indigo-500'
-                : 'border-transparent duo-text-muted hover:text-[var(--duo-text-main)]'
-            }`}
-          >
-            <Cloud className="w-3.5 h-3.5" />
-            <span>اکانت و سینک اکستنشن</span>
-            {extensionBridgeConnected && (
-              <span className="w-2 h-2 rounded-full bg-emerald-500" title="پل ارتباطی اکستنشن فعال است" />
-            )}
-          </button>
+        {/* Apple Segmented Control Tab Bar */}
+        <div className="px-6 pt-4 pb-2 shrink-0">
+          <div className="hig-segmented w-full">
+            <button
+              type="button"
+              onClick={() => setActiveTab('ai')}
+              className={`hig-segmented-btn flex-1 justify-center ${activeTab === 'ai' ? 'is-active' : ''}`}
+            >
+              <Sparkles className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <span>هوش مصنوعی (API Key)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('sync')}
+              className={`hig-segmented-btn flex-1 justify-center ${activeTab === 'sync' ? 'is-active' : ''}`}
+            >
+              <Cloud className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <span>حساب و سینک اکستنشن</span>
+              {extensionBridgeConnected && (
+                <span className="w-2 h-2 rounded-full bg-[var(--status-green)]" title="پل ارتباطی اکستنشن فعال است" />
+              )}
+            </button>
+          </div>
         </div>
 
-        <div className="p-5 space-y-3.5 max-h-[82vh] overflow-y-auto">
+        <div className="px-6 py-4 space-y-5 overflow-y-auto flex-1">
           {activeTab === 'ai' && (
-            <div data-testid="gemini-connection-section" className="space-y-3">
-              {/* Honest Status Banner */}
+            <div data-testid="gemini-connection-section" className="space-y-4">
+              {/* Honest Status Header */}
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="text-xs font-bold duo-text-main flex items-center gap-2">
-                  <Cpu className="w-4 h-4 text-indigo-500" />
-                  <span>پرووایدر هوش مصنوعی دلخواه خود را انتخاب کنید:</span>
-                </div>
+                <span className="text-[13px] font-semibold text-[var(--label-primary)]">
+                  پرووایدر هوش مصنوعی
+                </span>
                 <span
                   data-testid="gemini-verified-badge"
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1.5 border ${
+                  className={`inline-flex items-center gap-1.5 text-[12px] font-medium px-2.5 py-1 rounded-full ${
                     !hasKey
-                      ? 'bg-amber-500/10 border-amber-500/30 text-amber-500'
+                      ? 'bg-[var(--status-orange-tint)] text-[var(--status-orange-text)]'
                       : aiCfg.verified
-                        ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-500'
+                        ? 'bg-[var(--status-green-tint)] text-[var(--status-green-text)]'
                         : aiCfg.lastError
-                          ? 'bg-rose-500/10 border-rose-500/30 text-rose-500'
-                          : 'bg-sky-500/10 border-sky-500/30 text-sky-500'
+                          ? 'bg-[var(--status-red-tint)] text-[var(--status-red-text)]'
+                          : 'bg-[var(--accent-tint)] text-[var(--accent-blue)]'
                   }`}
                 >
                   {aiCfg.verified ? (
-                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.75} />
                   ) : (
-                    <AlertTriangle className="w-3.5 h-3.5" />
+                    <AlertTriangle className="w-3.5 h-3.5" strokeWidth={1.75} />
                   )}
-                  <span>
+                  <span className="tabular-nums">
                     {!hasKey
                       ? 'کلید API ثبت نشده'
                       : aiCfg.verified
@@ -362,14 +357,16 @@ export const CloudAccountModal: React.FC<CloudAccountModalProps> = ({
                       key={preset.id}
                       type="button"
                       onClick={() => handleSelectProvider(preset.id)}
-                      className={`p-3 rounded-xl border text-left transition-all ${
+                      className={`p-3 rounded-[12px] border text-left transition-all ${
                         selected
-                          ? 'border-indigo-500 bg-indigo-500/10 duo-text-main'
-                          : 'duo-border duo-surface-secondary duo-text-muted hover:border-indigo-400/50'
+                          ? 'border-[var(--accent-blue)] bg-[var(--accent-tint)]'
+                          : 'border-[var(--separator)] bg-[var(--bg-surface-secondary)] hover:bg-[var(--bg-surface-tertiary)]'
                       }`}
                     >
-                      <div className="text-xs font-bold duo-text-main">{preset.shortLabel}</div>
-                      <div className="text-[10px] font-mono duo-text-muted truncate mt-0.5">
+                      <div className={`text-[13px] font-semibold ${selected ? 'text-[var(--accent-blue)]' : 'text-[var(--label-primary)]'}`}>
+                        {preset.shortLabel}
+                      </div>
+                      <div className="text-[11px] font-mono text-[var(--label-secondary)] truncate mt-0.5">
                         {preset.defaultModel || 'Any OpenAI API'}
                       </div>
                     </button>
@@ -378,413 +375,429 @@ export const CloudAccountModal: React.FC<CloudAccountModalProps> = ({
               </div>
 
               {/* Selected Provider Hint */}
-              <div className="p-3.5 rounded-xl duo-card-subtle flex flex-wrap items-center justify-between gap-2 text-[11px] duo-text-muted">
+              <div className="px-4 py-3 rounded-[12px] bg-[var(--bg-surface-secondary)] flex flex-wrap items-center justify-between gap-2 text-[12px] text-[var(--label-secondary)]">
                 <span className="leading-relaxed">{activePreset.noteFa}</span>
                 {activePreset.docsUrl && (
                   <a
                     href={activePreset.docsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-indigo-500 font-bold hover:underline shrink-0"
+                    className="inline-flex items-center gap-1 text-[var(--accent-blue)] font-medium hover:underline shrink-0"
                   >
                     <span>دریافت کلید {activePreset.shortLabel}</span>
-                    <ExternalLink className="w-3 h-3" />
+                    <ExternalLink className="w-3 h-3" strokeWidth={1.75} />
                   </a>
                 )}
               </div>
 
-              {/* API Key Input */}
-              <div className="space-y-1.5">
-                <label className="block text-xs font-bold duo-text-main">
-                  کلید API ({activePreset.shortLabel})
-                </label>
-                <div className="flex items-center gap-2">
-                  <div className="relative flex-1">
-                    <input
-                      type={showApiKey ? 'text' : 'password'}
-                      dir="ltr"
-                      value={apiKeyDraft}
-                      onChange={(e) => setApiKeyDraft(e.target.value)}
-                      placeholder={activePreset.keyPlaceholder}
-                      data-testid="extension-gemini-key-sync-input"
-                      className="w-full duo-surface-main border duo-border rounded-xl px-3.5 py-2.5 pl-10 text-xs font-mono duo-text-main focus:outline-none focus:border-indigo-500"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowApiKey((p) => !p)}
-                      className="absolute left-2.5 top-1/2 -translate-y-1/2 duo-text-muted hover:text-indigo-500"
-                      aria-label="نمایش یا مخفی‌سازی کلید"
-                    >
-                      {showApiKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
+              {/* Inset Grouped Credentials */}
+              <div className="hig-inset-group">
+                <div className="px-4 py-3 space-y-2 border-b border-[var(--separator)]">
+                  <label className="block text-[12px] font-medium text-[var(--label-secondary)]">
+                    کلید API ({activePreset.shortLabel})
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <div className="relative flex-1">
+                      <input
+                        type={showApiKey ? 'text' : 'password'}
+                        dir="ltr"
+                        value={apiKeyDraft}
+                        onChange={(e) => setApiKeyDraft(e.target.value)}
+                        placeholder={activePreset.keyPlaceholder}
+                        data-testid="extension-gemini-key-sync-input"
+                        className="w-full hig-input pl-10 font-mono text-[13px]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowApiKey((p) => !p)}
+                        className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--label-secondary)] hover:text-[var(--accent-blue)]"
+                        aria-label="نمایش یا مخفی‌سازی کلید"
+                      >
+                        {showApiKey ? <EyeOff className="w-4 h-4" strokeWidth={1.75} /> : <Eye className="w-4 h-4" strokeWidth={1.75} />}
+                      </button>
+                    </div>
+                    {hasKey && (
+                      <button
+                        type="button"
+                        onClick={handleClearAiKey}
+                        className="hig-btn-destructive px-3 h-9"
+                        title="پاک کردن کلید API"
+                      >
+                        <Trash2 className="w-4 h-4" strokeWidth={1.75} />
+                      </button>
+                    )}
                   </div>
-                  {hasKey && (
-                    <button
-                      type="button"
-                      onClick={handleClearAiKey}
-                      className="duo-btn duo-btn-neutral p-2.5 text-rose-500 hover:border-rose-500/40"
-                      title="پاک کردن کلید API"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  )}
                 </div>
-              </div>
 
-              {/* Model & Base URL Inputs */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" dir="ltr">
-                <div className="space-y-1.5">
-                  <label className="block text-[11px] font-bold duo-text-main">Model Name</label>
-                  <input
-                    type="text"
-                    value={modelDraft}
-                    onChange={(e) => setModelDraft(e.target.value)}
-                    placeholder={activePreset.defaultModel || 'e.g. gpt-4o-mini'}
-                    className="w-full duo-surface-main border duo-border rounded-xl px-3 py-2 text-xs font-mono duo-text-main focus:outline-none focus:border-indigo-500"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label className="block text-[11px] font-bold duo-text-main">Base URL</label>
-                  <input
-                    type="url"
-                    value={baseUrlDraft}
-                    onChange={(e) => setBaseUrlDraft(e.target.value)}
-                    placeholder={activePreset.baseUrl || 'https://api.example.com/v1'}
-                    className="w-full duo-surface-main border duo-border rounded-xl px-3 py-2 text-xs font-mono duo-text-main focus:outline-none focus:border-indigo-500"
-                  />
-                </div>
-              </div>
-
-              {/* Quick Model Suggestions */}
-              {activePreset.suggestedModels.length > 0 && (
-                <div className="flex flex-wrap items-center gap-1.5" dir="ltr">
-                  <span className="text-[10px] duo-text-muted font-semibold mr-1">Suggestions:</span>
-                  {activePreset.suggestedModels.map((m) => (
-                    <button
-                      key={m}
-                      type="button"
-                      onClick={() => setModelDraft(m)}
-                      className={`px-2 py-1 rounded-lg border text-[10px] font-mono transition-colors ${
-                        modelDraft === m
-                          ? 'border-indigo-500 bg-indigo-500/10 text-indigo-400 font-bold'
-                          : 'duo-border duo-surface-secondary duo-text-muted hover:text-[var(--duo-text-main)]'
-                      }`}
-                    >
-                      {m}
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {/* Feature Toggles */}
-              <div className="space-y-2 pt-1">
-                <div className="flex flex-wrap items-center gap-5 text-xs font-semibold duo-text-main">
-                  <label className="inline-flex items-center gap-2 cursor-pointer">
+                <div className="px-4 py-3 grid grid-cols-1 sm:grid-cols-2 gap-3" dir="ltr">
+                  <div className="space-y-1.5">
+                    <label className="block text-[11px] font-medium text-[var(--label-secondary)]">Model Name</label>
                     <input
-                      type="checkbox"
-                      checked={subToggleDraft}
-                      onChange={(e) => setSubToggleDraft(e.target.checked)}
-                      className="accent-indigo-500 w-4 h-4 rounded"
+                      type="text"
+                      value={modelDraft}
+                      onChange={(e) => setModelDraft(e.target.value)}
+                      placeholder={activePreset.defaultModel || 'e.g. gpt-4o-mini'}
+                      className="w-full hig-input font-mono text-[12px]"
                     />
-                    <span>دکمه ترجمه یکجای زیرنویس با AI</span>
-                  </label>
-                  <label className="inline-flex items-center gap-2 cursor-pointer">
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="block text-[11px] font-medium text-[var(--label-secondary)]">Base URL</label>
                     <input
-                      type="checkbox"
-                      checked={dictToggleDraft}
-                      onChange={(e) => setDictToggleDraft(e.target.checked)}
-                      className="accent-indigo-500 w-4 h-4 rounded"
+                      type="url"
+                      value={baseUrlDraft}
+                      onChange={(e) => setBaseUrlDraft(e.target.value)}
+                      placeholder={activePreset.baseUrl || 'https://api.example.com/v1'}
+                      className="w-full hig-input font-mono text-[12px]"
                     />
-                    <span>دکمه‌های تحلیل و فلش‌کارت حرفه‌ای AI</span>
-                  </label>
+                  </div>
                 </div>
-                <p className="text-[11px] duo-text-muted leading-relaxed">
-                  کلیک روی کلمه، هاور و ترجمه سریع اولیه همیشه از دیکشنری رایگان استفاده می‌کنند تا سهمیه API Key شما فقط با زدن دکمه‌های AI مصرف شود.
-                </p>
+
+                {activePreset.suggestedModels.length > 0 && (
+                  <div className="px-4 pb-3 flex flex-wrap items-center gap-1.5" dir="ltr">
+                    <span className="text-[11px] text-[var(--label-tertiary)] font-medium mr-1">Suggested:</span>
+                    {activePreset.suggestedModels.map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => setModelDraft(m)}
+                        className={`px-2 py-1 rounded-[7px] text-[11px] font-mono transition-colors ${
+                          modelDraft === m
+                            ? 'bg-[var(--accent-tint)] text-[var(--accent-blue)] font-semibold'
+                            : 'bg-[var(--bg-surface-secondary)] text-[var(--label-secondary)] hover:text-[var(--label-primary)]'
+                        }`}
+                      >
+                        {m}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
 
-              {/* Test & Save Action */}
+              {/* Inset Grouped Feature Toggles */}
+              <div className="hig-inset-group">
+                <div className="hig-inset-row">
+                  <div>
+                    <div className="text-[13px] font-medium text-[var(--label-primary)]">
+                      ترجمه یکجای زیرنویس با AI
+                    </div>
+                    <div className="text-[11px] text-[var(--label-secondary)]">
+                      نمایش دکمه ترجمه کل زیرنویس ویدیو در یک درخواست
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={subToggleDraft}
+                    onClick={() => setSubToggleDraft((v) => !v)}
+                    className={`hig-toggle ${subToggleDraft ? 'is-on' : ''}`}
+                    aria-label="دکمه ترجمه یکجای زیرنویس با AI"
+                  >
+                    <span className="hig-toggle-thumb" />
+                  </button>
+                </div>
+                <div className="hig-inset-row">
+                  <div>
+                    <div className="text-[13px] font-medium text-[var(--label-primary)]">
+                      دکمه‌های تحلیل و فلش‌کارت حرفه‌ای AI
+                    </div>
+                    <div className="text-[11px] text-[var(--label-secondary)]">
+                      کلیک اولیه روی کلمه همیشه از دیکشنری رایگان استفاده می‌کند
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={dictToggleDraft}
+                    onClick={() => setDictToggleDraft((v) => !v)}
+                    className={`hig-toggle ${dictToggleDraft ? 'is-on' : ''}`}
+                    aria-label="دکمه‌های تحلیل و فلش‌کارت حرفه‌ای AI"
+                  >
+                    <span className="hig-toggle-thumb" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Single Primary Action Button */}
               <button
                 type="button"
                 onClick={handleSaveAndTestAi}
                 disabled={aiTesting}
                 data-testid="verify-gemini-key-btn"
-                className="w-full duo-btn duo-btn-purple py-2.5 px-4 text-xs"
+                className="w-full hig-btn-primary h-10 text-[14px]"
               >
-                <Sparkles className="w-4 h-4" />
+                <Sparkles className="w-4 h-4" strokeWidth={1.75} />
                 <span>
                   {aiTesting
                     ? 'در حال ارسال درخواست تست واقعی...'
-                    : 'تست واقعی و ذخیره اتصال (همگام با اکستنشن)'}
+                    : 'تست واقعی و ذخیره اتصال'}
                 </span>
               </button>
 
               {/* Honest Verification Message */}
               <div
                 data-testid="gemini-status-message"
-                className={`p-3.5 rounded-xl border text-xs font-semibold flex flex-wrap items-center justify-between gap-2 ${
+                className={`px-4 py-3 rounded-[12px] text-[13px] font-medium flex flex-wrap items-center justify-between gap-2 ${
                   !hasKey
-                    ? 'bg-amber-500/10 border-amber-500/25 text-amber-500'
+                    ? 'bg-[var(--status-orange-tint)] text-[var(--status-orange-text)]'
                     : aiCfg.verified
-                      ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-500'
+                      ? 'bg-[var(--status-green-tint)] text-[var(--status-green-text)]'
                       : aiCfg.lastError
-                        ? 'bg-rose-500/10 border-rose-500/25 text-rose-500'
-                        : 'bg-sky-500/10 border-sky-500/25 text-sky-500'
+                        ? 'bg-[var(--status-red-tint)] text-[var(--status-red-text)]'
+                        : 'bg-[var(--accent-tint)] text-[var(--accent-blue)]'
                 }`}
               >
                 <span className="leading-relaxed">{aiNotice || aiCfg.statusMessageFa}</span>
                 {hasKey && (
-                  <span dir="ltr" className="font-mono text-[10px] px-2 py-0.5 rounded-md border border-current/25">
+                  <span dir="ltr" className="font-mono text-[11px] px-2 py-0.5 rounded-full bg-black/5 dark:bg-white/10">
                     {formatAiModelBadge(aiCfg)}
                   </span>
                 )}
               </div>
 
-              <div className="flex items-start gap-2 text-[11px] duo-text-muted pt-1">
-                <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+              <div className="flex items-start gap-2 text-[12px] text-[var(--label-secondary)] px-1">
+                <ShieldCheck className="w-4 h-4 text-[var(--status-green-text)] shrink-0 mt-0.5" strokeWidth={1.75} />
                 <span>
-                  کلید شما فقط در مرورگر و اکستنشن خودتان ذخیره می‌شود و درخواست‌ها مستقیم به سرویس انتخابی ارسال می‌شوند؛ بنابراین روی Netlify، لوکال و یوتیوب دقیقاً یکسان کار می‌کند.
+                  کلید شما فقط در مرورگر و اکستنشن خودتان ذخیره می‌شود و درخواست‌ها مستقیم به سرویس انتخابی ارسال می‌شوند.
                 </span>
               </div>
             </div>
           )}
 
           {activeTab === 'sync' && (
-            <div className="space-y-4">
+            <div className="space-y-5">
               {/* Account & Bridge Section */}
-              <div className="p-4 duo-card-subtle space-y-3.5">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-xs font-bold duo-text-main">
-                    <Mail className="w-4 h-4 text-sky-500" />
-                    <span>اکانت و وضعیت پل ارتباطی اکستنشن</span>
+              <div className="hig-inset-group">
+                <div className="px-4 py-3 border-b border-[var(--separator)] flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-[13px] font-semibold text-[var(--label-primary)]">
+                    <Mail className="w-4 h-4 text-[var(--accent-blue)]" strokeWidth={1.75} />
+                    <span>حساب کاربری و پل اکستنشن</span>
                   </div>
                   <span
-                    className={`px-2.5 py-0.5 rounded-md text-[10px] font-bold border ${
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium ${
                       extensionBridgeConnected
-                        ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-500'
-                        : 'duo-border duo-text-muted'
+                        ? 'bg-[var(--status-green-tint)] text-[var(--status-green-text)]'
+                        : 'bg-[var(--bg-surface-secondary)] text-[var(--label-secondary)]'
                     }`}
                   >
+                    <span className={`w-1.5 h-1.5 rounded-full ${extensionBridgeConnected ? 'bg-[var(--status-green)]' : 'bg-[var(--label-tertiary)]'}`} />
                     {extensionBridgeConnected ? 'اکستنشن متصل است' : 'منتظر اکستنشن'}
                   </span>
                 </div>
 
-                {!user ? (
-                  <div className="space-y-3">
-                    <form
-                      onSubmit={handleDirectEmailSubmit}
-                      className="p-3.5 rounded-xl duo-surface-main border duo-border space-y-3"
-                    >
-                      <div className="text-xs font-bold duo-text-main">
-                        ورود سریع با آدرس ایمیل (سازگار با Netlify و اکستنشن):
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                        <input
-                          type="email"
-                          required
-                          dir="ltr"
-                          value={emailInput}
-                          onChange={(e) => setEmailInput(e.target.value)}
-                          placeholder="you@gmail.com"
-                          data-testid="direct-email-input"
-                          className="duo-surface-secondary border duo-border rounded-xl px-3 py-2 text-xs font-mono duo-text-main focus:outline-none focus:border-indigo-500"
-                        />
-                        <input
-                          type="text"
-                          value={nameInput}
-                          onChange={(e) => setNameInput(e.target.value)}
-                          placeholder="نام نمایشی (اختیاری)"
-                          data-testid="direct-name-input"
-                          className="duo-surface-secondary border duo-border rounded-xl px-3 py-2 text-xs duo-text-main focus:outline-none focus:border-indigo-500"
-                        />
-                        <input
-                          type="password"
-                          dir="ltr"
-                          value={passwordInput}
-                          onChange={(e) => setPasswordInput(e.target.value)}
-                          placeholder="رمز عبور (اختیاری)"
-                          data-testid="direct-password-input"
-                          className="duo-surface-secondary border duo-border rounded-xl px-3 py-2 text-xs font-mono duo-text-main focus:outline-none focus:border-indigo-500"
-                        />
-                      </div>
+                <div className="p-4 space-y-3">
+                  {!user ? (
+                    <>
+                      <form onSubmit={handleDirectEmailSubmit} className="space-y-3">
+                        <div className="text-[12px] text-[var(--label-secondary)]">
+                          ورود سریع با آدرس ایمیل برای همگام‌سازی خودکار با اکستنشن:
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                          <input
+                            type="email"
+                            required
+                            dir="ltr"
+                            value={emailInput}
+                            onChange={(e) => setEmailInput(e.target.value)}
+                            placeholder="you@gmail.com"
+                            data-testid="direct-email-input"
+                            className="hig-input font-mono text-[12px]"
+                          />
+                          <input
+                            type="text"
+                            value={nameInput}
+                            onChange={(e) => setNameInput(e.target.value)}
+                            placeholder="نام نمایشی (اختیاری)"
+                            data-testid="direct-name-input"
+                            className="hig-input text-[12px]"
+                          />
+                          <input
+                            type="password"
+                            dir="ltr"
+                            value={passwordInput}
+                            onChange={(e) => setPasswordInput(e.target.value)}
+                            placeholder="رمز عبور (اختیاری)"
+                            data-testid="direct-password-input"
+                            className="hig-input font-mono text-[12px]"
+                          />
+                        </div>
+                        <button
+                          type="submit"
+                          disabled={authLoading}
+                          data-testid="direct-email-submit-btn"
+                          className="w-full hig-btn-primary h-10 text-[13px]"
+                        >
+                          <UserPlus className="w-4 h-4" strokeWidth={1.75} />
+                          <span>ورود و فعال‌سازی همگام‌سازی</span>
+                        </button>
+                      </form>
+
                       <button
-                        type="submit"
+                        type="button"
                         disabled={authLoading}
-                        data-testid="direct-email-submit-btn"
-                        className="w-full duo-btn duo-btn-green py-2.5 px-4 text-xs"
+                        onClick={onSignInGoogle}
+                        data-testid="modal-google-signin-btn"
+                        className="w-full hig-btn-subtle h-9 text-[13px]"
                       >
-                        <UserPlus className="w-4 h-4" />
-                        <span>ورود و فعال‌سازی همگام‌سازی</span>
+                        <LogIn className="w-4 h-4" strokeWidth={1.75} />
+                        <span>
+                          {authLoading ? 'در حال اتصال به گوگل...' : 'ورود با Google Sign-In'}
+                        </span>
                       </button>
-                    </form>
-
-                    <button
-                      type="button"
-                      disabled={authLoading}
-                      onClick={onSignInGoogle}
-                      data-testid="modal-google-signin-btn"
-                      className="w-full duo-btn duo-btn-neutral py-2.5 px-4 text-xs"
-                    >
-                      <LogIn className="w-4 h-4" />
-                      <span>
-                        {authLoading ? 'در حال اتصال به گوگل...' : 'ورود با پنجره گوگل (Google Sign-In)'}
-                      </span>
-                    </button>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    <div className="p-3.5 rounded-xl duo-surface-main border duo-border flex flex-wrap items-center justify-between gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white font-bold flex items-center justify-center text-sm shrink-0">
-                          {(user.displayName || user.email || 'U').slice(0, 1).toUpperCase()}
-                        </div>
-                        <div className="min-w-0">
-                          <div className="text-xs font-bold duo-text-main truncate">
-                            {user.displayName || 'کاربر Cunt Academy'}
+                    </>
+                  ) : (
+                    <>
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-10 h-10 rounded-full bg-[var(--accent-blue)] text-white font-semibold flex items-center justify-center text-[15px] shrink-0">
+                            {(user.displayName || user.email || 'U').slice(0, 1).toUpperCase()}
                           </div>
-                          <div dir="ltr" className="text-[11px] font-mono text-emerald-500 truncate">
-                            {user.email}
+                          <div className="min-w-0">
+                            <div className="text-[14px] font-semibold text-[var(--label-primary)] truncate">
+                              {user.displayName || 'کاربر Cunt Academy'}
+                            </div>
+                            <div dir="ltr" className="text-[12px] font-mono text-[var(--label-secondary)] truncate">
+                              {user.email}
+                            </div>
                           </div>
                         </div>
+
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={onForcePushLocalToCloud}
+                            disabled={syncStatus === 'syncing'}
+                            data-testid="sync-now-modal-btn"
+                            className="hig-btn-primary h-9 px-3.5 text-[13px]"
+                          >
+                            <RefreshCw className={`w-3.5 h-3.5 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`} strokeWidth={1.75} />
+                            <span>{syncStatus === 'syncing' ? 'در حال سینک...' : 'همگام‌سازی'}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={onSignOutGoogle}
+                            data-testid="signout-account-btn"
+                            className="hig-btn-destructive h-9 px-3 text-[13px]"
+                          >
+                            <LogOut className="w-3.5 h-3.5" strokeWidth={1.75} />
+                            <span>خروج</span>
+                          </button>
+                        </div>
                       </div>
 
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={onForcePushLocalToCloud}
-                          disabled={syncStatus === 'syncing'}
-                          data-testid="sync-now-modal-btn"
-                          className="duo-btn duo-btn-green px-3 py-2 text-xs"
-                        >
-                          <RefreshCw className={`w-3.5 h-3.5 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`} />
-                          <span>{syncStatus === 'syncing' ? 'در حال سینک...' : 'همگام‌سازی الان'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={onSignOutGoogle}
-                          data-testid="signout-account-btn"
-                          className="duo-btn duo-btn-neutral px-3 py-2 text-xs text-rose-500"
-                        >
-                          <LogOut className="w-3.5 h-3.5" />
-                          <span>خروج</span>
-                        </button>
+                      <div className="grid grid-cols-2 gap-2.5 pt-2 border-t border-[var(--separator)] text-[13px]">
+                        <div className="px-3 py-2.5 rounded-[10px] bg-[var(--bg-surface-secondary)] flex items-center justify-between">
+                          <span className="text-[var(--label-secondary)]">فلش‌کارت‌ها</span>
+                          <strong className="text-[var(--label-primary)] font-semibold tabular-nums">{cardsCount}</strong>
+                        </div>
+                        <div className="px-3 py-2.5 rounded-[10px] bg-[var(--bg-surface-secondary)] flex items-center justify-between">
+                          <span className="text-[var(--label-secondary)]">جملات ذخیره‌شده</span>
+                          <strong className="text-[var(--label-primary)] font-semibold tabular-nums">{sentencesCount}</strong>
+                        </div>
                       </div>
+                    </>
+                  )}
+
+                  {syncError && (
+                    <div className="px-3.5 py-2.5 rounded-[10px] bg-[var(--status-red-tint)] text-[var(--status-red-text)] text-[12px]">
+                      {syncError}
                     </div>
-
-                    <div className="grid grid-cols-2 gap-2.5 text-xs">
-                      <div className="p-2.5 rounded-xl duo-surface-main border duo-border flex items-center justify-between">
-                        <span className="duo-text-muted">فلش‌کارت‌ها</span>
-                        <strong className="text-emerald-500 font-mono">{cardsCount}</strong>
-                      </div>
-                      <div className="p-2.5 rounded-xl duo-surface-main border duo-border flex items-center justify-between">
-                        <span className="duo-text-muted">جملات ذخیره‌شده</span>
-                        <strong className="text-sky-500 font-mono">{sentencesCount}</strong>
-                      </div>
+                  )}
+                  {tokenSuccessMsg && (
+                    <div className="px-3.5 py-2.5 rounded-[10px] bg-[var(--status-green-tint)] text-[var(--status-green-text)] text-[12px] font-medium">
+                      {tokenSuccessMsg}
                     </div>
-                  </div>
-                )}
-
-                {syncError && (
-                  <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-500 text-xs">
-                    {syncError}
-                  </div>
-                )}
-                {tokenSuccessMsg && (
-                  <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 text-xs font-semibold">
-                    {tokenSuccessMsg}
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
 
               {/* Permanent Sync Code */}
-              <div className="p-4 duo-card-subtle space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-xs font-bold duo-text-main">
-                    <KeyRound className="w-4 h-4 text-amber-500" />
-                    <span>کد همگام‌سازی دائمی (شامل تنظیمات AI و کارت‌ها)</span>
+              <div className="hig-inset-group">
+                <div className="px-4 py-3 border-b border-[var(--separator)] flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-[13px] font-semibold text-[var(--label-primary)]">
+                    <KeyRound className="w-4 h-4 text-[var(--label-secondary)]" strokeWidth={1.75} />
+                    <span>کد همگام‌سازی دائمی</span>
                   </div>
                   <button
                     type="button"
                     onClick={() => setShowTokenPaste((prev) => !prev)}
-                    className="text-[11px] font-bold text-indigo-500 hover:underline"
+                    className="text-[12px] font-medium text-[var(--accent-blue)] hover:underline"
                   >
                     {showTokenPaste ? 'بستن' : 'وارد کردن کد از اکستنشن'}
                   </button>
                 </div>
 
-                {user ? (
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      readOnly
-                      dir="ltr"
-                      value={extensionSyncToken}
-                      data-testid="extension-sync-token-input"
-                      className="flex-1 duo-surface-main border duo-border rounded-xl px-3 py-2 text-xs font-mono text-amber-500 select-all focus:outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={handleCopySyncKey}
-                      data-testid="copy-extension-sync-key-btn"
-                      className="duo-btn duo-btn-yellow px-3.5 py-2 text-xs shrink-0"
-                    >
-                      {copiedSyncKey ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                      <span>{copiedSyncKey ? 'کپی شد' : 'کپی کد'}</span>
-                    </button>
-                  </div>
-                ) : (
-                  <p className="text-xs duo-text-muted">
-                    برای تولید کد انتقال خودکار کارت‌ها و تنظیمات AI به اکستنشن، ابتدا با ایمیل وارد شوید.
-                  </p>
-                )}
+                <div className="p-4 space-y-3">
+                  {user ? (
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        readOnly
+                        dir="ltr"
+                        value={extensionSyncToken}
+                        data-testid="extension-sync-token-input"
+                        className="flex-1 hig-input font-mono text-[12px] select-all"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleCopySyncKey}
+                        data-testid="copy-extension-sync-key-btn"
+                        className="hig-btn-tinted h-9 px-3.5 text-[13px] shrink-0"
+                      >
+                        {copiedSyncKey ? <Check className="w-3.5 h-3.5" strokeWidth={1.75} /> : <Copy className="w-3.5 h-3.5" strokeWidth={1.75} />}
+                        <span>{copiedSyncKey ? 'کپی شد' : 'کپی کد'}</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <p className="text-[12px] text-[var(--label-secondary)]">
+                      برای تولید کد انتقال خودکار کارت‌ها و تنظیمات AI به اکستنشن، ابتدا وارد شوید.
+                    </p>
+                  )}
 
-                {showTokenPaste && (
-                  <form
-                    onSubmit={handleSyncTokenSubmit}
-                    className="p-3 rounded-xl duo-surface-main border duo-border flex items-center gap-2"
-                  >
-                    <input
-                      type="text"
-                      dir="ltr"
-                      value={syncTokenInput}
-                      onChange={(e) => setSyncTokenInput(e.target.value)}
-                      placeholder="Paste sync code from extension..."
-                      data-testid="paste-sync-token-input"
-                      className="flex-1 duo-surface-secondary border duo-border rounded-lg px-3 py-2 text-xs font-mono duo-text-main focus:outline-none"
-                    />
-                    <button
-                      type="submit"
-                      data-testid="submit-sync-token-btn"
-                      className="duo-btn duo-btn-green px-3.5 py-2 text-xs shrink-0"
-                    >
-                      دریافت
-                    </button>
-                  </form>
-                )}
+                  {showTokenPaste && (
+                    <form onSubmit={handleSyncTokenSubmit} className="flex items-center gap-2 pt-1">
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={syncTokenInput}
+                        onChange={(e) => setSyncTokenInput(e.target.value)}
+                        placeholder="Paste sync code from extension..."
+                        data-testid="paste-sync-token-input"
+                        className="flex-1 hig-input font-mono text-[12px]"
+                      />
+                      <button
+                        type="submit"
+                        data-testid="submit-sync-token-btn"
+                        className="hig-btn-tinted h-9 px-3.5 text-[13px] shrink-0"
+                      >
+                        دریافت
+                      </button>
+                    </form>
+                  )}
+                </div>
               </div>
 
               {/* Official Public Domain */}
-              <div className="p-4 duo-card-subtle space-y-2.5">
-                <div className="flex items-center gap-2 text-xs font-bold duo-text-main">
-                  <Globe className="w-4 h-4 text-emerald-500" />
+              <div className="hig-inset-group">
+                <div className="px-4 py-3 flex items-center gap-2 border-b border-[var(--separator)] text-[13px] font-semibold text-[var(--label-primary)]">
+                  <Globe className="w-4 h-4 text-[var(--label-secondary)]" strokeWidth={1.75} />
                   <span>آدرس رسمی سایت</span>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="p-4 flex items-center gap-2">
                   <input
                     type="text"
                     readOnly
                     dir="ltr"
                     value={canonicalDomain}
                     data-testid="public-domain-input"
-                    className="flex-1 duo-surface-main border duo-border rounded-xl px-3 py-2 text-xs font-mono text-sky-500 select-all focus:outline-none"
+                    className="flex-1 hig-input font-mono text-[12px] text-[var(--accent-blue)] select-all"
                   />
                   <button
                     type="button"
                     onClick={handleCopyDomain}
                     data-testid="copy-public-domain-btn"
-                    className="duo-btn duo-btn-neutral px-3.5 py-2 text-xs shrink-0"
+                    className="hig-btn-subtle h-9 px-3.5 text-[13px] shrink-0"
                   >
-                    {copiedDomain ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedDomain ? <Check className="w-3.5 h-3.5 text-[var(--status-green-text)]" strokeWidth={1.75} /> : <Copy className="w-3.5 h-3.5" strokeWidth={1.75} />}
                     <span>{copiedDomain ? 'کپی شد' : 'کپی'}</span>
                   </button>
                 </div>

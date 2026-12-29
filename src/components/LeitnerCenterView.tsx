@@ -378,8 +378,10 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
             type="button"
             data-testid="portal-tab-phrasepump"
             onClick={() => onChangeSubView('phrasepump')}
-            className={`duo-btn px-3.5 py-2 text-xs ${
-              activeSubView === 'phrasepump' ? 'duo-btn-green' : 'duo-btn-neutral'
+            className={`px-3.5 py-2 text-xs rounded-[10px] font-semibold transition-all inline-flex items-center gap-1.5 whitespace-nowrap ${
+              activeSubView === 'phrasepump'
+                ? 'bg-[var(--accent-tint)] text-[var(--accent-blue)]'
+                : 'bg-[var(--bg-surface-secondary)] text-[var(--label-secondary)] hover:text-[var(--label-primary)]'
             }`}
           >
             <span>⚡</span>
@@ -392,20 +394,24 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
             type="button"
             data-testid="portal-tab-saved"
             onClick={() => onChangeSubView('saved')}
-            className={`duo-btn px-3.5 py-2 text-xs ${
-              activeSubView === 'saved' ? 'duo-btn-blue' : 'duo-btn-neutral'
+            className={`px-3.5 py-2 text-xs rounded-[10px] font-semibold transition-all inline-flex items-center gap-1.5 whitespace-nowrap ${
+              activeSubView === 'saved'
+                ? 'bg-[var(--accent-tint)] text-[var(--accent-blue)]'
+                : 'bg-[var(--bg-surface-secondary)] text-[var(--label-secondary)] hover:text-[var(--label-primary)]'
             }`}
           >
             <span>📚</span>
-            <span>Saved Words &amp; Back Editor ({toPersianDigits(cards.length)})</span>
+            <span className="tabular-nums">Saved Words &amp; Back Editor ({toPersianDigits(cards.length)})</span>
           </button>
 
           <button
             type="button"
             data-testid="portal-tab-drills"
             onClick={() => onChangeSubView('drills')}
-            className={`duo-btn px-3.5 py-2 text-xs ${
-              activeSubView === 'drills' ? 'duo-btn-purple' : 'duo-btn-neutral'
+            className={`px-3.5 py-2 text-xs rounded-[10px] font-semibold transition-all inline-flex items-center gap-1.5 whitespace-nowrap ${
+              activeSubView === 'drills'
+                ? 'bg-[var(--accent-tint)] text-[var(--accent-blue)]'
+                : 'bg-[var(--bg-surface-secondary)] text-[var(--label-secondary)] hover:text-[var(--label-primary)]'
             }`}
           >
             <span>🎙</span>
@@ -416,8 +422,10 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
             type="button"
             data-testid="portal-tab-settings"
             onClick={() => onChangeSubView('settings')}
-            className={`duo-btn px-3.5 py-2 text-xs ${
-              activeSubView === 'settings' ? 'duo-btn-orange' : 'duo-btn-neutral'
+            className={`px-3.5 py-2 text-xs rounded-[10px] font-semibold transition-all inline-flex items-center gap-1.5 whitespace-nowrap ${
+              activeSubView === 'settings'
+                ? 'bg-[var(--accent-tint)] text-[var(--accent-blue)]'
+                : 'bg-[var(--bg-surface-secondary)] text-[var(--label-secondary)] hover:text-[var(--label-primary)]'
             }`}
           >
             <span>⚙</span>
@@ -448,7 +456,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
               {/* Header + Authentic AnkiDroid 3-Counter Bar (New Blue / Learning Red / Review Green) */}
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-[#58CC02] border-b-4 border-[#58A700] flex items-center justify-center text-xl text-white font-black">
+                  <div className="w-12 h-12 rounded-2xl bg-[var(--accent-blue)]  flex items-center justify-center text-xl text-white font-black">
                     ★
                   </div>
                   <div>
@@ -468,13 +476,13 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                 >
                   <div className="px-2 text-center border-r-2 duo-border">
                     <span className="block text-[10px] font-bold duo-text-muted">New (جدید)</span>
-                    <strong data-testid="anki-new-count" className="text-[#1CB0F6] font-mono text-sm font-black">
+                    <strong data-testid="anki-new-count" className="text-[var(--accent-blue)] font-mono text-sm font-black">
                       {ankiCounts.newCount}
                     </strong>
                   </div>
                   <div className="px-2 text-center border-r-2 duo-border">
                     <span className="block text-[10px] font-bold duo-text-muted">Learn (در حال یادگیری)</span>
-                    <strong data-testid="anki-learning-count" className="text-[#FF4B4B] font-mono text-sm font-black">
+                    <strong data-testid="anki-learning-count" className="text-[var(--status-red-text)] font-mono text-sm font-black">
                       {ankiCounts.learningCount}
                     </strong>
                   </div>
@@ -482,7 +490,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                     <span className="block text-[10px] font-bold duo-text-muted">Due (مرور امروز)</span>
                     <strong
                       data-testid="phrasepump-urgent-count"
-                      className="text-[#58CC02] font-mono text-sm font-black"
+                      className="text-[var(--status-green-text)] font-mono text-sm font-black"
                     >
                       {ankiCounts.reviewDueCount}
                     </strong>
@@ -494,13 +502,13 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs font-black duo-text-muted" dir="rtl">
                   <span>پیشرفت مرور امروز در جعبه لایتنر:</span>
-                  <span className="text-[#58CC02]">
+                  <span className="text-[var(--status-green-text)]">
                     {toPersianDigits(todayReviewedCount)} مرور انجام شده • {toPersianDigits(pumpQueue.length)} باقی‌مانده
                   </span>
                 </div>
                 <div className="w-full h-4 rounded-full duo-surface-secondary border-2 duo-border overflow-hidden relative">
                   <div
-                    className="h-full bg-[#58CC02] rounded-full transition-all duration-300 relative"
+                    className="h-full bg-[var(--accent-blue)] rounded-full transition-all duration-300 relative"
                     style={{
                       width: `${Math.max(
                         12,
@@ -524,7 +532,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                 <div
                   dir="rtl"
                   data-testid="anki-schedule-toast"
-                  className="px-4 py-2.5 rounded-2xl bg-[#D7FFB8] dark:bg-[#132E1E] border-2 border-[#58CC02] text-[#58A700] dark:text-[#58CC02] text-xs font-black flex items-center justify-between"
+                  className="px-4 py-2.5 rounded-2xl bg-[var(--status-green-tint)] border-2 border-[var(--status-green)] text-[var(--status-green-text)] text-xs font-black flex items-center justify-between"
                 >
                   <span>{lastGradedFeedback}</span>
                   <span className="text-[11px] font-mono font-black">
@@ -581,11 +589,11 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
 
               {/* ACTIVE PRACTICE STAGE OR ANKIDROID CONGRATULATIONS SCREEN */}
               {activePumpCard && ankiNextPreview ? (
-                <div className="bg-[#0B0D14] border border-white/10 rounded-2xl p-5 space-y-4">
+                <div className="bg-[var(--bg-surface-secondary)] border border-[var(--separator)] rounded-2xl p-5 space-y-4">
                   {/* Top Card Meta Strip */}
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="px-2.5 py-0.5 rounded-full bg-violet-500/20 text-violet-300 font-bold">
+                      <span className="px-2.5 py-0.5 rounded-full bg-[var(--accent-tint)] text-[var(--accent-blue)] font-semibold tabular-nums">
                         {activePumpCard.ankiState === 'new'
                           ? 'New Card (کارت جدید)'
                           : activePumpCard.ankiState === 'relearning' || activePumpCard.ankiState === 'learning'
@@ -593,11 +601,11 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                             : `Review • فاصله فعلی: ${toPersianDigits(activePumpCard.intervalDays || 1)} روز`}{' '}
                         • Ease {Math.round((activePumpCard.easeFactor || 2.5) * 100)}%
                       </span>
-                      <span className="px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 font-mono">
+                      <span className="px-2.5 py-0.5 rounded-full bg-[var(--bg-surface-secondary)] text-[var(--label-secondary)] font-mono">
                         {activePumpCard.cefr || 'B1'} • {activePumpCard.freqTag || 'tag 2k'}
                       </span>
                       {activePumpCard.isPhrase && (
-                        <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold">
+                        <span className="px-2.5 py-0.5 rounded-full bg-[var(--status-green-tint)] text-[var(--status-green-text)] font-bold">
                           🔗 Phrasal Verb / Idiom
                         </span>
                       )}
@@ -611,14 +619,14 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                           setPumpRevealed(true);
                           openCardBackEditor(activePumpCard);
                         }}
-                        className="px-3 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-200 font-bold"
+                        className="px-3 py-1 rounded-lg bg-[var(--status-orange-tint)] hover:brightness-95 border border-[var(--separator)] text-[var(--status-orange-text)] font-bold"
                       >
                         ✏️ ویرایش پشت کارت
                       </button>
                       <button
                         type="button"
                         onClick={() => speakText(activePumpCard.contextSentenceEn || activePumpCard.word)}
-                        className="px-3 py-1 rounded-lg bg-white/10 hover:bg-white/15 text-sky-300 font-semibold"
+                        className="px-3 py-1 rounded-lg bg-[var(--bg-surface-secondary)] hover:bg-[var(--bg-surface-tertiary)] text-[var(--accent-blue)] font-semibold"
                       >
                         🔊 پخش تلفظ
                       </button>
@@ -636,23 +644,23 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                           setPumpRevealed(next);
                           if (next) speakText(activePumpCard.word);
                         }}
-                        className="cursor-pointer select-none rounded-2xl border border-violet-500/35 hover:border-violet-400 bg-gradient-to-br from-[#161A2C] via-[#121524] to-[#0E111D] p-7 min-h-[240px] flex flex-col items-center justify-center text-center transition-all shadow-inner"
+                        className="cursor-pointer select-none rounded-2xl border border-[var(--separator)] hover:border-[var(--accent-blue)] bg-[var(--bg-surface-primary)] p-7 min-h-[240px] flex flex-col items-center justify-center text-center transition-all shadow-inner"
                       >
                         {!pumpRevealed ? (
                           <>
-                            <span className="text-[11px] font-bold uppercase tracking-widest text-violet-300/80 mb-2">
+                            <span className="text-[11px] font-bold uppercase tracking-widest text-[var(--accent-blue)]/80 mb-2">
                               FRONT • برای دیدن پشت کارت کلیک کنید یا کلید Space را بزنید
                             </span>
                             <div
                               data-testid="flashcard-front-word"
-                              className="text-2xl md:text-3xl font-black text-white mb-1.5"
+                              className="text-2xl md:text-3xl font-black text-[var(--label-primary)] mb-1.5"
                             >
                               {activePumpCard.word}
                             </div>
-                            <div className="text-xs font-mono text-sky-300 mb-4">
+                            <div className="text-xs font-mono text-[var(--accent-blue)] mb-4">
                               {activePumpCard.phonetic}
                             </div>
-                            <p className="text-sm text-slate-300 max-w-xl leading-relaxed">
+                            <p className="text-sm text-[var(--label-secondary)] max-w-xl leading-relaxed">
                               &ldquo;{activePumpCard.contextSentenceEn}&rdquo;
                             </p>
                           </>
@@ -662,23 +670,23 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                             onSubmit={handleSaveCardBackEdit}
                             dir="rtl"
                             data-testid="card-back-editor-form"
-                            className="w-full max-w-xl text-right space-y-3 bg-[#0B0D14]/90 border border-amber-500/40 rounded-xl p-4"
+                            className="w-full max-w-xl text-right space-y-3 bg-[var(--bg-surface-secondary)] border border-[var(--separator)] rounded-xl p-4"
                           >
-                            <div className="flex items-center justify-between border-b border-white/10 pb-2">
-                              <span className="text-xs font-extrabold text-amber-300">
+                            <div className="flex items-center justify-between border-b border-[var(--separator)] pb-2">
+                              <span className="text-xs font-extrabold text-[var(--status-orange-text)]">
                                 ✏️ ویرایش معنی و توضیحات پشت فلش‌کارت ({activePumpCard.word})
                               </span>
                               <button
                                 type="button"
                                 onClick={() => setIsEditingCardBack(false)}
-                                className="text-slate-400 hover:text-white text-xs"
+                                className="text-[var(--label-secondary)] hover:text-[var(--label-primary)] text-xs"
                               >
                                 ✕ انصراف
                               </button>
                             </div>
 
                             <div>
-                              <label className="block text-[11px] text-slate-300 mb-1">
+                              <label className="block text-[11px] text-[var(--label-secondary)] mb-1">
                                 معنی فارسی پشت کارت (می‌توانید چند معنی یا معنی دلخواه خودتان را بنویسید):
                               </label>
                               <input
@@ -686,13 +694,13 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                                 data-testid="edit-back-translation-input"
                                 value={editBackTranslationFa}
                                 onChange={(e) => setEditBackTranslationFa(e.target.value)}
-                                className="w-full bg-[#121521] border border-white/20 rounded-lg px-3 py-2 text-xs text-white font-bold"
+                                className="w-full bg-[var(--bg-surface-primary)] border border-[var(--separator)] rounded-lg px-3 py-2 text-xs text-[var(--label-primary)] font-bold"
                                 placeholder="معنی فارسی..."
                               />
                             </div>
 
                             <div>
-                              <label className="block text-[11px] text-slate-300 mb-1">
+                              <label className="block text-[11px] text-[var(--label-secondary)] mb-1">
                                 یادداشت شخصی / نکات گرامری یا هم‌نشینی (نمایش در پشت کارت):
                               </label>
                               <textarea
@@ -700,20 +708,20 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                                 data-testid="edit-back-notes-input"
                                 value={editBackCustomNotesFa}
                                 onChange={(e) => setEditBackCustomNotesFa(e.target.value)}
-                                className="w-full bg-[#121521] border border-white/20 rounded-lg px-3 py-2 text-xs text-amber-200"
+                                className="w-full bg-[var(--bg-surface-primary)] border border-[var(--separator)] rounded-lg px-3 py-2 text-xs text-[var(--status-orange-text)]"
                                 placeholder="مثلاً: در این ویدیو به معنی ... به کار رفته است"
                               />
                             </div>
 
                             <div>
-                              <label className="block text-[11px] text-slate-300 mb-1">
+                              <label className="block text-[11px] text-[var(--label-secondary)] mb-1">
                                 ترجمه فارسی جمله نمونه:
                               </label>
                               <input
                                 type="text"
                                 value={editBackContextFa}
                                 onChange={(e) => setEditBackContextFa(e.target.value)}
-                                className="w-full bg-[#121521] border border-white/20 rounded-lg px-3 py-1.5 text-xs text-slate-200"
+                                className="w-full bg-[var(--bg-surface-primary)] border border-[var(--separator)] rounded-lg px-3 py-1.5 text-xs text-[var(--label-primary)]"
                               />
                             </div>
 
@@ -721,14 +729,14 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                               <button
                                 type="button"
                                 onClick={() => setIsEditingCardBack(false)}
-                                className="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs"
+                                className="px-3 py-1.5 rounded-lg bg-[var(--bg-surface-secondary)] text-[var(--label-secondary)] text-xs"
                               >
                                 لغو
                               </button>
                               <button
                                 type="submit"
                                 data-testid="save-card-back-btn"
-                                className="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold"
+                                className="px-4 py-1.5 rounded-lg bg-[var(--status-green)] hover:brightness-105 text-white text-xs font-bold"
                               >
                                 💾 ذخیره تغییرات پشت کارت
                               </button>
@@ -837,10 +845,10 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                             onClick={() => handlePumpGrade('again')}
                             className="duo-btn duo-btn-red py-2.5 px-3 flex flex-col items-center justify-center"
                           >
-                            <span className="text-[11px] font-mono text-white/90">
+                            <span className="text-[11px] font-mono text-[var(--label-primary)]/90">
                               {ankiNextPreview.againLabel}
                             </span>
-                            <span className="text-xs font-black text-white mt-0.5">
+                            <span className="text-xs font-black text-[var(--label-primary)] mt-0.5">
                               Again • دوباره (1)
                             </span>
                           </button>
@@ -851,10 +859,10 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                             onClick={() => handlePumpGrade('hard')}
                             className="duo-btn duo-btn-orange py-2.5 px-3 flex flex-col items-center justify-center"
                           >
-                            <span className="text-[11px] font-mono text-white/90">
+                            <span className="text-[11px] font-mono text-[var(--label-primary)]/90">
                               {ankiNextPreview.hardLabel}
                             </span>
-                            <span className="text-xs font-black text-white mt-0.5">
+                            <span className="text-xs font-black text-[var(--label-primary)] mt-0.5">
                               Hard • سخت (2)
                             </span>
                           </button>
@@ -867,11 +875,11 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                           >
                             <span
                               data-testid="anki-good-interval-label"
-                              className="text-[11px] font-mono text-white/90"
+                              className="text-[11px] font-mono text-[var(--label-primary)]/90"
                             >
                               {ankiNextPreview.goodLabel}
                             </span>
-                            <span className="text-xs font-black text-white mt-0.5">
+                            <span className="text-xs font-black text-[var(--label-primary)] mt-0.5">
                               Good • خوب (3)
                             </span>
                           </button>
@@ -884,11 +892,11 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                           >
                             <span
                               data-testid="anki-easy-interval-label"
-                              className="text-[11px] font-mono text-white/90"
+                              className="text-[11px] font-mono text-[var(--label-primary)]/90"
                             >
                               {ankiNextPreview.easyLabel}
                             </span>
-                            <span className="text-xs font-black text-white mt-0.5">
+                            <span className="text-xs font-black text-[var(--label-primary)] mt-0.5">
                               Easy • آسان (4)
                             </span>
                           </button>
@@ -900,7 +908,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                   {/* MODE 2: PHRASEPUMP CONTEXTUAL CLOZE */}
                   {practiceMode === 'cloze' && (
                     <div className="space-y-3">
-                      <div className="text-base md:text-lg font-bold text-white leading-relaxed">
+                      <div className="text-base md:text-lg font-bold text-[var(--label-primary)] leading-relaxed">
                         {pumpRevealed
                           ? activePumpCard.contextSentenceEn || activePumpCard.word
                           : (activePumpCard.contextSentenceEn || activePumpCard.word).replace(
@@ -909,22 +917,22 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                             )}
                       </div>
 
-                      <div dir="rtl" className="text-sm font-medium text-amber-300">
+                      <div dir="rtl" className="text-sm font-medium text-[var(--status-orange-text)]">
                         {activePumpCard.contextSentenceFa || activePumpCard.translationFa}
                       </div>
 
                       {pumpRevealed ? (
-                        <div className="pt-2 border-t border-white/10 space-y-3">
-                          <div className="flex flex-wrap items-center justify-between gap-2 bg-[#121521] p-3 rounded-xl">
+                        <div className="pt-2 border-t border-[var(--separator)] space-y-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2 bg-[var(--bg-surface-primary)] p-3 rounded-xl">
                             <div>
                               <span className="text-lg font-extrabold text-emerald-400">
                                 {activePumpCard.word}
                               </span>
-                              <span className="text-xs font-mono text-slate-400 ml-2">
+                              <span className="text-xs font-mono text-[var(--label-secondary)] ml-2">
                                 {activePumpCard.phonetic}
                               </span>
                             </div>
-                            <div dir="rtl" className="text-sm font-bold text-white">
+                            <div dir="rtl" className="text-sm font-bold text-[var(--label-primary)]">
                               {activePumpCard.translationFa}
                             </div>
                           </div>
@@ -933,28 +941,28 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                             <button
                               type="button"
                               onClick={() => handlePumpGrade('again')}
-                              className="py-2 rounded-lg bg-rose-500/20 border border-rose-500/40 text-rose-200 text-xs font-bold"
+                              className="py-2 rounded-lg bg-rose-500/20 border border-rose-500/40 text-[var(--status-red-text)] text-xs font-bold"
                             >
                               Again ({ankiNextPreview.againLabel})
                             </button>
                             <button
                               type="button"
                               onClick={() => handlePumpGrade('hard')}
-                              className="py-2 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-200 text-xs font-bold"
+                              className="py-2 rounded-lg bg-[var(--status-orange-tint)] border border-[var(--separator)] text-[var(--status-orange-text)] text-xs font-bold"
                             >
                               Hard ({ankiNextPreview.hardLabel})
                             </button>
                             <button
                               type="button"
                               onClick={() => handlePumpGrade('good')}
-                              className="py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold"
+                              className="py-2 rounded-lg bg-[var(--status-green)] text-white text-xs font-bold"
                             >
                               Good ({ankiNextPreview.goodLabel})
                             </button>
                             <button
                               type="button"
                               onClick={() => handlePumpGrade('easy')}
-                              className="py-2 rounded-lg bg-sky-600 text-white text-xs font-bold"
+                              className="py-2 rounded-lg bg-[var(--accent-blue)] text-white text-xs font-bold"
                             >
                               Easy ({ankiNextPreview.easyLabel})
                             </button>
@@ -968,7 +976,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                             setPumpRevealed(true);
                             speakText(activePumpCard.word);
                           }}
-                          className="w-full py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-bold text-xs shadow-lg"
+                          className="w-full py-2.5 rounded-xl bg-[var(--accent-blue)] hover:brightness-105 text-white font-bold text-xs shadow-lg"
                         >
                           نمایش پاسخ و تلفظ ({activePumpCard.word})
                         </button>
@@ -979,7 +987,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                   {/* MODE 3: LISTENING & DICTATION LAB */}
                   {practiceMode === 'dictation' && (
                     <div className="space-y-3">
-                      <div dir="rtl" className="text-sm font-bold text-amber-300">
+                      <div dir="rtl" className="text-sm font-bold text-[var(--status-orange-text)]">
                         معنی عبارت: «{activePumpCard.translationFa}» — در جمله: «{activePumpCard.contextSentenceFa}»
                       </div>
                       <div className="flex gap-2">
@@ -991,7 +999,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                             setDrillFeedback('idle');
                           }}
                           placeholder={`تایپ املای انگلیسی واژه یا عبارت (${activePumpCard.word.length} حرف)...`}
-                          className="flex-1 bg-[#121521] border border-white/15 rounded-xl px-3.5 py-2 text-xs text-white"
+                          className="flex-1 bg-[var(--bg-surface-primary)] border border-[var(--separator)] rounded-xl px-3.5 py-2 text-xs text-[var(--label-primary)]"
                         />
                         <button
                           type="button"
@@ -1002,7 +1010,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                             setDrillFeedback(ok ? 'correct' : 'wrong');
                             speakText(activePumpCard.word);
                           }}
-                          className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold"
+                          className="px-4 py-2 rounded-xl bg-[var(--status-green)] hover:brightness-105 text-white text-xs font-bold"
                         >
                           بررسی املا
                         </button>
@@ -1011,8 +1019,8 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                         <div
                           className={`p-3 rounded-xl text-xs font-bold flex items-center justify-between ${
                             drillFeedback === 'correct'
-                              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                              : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+                              ? 'bg-[var(--status-green-tint)] text-[var(--status-green-text)] border border-[var(--separator)]'
+                              : 'bg-rose-500/20 text-[var(--status-red-text)] border border-rose-500/40'
                           }`}
                         >
                           <span>
@@ -1023,7 +1031,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                           <button
                             type="button"
                             onClick={() => handlePumpGrade(drillFeedback === 'correct' ? 'good' : 'again')}
-                            className="px-3 py-1 rounded-lg bg-white/10 text-white"
+                            className="px-3 py-1 rounded-lg bg-[var(--bg-surface-secondary)] text-[var(--label-primary)]"
                           >
                             ثبت در آنکی و کارت بعدی →
                           </button>
@@ -1035,13 +1043,13 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                   {/* MODE 4: PHRASE & SENTENCE BUILDER (Word Tile Scramble) */}
                   {practiceMode === 'builder' && (
                     <div className="space-y-3">
-                      <div dir="rtl" className="text-sm font-bold text-amber-300">
+                      <div dir="rtl" className="text-sm font-bold text-[var(--status-orange-text)]">
                         کلمات درهم‌ریخته زیر را به ترتیب صحیح انگلیسی بچینید: «{activePumpCard.contextSentenceFa || activePumpCard.translationFa}»
                       </div>
 
-                      <div className="min-h-[48px] p-3 rounded-xl bg-[#121521] border border-violet-500/30 flex flex-wrap items-center gap-1.5">
+                      <div className="min-h-[48px] p-3 rounded-xl bg-[var(--bg-surface-primary)] border border-[var(--separator)] flex flex-wrap items-center gap-1.5">
                         {builderSelectedIndices.length === 0 ? (
-                          <span className="text-xs text-slate-500">
+                          <span className="text-xs text-[var(--label-tertiary)]">
                             روی کاشی‌های کلمات پایین کلیک کنید تا جمله ساخته شود...
                           </span>
                         ) : (
@@ -1052,7 +1060,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                               onClick={() =>
                                 setBuilderSelectedIndices((prev) => prev.filter((_, i) => i !== pos))
                               }
-                              className="px-2.5 py-1 rounded-lg bg-violet-600 text-white text-xs font-bold"
+                              className="px-2.5 py-1 rounded-lg bg-[var(--accent-blue)] text-white text-xs font-bold"
                             >
                               {builderWordTiles[tileIdx]?.word}
                             </button>
@@ -1074,8 +1082,8 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                               }}
                               className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-all ${
                                 used
-                                  ? 'opacity-30 bg-slate-900 border-slate-800 text-slate-500'
-                                  : 'bg-[#161A2B] hover:bg-violet-600/30 border-white/15 text-slate-100'
+                                  ? 'opacity-30 bg-[var(--bg-surface-secondary)] border-[var(--separator)] text-[var(--label-tertiary)]'
+                                  : 'bg-[var(--bg-surface-secondary)] hover:bg-[var(--accent-blue)]/30 border-[var(--separator)] text-[var(--label-primary)]'
                               }`}
                             >
                               {tile.word}
@@ -1091,7 +1099,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                             setBuilderSelectedIndices([]);
                             setBuilderFeedback('idle');
                           }}
-                          className="px-3 py-1.5 rounded-lg bg-white/5 text-slate-300 text-xs"
+                          className="px-3 py-1.5 rounded-lg bg-[var(--bg-surface-secondary)] text-[var(--label-secondary)] text-xs"
                         >
                           پاک کردن چیدمان
                         </button>
@@ -1112,14 +1120,14 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                               setBuilderFeedback(ok ? 'correct' : 'wrong');
                               if (ok) speakText(activePumpCard.contextSentenceEn || activePumpCard.word);
                             }}
-                            className="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold"
+                            className="px-4 py-1.5 rounded-lg bg-[var(--status-green)] hover:brightness-105 text-white text-xs font-bold"
                           >
                             بررسی جمله
                           </button>
                           <button
                             type="button"
                             onClick={() => handlePumpGrade('good')}
-                            className="px-3 py-1.5 rounded-lg bg-violet-600 text-white text-xs font-bold"
+                            className="px-3 py-1.5 rounded-lg bg-[var(--accent-blue)] text-white text-xs font-bold"
                           >
                             ثبت Good و کارت بعدی →
                           </button>
@@ -1130,8 +1138,8 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                         <div
                           className={`p-2.5 rounded-lg text-xs font-bold ${
                             builderFeedback === 'correct'
-                              ? 'bg-emerald-500/20 text-emerald-300'
-                              : 'bg-rose-500/20 text-rose-300'
+                              ? 'bg-[var(--status-green-tint)] text-[var(--status-green-text)]'
+                              : 'bg-rose-500/20 text-[var(--status-red-text)]'
                           }`}
                         >
                           {builderFeedback === 'correct'
@@ -1155,7 +1163,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                             setMatchedIds([]);
                             setSelectedMatchEnId(null);
                           }}
-                          className="px-2.5 py-1 rounded bg-white/10 text-slate-200"
+                          className="px-2.5 py-1 rounded bg-[var(--bg-surface-secondary)] text-[var(--label-primary)]"
                         >
                           ↻ چیدمان مجدد
                         </button>
@@ -1174,10 +1182,10 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                                 onClick={() => setSelectedMatchEnId(c.id)}
                                 className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold border transition-all ${
                                   done
-                                    ? 'opacity-30 bg-emerald-950/30 border-emerald-500/30 text-emerald-300'
+                                    ? 'opacity-30 bg-emerald-950/30 border-emerald-500/30 text-[var(--status-green-text)]'
                                     : selected
-                                      ? 'bg-violet-600/30 border-violet-400 text-white'
-                                      : 'bg-[#121521] border-white/10 text-slate-200 hover:border-violet-500/40'
+                                      ? 'bg-[var(--accent-tint)] border-[var(--accent-blue)] text-[var(--accent-blue)]'
+                                      : 'bg-[var(--bg-surface-primary)] border-[var(--separator)] text-[var(--label-primary)] hover:border-violet-500/40'
                                 }`}
                               >
                                 {c.word}
@@ -1209,8 +1217,8 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                                   }}
                                   className={`w-full text-right px-3.5 py-2.5 rounded-xl text-xs font-bold border transition-all ${
                                     done
-                                      ? 'opacity-30 bg-emerald-950/30 border-emerald-500/30 text-emerald-300'
-                                      : 'bg-[#121521] border-white/10 text-amber-300 hover:border-emerald-500/40'
+                                      ? 'opacity-30 bg-emerald-950/30 border-emerald-500/30 text-[var(--status-green-text)]'
+                                      : 'bg-[var(--bg-surface-primary)] border-[var(--separator)] text-[var(--status-orange-text)] hover:border-[var(--separator)]'
                                   }`}
                                 >
                                   {c.translationFa}
@@ -1227,32 +1235,32 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                 <div
                   data-testid="anki-deck-finished-screen"
                   dir="rtl"
-                  className="bg-gradient-to-br from-[#0E1525] via-[#0B0D14] to-[#111D21] border border-emerald-500/40 rounded-2xl p-8 text-center space-y-4 my-auto"
+                  className="bg-[var(--bg-surface-primary)] border border-[var(--separator)] rounded-2xl p-8 text-center space-y-4 my-auto"
                 >
-                  <div className="w-14 h-14 mx-auto rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-2xl text-emerald-300">
+                  <div className="w-14 h-14 mx-auto rounded-2xl bg-[var(--status-green-tint)] border border-emerald-400/40 flex items-center justify-center text-2xl text-[var(--status-green-text)]">
                     🎉
                   </div>
-                  <h3 className="text-xl font-black text-white">
+                  <h3 className="text-xl font-black text-[var(--label-primary)]">
                     تبریک! مرورهای امروز این دسته (Deck) به پایان رسید!
                   </h3>
-                  <p className="text-xs text-slate-300 max-w-lg mx-auto leading-relaxed">
+                  <p className="text-xs text-[var(--label-secondary)] max-w-lg mx-auto leading-relaxed">
                     دقیقاً مطابق استاندارد <strong>AnkiDroid</strong>، کارت‌هایی که امروز پاسخ دادید بر اساس ضریب تسلط شما به{' '}
-                    <span className="text-emerald-300 font-bold">فردا (1d)</span>،{' '}
-                    <span className="text-sky-300 font-bold">۴ روز دیگر (4d)</span> یا{' '}
-                    <span className="text-violet-300 font-bold">۱۰+ روز آینده</span> منتقل شدند و دیگر بی‌مورد در همین جلسه جلوی چشمتان تکرار نمی‌شوند.
+                    <span className="text-[var(--status-green-text)] font-bold">فردا (1d)</span>،{' '}
+                    <span className="text-[var(--accent-blue)] font-bold">۴ روز دیگر (4d)</span> یا{' '}
+                    <span className="text-[var(--accent-blue)] font-bold">۱۰+ روز آینده</span> منتقل شدند و دیگر بی‌مورد در همین جلسه جلوی چشمتان تکرار نمی‌شوند.
                   </p>
 
                   <div className="flex flex-wrap items-center justify-center gap-3 pt-2 text-xs">
-                    <div className="px-4 py-2 rounded-xl bg-[#121521] border border-white/10 text-slate-300">
+                    <div className="px-4 py-2 rounded-xl bg-[var(--bg-surface-primary)] border border-[var(--separator)] text-[var(--label-secondary)]">
                       کارت‌های زمان‌بندی‌شده برای روزهای آینده:{' '}
                       <strong className="text-emerald-400 font-mono">
                         {toPersianDigits(ankiCounts.scheduledFutureCount)} کارت
                       </strong>
                     </div>
                     {ankiCounts.nextDueTimestampMs && (
-                      <div className="px-4 py-2 rounded-xl bg-[#121521] border border-white/10 text-slate-300">
+                      <div className="px-4 py-2 rounded-xl bg-[var(--bg-surface-primary)] border border-[var(--separator)] text-[var(--label-secondary)]">
                         نزدیک‌ترین مرور بعدی:{' '}
-                        <strong className="text-sky-300">
+                        <strong className="text-[var(--accent-blue)]">
                           {Math.max(
                             1,
                             Math.round((ankiCounts.nextDueTimestampMs - now) / (60 * 60 * 1000))
@@ -1271,14 +1279,14 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                         setCustomStudyAhead(true);
                         setPumpIndex(0);
                       }}
-                      className="px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-extrabold shadow-lg"
+                      className="px-4 py-2.5 rounded-xl bg-[var(--accent-blue)] hover:brightness-105 text-white text-xs font-extrabold shadow-lg"
                     >
                       ⚡ مطالعه سفارشی / مرور زودتر از موعد (Custom Study Ahead)
                     </button>
                     <button
                       type="button"
                       onClick={() => onChangeSubView('saved')}
-                      className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 text-xs font-bold"
+                      className="px-4 py-2.5 rounded-xl bg-[var(--bg-surface-secondary)] hover:bg-[var(--bg-surface-tertiary)] text-[var(--label-primary)] text-xs font-bold"
                     >
                       📚 مدیریت و افزودن کارت جدید
                     </button>
@@ -1292,7 +1300,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <h3 className="text-base font-black duo-text-main">Anki SM-2 Deck Status</h3>
-                  <span className="px-2.5 py-1 rounded-xl bg-[#58CC02]/15 text-[#58CC02] text-[11px] font-black">
+                  <span className="px-2.5 py-1 rounded-xl bg-[var(--status-green-tint)] text-[var(--status-green-text)] text-[11px] font-black">
                     SM-2 Algorithm
                   </span>
                 </div>
@@ -1302,19 +1310,19 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
 
                 <div className="space-y-2.5 text-xs mb-4" dir="rtl">
                   <div className="p-3 duo-card-subtle flex items-center justify-between">
-                    <span className="text-[#1CB0F6] font-black">🟦 کارت‌های جدید (New)</span>
+                    <span className="text-[var(--accent-blue)] font-black">🟦 کارت‌های جدید (New)</span>
                     <span className="font-mono font-black duo-text-main">{toPersianDigits(ankiCounts.newCount)}</span>
                   </div>
                   <div className="p-3 duo-card-subtle flex items-center justify-between">
-                    <span className="text-[#FF4B4B] font-black">🟥 در حال یادگیری (Learning &lt; 1d)</span>
+                    <span className="text-[var(--status-red-text)] font-black">🟥 در حال یادگیری (Learning &lt; 1d)</span>
                     <span className="font-mono font-black duo-text-main">{toPersianDigits(ankiCounts.learningCount)}</span>
                   </div>
                   <div className="p-3 duo-card-subtle flex items-center justify-between">
-                    <span className="text-[#58CC02] font-black">🟩 سررسید مرور امروز (Review Due)</span>
+                    <span className="text-[var(--status-green-text)] font-black">🟩 سررسید مرور امروز (Review Due)</span>
                     <span className="font-mono font-black duo-text-main">{toPersianDigits(ankiCounts.reviewDueCount)}</span>
                   </div>
                   <div className="p-3 duo-card-subtle flex items-center justify-between">
-                    <span className="text-[#CE82FF] font-black">🗓 زمان‌بندی‌شده برای روزهای آینده</span>
+                    <span className="text-[var(--accent-blue)] font-black">🗓 زمان‌بندی‌شده برای روزهای آینده</span>
                     <span className="font-mono font-black duo-text-main">
                       {toPersianDigits(ankiCounts.scheduledFutureCount)}
                     </span>
@@ -1326,14 +1334,14 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                     const intensity = (idx * 7 + todayReviewedCount) % 5;
                     const bgClass =
                       idx === 55
-                        ? 'bg-[#58CC02]'
+                        ? 'bg-[var(--accent-blue)]'
                         : intensity === 0
-                          ? 'bg-[#E5E5E5] dark:bg-[#37464F]'
+                          ? 'bg-[var(--bg-surface-tertiary)]'
                           : intensity === 1
-                            ? 'bg-[#1CB0F6]/40'
+                            ? 'bg-[var(--accent-tint)]'
                             : intensity === 2
-                              ? 'bg-[#1CB0F6]'
-                              : 'bg-[#58CC02]';
+                              ? 'bg-[var(--accent-blue)]'
+                              : 'bg-[var(--accent-blue)]';
                     return (
                       <div
                         key={idx}
@@ -1348,15 +1356,15 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
               <div className="grid grid-cols-3 gap-2 pt-2 text-center text-xs">
                 <div className="p-3 duo-card-subtle">
                   <span className="duo-text-muted font-bold block text-[10px]">Today Done</span>
-                  <strong className="text-[#58CC02] text-sm font-black">{todayReviewedCount}</strong>
+                  <strong className="text-[var(--status-green-text)] text-sm font-black">{todayReviewedCount}</strong>
                 </div>
                 <div className="p-3 duo-card-subtle">
                   <span className="duo-text-muted font-bold block text-[10px]">Mature (21d+)</span>
-                  <strong className="text-[#CE82FF] text-sm font-black">{pipeline.learnedCount}</strong>
+                  <strong className="text-[var(--accent-blue)] text-sm font-black">{pipeline.learnedCount}</strong>
                 </div>
                 <div className="p-3 duo-card-subtle">
                   <span className="duo-text-muted font-bold block text-[10px]">Saved Lines</span>
-                  <strong className="text-[#1CB0F6] text-sm font-black">{savedSentences.length}</strong>
+                  <strong className="text-[var(--accent-blue)] text-sm font-black">{savedSentences.length}</strong>
                 </div>
               </div>
             </div>
@@ -1368,19 +1376,19 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
               <button
                 type="button"
                 onClick={() => setSelectedStageFilter('all')}
-                className={`text-left p-3.5 rounded-xl bg-[#121521] border transition-all ${
+                className={`text-left p-3.5 rounded-xl bg-[var(--bg-surface-primary)] border transition-all ${
                   selectedStageFilter === 'all'
                     ? 'border-emerald-400 ring-2 ring-emerald-500/25'
-                    : 'border-white/10 hover:border-white/20'
+                    : 'border-[var(--separator)] hover:border-[var(--separator)]'
                 }`}
               >
                 <div className="flex items-center justify-between mb-1">
-                  <h4 className="text-xs font-bold text-white">
+                  <h4 className="text-xs font-bold text-[var(--label-primary)]">
                     همه کارت‌های موعد امروز ({ankiCounts.totalDueToday})
                   </h4>
-                  <span className="text-[10px] font-mono text-emerald-300">Anki Due</span>
+                  <span className="text-[10px] font-mono text-[var(--status-green-text)]">Anki Due</span>
                 </div>
-                <p className="text-[11px] text-slate-400" dir="rtl">
+                <p className="text-[11px] text-[var(--label-secondary)]" dir="rtl">
                   فقط کارت‌هایی که زمان مرورشان فرا رسیده است.
                 </p>
               </button>
@@ -1388,19 +1396,19 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
               <button
                 type="button"
                 onClick={() => setSelectedStageFilter('marked')}
-                className={`text-left p-3.5 rounded-xl bg-[#121521] border transition-all ${
+                className={`text-left p-3.5 rounded-xl bg-[var(--bg-surface-primary)] border transition-all ${
                   selectedStageFilter === 'marked'
                     ? 'border-amber-400 ring-2 ring-amber-500/25'
-                    : 'border-white/10 hover:border-white/20'
+                    : 'border-[var(--separator)] hover:border-[var(--separator)]'
                 }`}
               >
                 <div className="flex items-center justify-between mb-1">
-                  <h4 className="text-xs font-bold text-white">
+                  <h4 className="text-xs font-bold text-[var(--label-primary)]">
                     New &amp; Relearning ({pipeline.markedCount})
                   </h4>
-                  <span className="text-[10px] font-mono text-amber-300">Step 1</span>
+                  <span className="text-[10px] font-mono text-[var(--status-orange-text)]">Step 1</span>
                 </div>
-                <p className="text-[11px] text-slate-400" dir="rtl">
+                <p className="text-[11px] text-[var(--label-secondary)]" dir="rtl">
                   واژه‌های جدید یا نیازمند تکرار فوری (&lt; 10m).
                 </p>
               </button>
@@ -1408,19 +1416,19 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
               <button
                 type="button"
                 onClick={() => setSelectedStageFilter('learning_now')}
-                className={`text-left p-3.5 rounded-xl bg-[#121521] border transition-all ${
+                className={`text-left p-3.5 rounded-xl bg-[var(--bg-surface-primary)] border transition-all ${
                   selectedStageFilter === 'learning_now'
                     ? 'border-violet-400 ring-2 ring-violet-500/25'
-                    : 'border-white/10 hover:border-white/20'
+                    : 'border-[var(--separator)] hover:border-[var(--separator)]'
                 }`}
               >
                 <div className="flex items-center justify-between mb-1">
-                  <h4 className="text-xs font-bold text-white">
+                  <h4 className="text-xs font-bold text-[var(--label-primary)]">
                     Graduated Review ({pipeline.learningNowCount})
                   </h4>
-                  <span className="text-[10px] font-mono text-violet-300">1d → 4d → 10d</span>
+                  <span className="text-[10px] font-mono text-[var(--accent-blue)]">1d → 4d → 10d</span>
                 </div>
-                <p className="text-[11px] text-slate-400" dir="rtl">
+                <p className="text-[11px] text-[var(--label-secondary)]" dir="rtl">
                   کارت‌های وارد شده به چرخه مرور چندروزه آنکی.
                 </p>
               </button>
@@ -1434,7 +1442,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
          ===================================================================== */}
       {activeSubView === 'saved' && (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 bg-[#121521] border border-white/10 p-3 rounded-2xl">
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-[var(--bg-surface-primary)] border border-[var(--separator)] p-3 rounded-2xl">
             <div className="flex flex-wrap items-center gap-1.5">
               {(
                 [
@@ -1450,8 +1458,8 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                   onClick={() => setSavedTabType(t.id)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors ${
                     savedTabType === t.id
-                      ? 'bg-violet-600 text-white'
-                      : 'bg-[#0B0D14] text-slate-400 hover:text-white'
+                      ? 'bg-[var(--accent-blue)] text-white'
+                      : 'bg-[var(--bg-surface-secondary)] text-[var(--label-secondary)] hover:text-[var(--label-primary)]'
                   }`}
                 >
                   {t.label}
@@ -1465,7 +1473,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="جستجوی واژه، معنی یا یادداشت پشت کارت..."
-                className="bg-[#0B0D14] border border-white/15 rounded-xl px-3 py-1.5 text-slate-100"
+                className="bg-[var(--bg-surface-secondary)] border border-[var(--separator)] rounded-xl px-3 py-1.5 text-[var(--label-primary)]"
               />
               <select
                 aria-label="فیلتر وضعیت واژه"
@@ -1473,7 +1481,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                 onChange={(e) =>
                   setSavedStatusFilter(e.target.value as 'all' | 'learning' | 'known' | 'ignored')
                 }
-                className="bg-[#0B0D14] border border-white/15 rounded-xl px-2.5 py-1.5 text-slate-200"
+                className="bg-[var(--bg-surface-secondary)] border border-[var(--separator)] rounded-xl px-2.5 py-1.5 text-[var(--label-primary)]"
               >
                 <option value="all">All Statuses</option>
                 <option value="learning">📖 Learning (Anki Deck)</option>
@@ -1484,7 +1492,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                 aria-label="فیلتر رتبه فراوانی"
                 value={savedFreqFilter}
                 onChange={(e) => setSavedFreqFilter(e.target.value)}
-                className="bg-[#0B0D14] border border-white/15 rounded-xl px-2.5 py-1.5 text-slate-200"
+                className="bg-[var(--bg-surface-secondary)] border border-[var(--separator)] rounded-xl px-2.5 py-1.5 text-[var(--label-primary)]"
               >
                 <option value="all">All Frequencies</option>
                 <option value="tag 1k">tag 1k (A1)</option>
@@ -1514,14 +1522,14 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
               setNewWordFa('');
               setNewWordContext('');
             }}
-            className="grid grid-cols-1 md:grid-cols-4 gap-2 bg-[#121521] border border-white/10 p-3 rounded-2xl text-xs"
+            className="grid grid-cols-1 md:grid-cols-4 gap-2 bg-[var(--bg-surface-primary)] border border-[var(--separator)] p-3 rounded-2xl text-xs"
           >
             <input
               type="text"
               value={newWordEn}
               onChange={(e) => setNewWordEn(e.target.value)}
               placeholder="واژه یا عبارت انگلیسی (روی کارت)..."
-              className="bg-[#0B0D14] border border-white/15 rounded-xl px-3 py-2 text-white"
+              className="bg-[var(--bg-surface-secondary)] border border-[var(--separator)] rounded-xl px-3 py-2 text-[var(--label-primary)]"
             />
             <input
               type="text"
@@ -1529,29 +1537,29 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
               value={newWordFa}
               onChange={(e) => setNewWordFa(e.target.value)}
               placeholder="معنی فارسی (پشت کارت)..."
-              className="bg-[#0B0D14] border border-white/15 rounded-xl px-3 py-2 text-white"
+              className="bg-[var(--bg-surface-secondary)] border border-[var(--separator)] rounded-xl px-3 py-2 text-[var(--label-primary)]"
             />
             <input
               type="text"
               value={newWordContext}
               onChange={(e) => setNewWordContext(e.target.value)}
               placeholder="جمله نمونه یا یادداشت (اختیاری)..."
-              className="bg-[#0B0D14] border border-white/15 rounded-xl px-3 py-2 text-white"
+              className="bg-[var(--bg-surface-secondary)] border border-[var(--separator)] rounded-xl px-3 py-2 text-[var(--label-primary)]"
             />
             <button
               type="submit"
-              className="bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white font-bold rounded-xl px-4 py-2"
+              className="bg-[var(--accent-blue)] hover:brightness-105 text-white font-semibold rounded-[12px] px-4 py-2 transition-all whitespace-nowrap"
             >
               + افزودن کارت جدید به Anki
             </button>
           </form>
 
           {/* Data Table with Inline Back-of-Card Editor */}
-          <div className="bg-[#121521] border border-white/10 rounded-2xl overflow-hidden">
+          <div className="bg-[var(--bg-surface-primary)] border border-[var(--separator)] rounded-2xl overflow-hidden">
             {savedTabType === 'sentences' ? (
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-[#0B0D14] text-slate-400 border-b border-white/10">
+                  <tr className="bg-[var(--bg-surface-secondary)] text-[var(--label-secondary)] border-b border-[var(--separator)]">
                     <th className="p-3">Time</th>
                     <th className="p-3">English Sentence</th>
                     <th className="p-3 text-right">Persian Translation</th>
@@ -1561,15 +1569,15 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                 </thead>
                 <tbody className="divide-y divide-white/5">
                   {savedSentences.map((s) => (
-                    <tr key={s.id} className="hover:bg-white/5">
-                      <td className="p-3 font-mono text-violet-300">
+                    <tr key={s.id} className="hover:bg-[var(--bg-surface-secondary)]">
+                      <td className="p-3 font-mono text-[var(--accent-blue)]">
                         {formatTimestamp(s.timestampSec)}
                       </td>
-                      <td className="p-3 font-semibold text-white">{s.sentenceEn}</td>
-                      <td className="p-3 text-amber-300 text-right" dir="rtl">
+                      <td className="p-3 font-semibold text-[var(--label-primary)]">{s.sentenceEn}</td>
+                      <td className="p-3 text-[var(--status-orange-text)] text-right" dir="rtl">
                         {s.sentenceFa}
                       </td>
-                      <td className="p-3 text-slate-400">{s.videoTitle}</td>
+                      <td className="p-3 text-[var(--label-secondary)]">{s.videoTitle}</td>
                       <td className="p-3">
                         <button
                           type="button"
@@ -1579,7 +1587,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                           }}
                           title="حذف جمله"
                           aria-label="حذف جمله"
-                          className="px-2 py-1 rounded bg-rose-500/15 hover:bg-rose-500/30 text-rose-300"
+                          className="px-2 py-1 rounded bg-rose-500/15 hover:bg-rose-500/30 text-[var(--status-red-text)]"
                         >
                           🗑
                         </button>
@@ -1591,7 +1599,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
             ) : (
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-[#0B0D14] text-slate-400 border-b border-white/10">
+                  <tr className="bg-[var(--bg-surface-secondary)] text-[var(--label-secondary)] border-b border-[var(--separator)]">
                     <th className="p-3">Status</th>
                     <th className="p-3">Word / Phrasal Verb</th>
                     <th className="p-3 text-right">Back of Card: Translation &amp; Notes (FA)</th>
@@ -1610,7 +1618,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                     const isRowEditing = editingSavedRowId === c.id;
 
                     return (
-                      <tr key={c.id} className="hover:bg-white/5">
+                      <tr key={c.id} className="hover:bg-[var(--bg-surface-secondary)]">
                         <td className="p-3">
                           <select
                             aria-label={`وضعیت ${c.word}`}
@@ -1621,7 +1629,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                                 e.target.value as 'learning' | 'known' | 'ignored'
                               )
                             }
-                            className="bg-[#0B0D14] border border-white/15 rounded-lg px-2 py-1 text-slate-200"
+                            className="bg-[var(--bg-surface-secondary)] border border-[var(--separator)] rounded-lg px-2 py-1 text-[var(--label-primary)]"
                           >
                             <option value="learning">📖 Active</option>
                             <option value="known">✓ Known</option>
@@ -1633,13 +1641,13 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                             <button
                               type="button"
                               onClick={() => speakText(c.word)}
-                              className="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-sky-300"
+                              className="px-1.5 py-0.5 rounded bg-[var(--bg-surface-secondary)] hover:bg-[var(--bg-surface-tertiary)] text-[var(--accent-blue)]"
                             >
                               🔊
                             </button>
-                            <strong className="text-white text-sm">{c.word}</strong>
+                            <strong className="text-[var(--label-primary)] text-sm">{c.word}</strong>
                             {c.isPhrase && (
-                              <span className="px-1.5 py-0.5 rounded bg-violet-500/20 text-violet-300 text-[10px] font-bold">
+                              <span className="px-1.5 py-0.5 rounded-full bg-[var(--accent-tint)] text-[var(--accent-blue)] text-[10px] font-semibold">
                                 PHRASE
                               </span>
                             )}
@@ -1652,14 +1660,14 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                                 type="text"
                                 value={savedRowTranslationFa}
                                 onChange={(e) => setSavedRowTranslationFa(e.target.value)}
-                                className="w-full bg-[#0B0D14] border border-amber-500/40 rounded px-2.5 py-1 text-white font-bold"
+                                className="w-full bg-[var(--bg-surface-secondary)] border border-[var(--separator)] rounded px-2.5 py-1 text-[var(--label-primary)] font-bold"
                                 placeholder="معنی فارسی پشت کارت..."
                               />
                               <input
                                 type="text"
                                 value={savedRowNotesFa}
                                 onChange={(e) => setSavedRowNotesFa(e.target.value)}
-                                className="w-full bg-[#0B0D14] border border-white/15 rounded px-2.5 py-1 text-amber-200 text-[11px]"
+                                className="w-full bg-[var(--bg-surface-secondary)] border border-[var(--separator)] rounded px-2.5 py-1 text-[var(--status-orange-text)] text-[11px]"
                                 placeholder="یادداشت شخصی پشت کارت..."
                               />
                               <div className="flex gap-1.5 justify-start">
@@ -1672,14 +1680,14 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                                     });
                                     setEditingSavedRowId(null);
                                   }}
-                                  className="px-2.5 py-1 rounded bg-emerald-600 text-white font-bold text-[11px]"
+                                  className="px-2.5 py-1 rounded bg-[var(--status-green)] text-white font-bold text-[11px]"
                                 >
                                   ذخیره
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => setEditingSavedRowId(null)}
-                                  className="px-2.5 py-1 rounded bg-slate-800 text-slate-300 text-[11px]"
+                                  className="px-2.5 py-1 rounded bg-[var(--bg-surface-secondary)] text-[var(--label-secondary)] text-[11px]"
                                 >
                                   لغو
                                 </button>
@@ -1687,28 +1695,28 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                             </div>
                           ) : (
                             <div>
-                              <div className="text-amber-300 font-bold">{c.translationFa}</div>
+                              <div className="text-[var(--status-orange-text)] font-bold">{c.translationFa}</div>
                               {c.customNotesFa && (
-                                <div className="text-[11px] text-slate-400 mt-0.5">
+                                <div className="text-[11px] text-[var(--label-secondary)] mt-0.5">
                                   📝 {c.customNotesFa}
                                 </div>
                               )}
                             </div>
                           )}
                         </td>
-                        <td className="p-3 font-mono text-[11px]">
+                        <td className="p-3 text-[11px] whitespace-nowrap tabular-nums">
                           {isDueNow ? (
-                            <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">
-                              Due Now (امروز)
+                            <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[var(--status-green-tint)] text-[var(--status-green-text)] font-semibold whitespace-nowrap">
+                              Due Now · امروز
                             </span>
                           ) : (
-                            <span className="px-2 py-0.5 rounded bg-slate-800 text-sky-300">
-                              In {daysLeft}d ({toPersianDigits(daysLeft)} روز دیگر)
+                            <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[var(--bg-surface-secondary)] text-[var(--accent-blue)] font-medium whitespace-nowrap">
+                              In {daysLeft}d · {toPersianDigits(daysLeft)} روز دیگر
                             </span>
                           )}
                         </td>
-                        <td className="p-3 text-slate-300 max-w-sm truncate">{c.contextSentenceEn}</td>
-                        <td className="p-3">
+                        <td className="p-3 text-[var(--label-secondary)] max-w-sm truncate">{c.contextSentenceEn}</td>
+                        <td className="p-3 whitespace-nowrap">
                           <div className="flex items-center gap-1.5">
                             <button
                               type="button"
@@ -1717,10 +1725,10 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                                 setSavedRowTranslationFa(c.translationFa);
                                 setSavedRowNotesFa(c.customNotesFa || '');
                               }}
-                              className="px-2 py-1 rounded bg-amber-500/15 hover:bg-amber-500/30 text-amber-300 font-bold"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[8px] bg-[var(--status-orange-tint)] hover:brightness-95 text-[var(--status-orange-text)] font-semibold whitespace-nowrap"
                               title="ویرایش پشت کارت"
                             >
-                              ✏️ ویرایش
+                              ✏️ <span>ویرایش</span>
                             </button>
                             <button
                               type="button"
@@ -1730,7 +1738,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                               }}
                               title="حذف لغت"
                               aria-label={`حذف لغت ${c.word}`}
-                              className="px-2 py-1 rounded bg-rose-500/15 hover:bg-rose-500/30 text-rose-300"
+                              className="px-2 py-1 rounded bg-rose-500/15 hover:bg-rose-500/30 text-[var(--status-red-text)]"
                             >
                               🗑
                             </button>
@@ -1750,23 +1758,23 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
           SUB-VIEW 3: SHADOWING & ACTIVE RECALL DRILLS
          ===================================================================== */}
       {activeSubView === 'drills' && (
-        <div className="bg-[#121521] border border-white/10 rounded-2xl p-6 max-w-3xl mx-auto space-y-5">
+        <div className="bg-[var(--bg-surface-primary)] border border-[var(--separator)] rounded-2xl p-6 max-w-3xl mx-auto space-y-5">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-lg font-extrabold text-white">
+              <h2 className="text-lg font-extrabold text-[var(--label-primary)]">
                 🎙 Shadowing &amp; Contextual Phrasal Verb Recall Lab
               </h2>
-              <p className="text-xs text-slate-400 mt-0.5" dir="rtl">
+              <p className="text-xs text-[var(--label-secondary)] mt-0.5" dir="rtl">
                 تمرین مکالمه، شادوئینگ صوتی و بازخوانی فعال افعال عبارتی و جملات ویدیو
               </p>
             </div>
-            <span className="px-3 py-1 rounded-full bg-violet-500/20 text-violet-300 text-xs font-mono">
+            <span className="px-3 py-1 rounded-full bg-[var(--accent-tint)] text-[var(--accent-blue)] text-xs font-semibold tabular-nums">
               Drill #{(drillIndex % Math.max(1, cards.length)) + 1} / {cards.length}
             </span>
           </div>
 
           {cards.length > 0 && (
-            <div className="bg-[#0B0D14] border border-white/10 rounded-xl p-5 space-y-4">
+            <div className="bg-[var(--bg-surface-secondary)] border border-[var(--separator)] rounded-xl p-5 space-y-4">
               {(() => {
                 const drillCard = cards[drillIndex % cards.length];
                 return (
@@ -1778,19 +1786,19 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                       <button
                         type="button"
                         onClick={() => speakText(drillCard.contextSentenceEn || drillCard.word)}
-                        className="px-3 py-1 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold"
+                        className="px-3 py-1 rounded-lg bg-[var(--accent-blue)] hover:brightness-105 text-white text-xs font-bold"
                       >
                         🔊 Shadow Native Sentence
                       </button>
                     </div>
 
-                    <div dir="rtl" className="text-base font-bold text-amber-300">
+                    <div dir="rtl" className="text-base font-bold text-[var(--status-orange-text)]">
                       معنی جمله: «{drillCard.contextSentenceFa || drillCard.translationFa}»
                     </div>
 
-                    <div className="text-sm text-slate-200">
+                    <div className="text-sm text-[var(--label-primary)]">
                       جمله انگلیسی:{' '}
-                      <span className="font-mono text-white">
+                      <span className="font-mono text-[var(--label-primary)]">
                         {(drillCard.contextSentenceEn || drillCard.word).replace(
                           new RegExp(drillCard.word, 'gi'),
                           ' [ _____ ] '
@@ -1807,7 +1815,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                           setDrillFeedback('idle');
                         }}
                         placeholder={`Type the missing English expression (${drillCard.word.length} chars)...`}
-                        className="flex-1 bg-[#121521] border border-white/15 rounded-lg px-3 py-2 text-xs text-white"
+                        className="flex-1 bg-[var(--bg-surface-primary)] border border-[var(--separator)] rounded-lg px-3 py-2 text-xs text-[var(--label-primary)]"
                       />
                       <button
                         type="button"
@@ -1818,7 +1826,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                           setDrillFeedback(ok ? 'correct' : 'wrong');
                           if (ok) speakText(drillCard.contextSentenceEn || drillCard.word);
                         }}
-                        className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold"
+                        className="px-4 py-2 rounded-lg bg-[var(--status-green)] hover:brightness-105 text-white text-xs font-bold"
                       >
                         Check Answer
                       </button>
@@ -1829,7 +1837,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                           setDrillFeedback('idle');
                           setDrillIndex((i) => i + 1);
                         }}
-                        className="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold"
+                        className="px-3 py-2 rounded-lg bg-[var(--bg-surface-secondary)] hover:bg-[var(--bg-surface-tertiary)] text-[var(--label-primary)] text-xs font-semibold"
                       >
                         Next →
                       </button>
@@ -1839,8 +1847,8 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                       <div
                         className={`p-3 rounded-lg text-xs font-bold ${
                           drillFeedback === 'correct'
-                            ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                            : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+                            ? 'bg-[var(--status-green-tint)] text-[var(--status-green-text)] border border-[var(--separator)]'
+                            : 'bg-rose-500/20 text-[var(--status-red-text)] border border-rose-500/40'
                         }`}
                       >
                         {drillFeedback === 'correct'
@@ -1862,17 +1870,17 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
       {activeSubView === 'settings' && (
         <div
           data-testid="lr-full-settings-view"
-          className="grid grid-cols-1 lg:grid-cols-2 gap-6 bg-[#121521] border border-white/10 rounded-2xl p-6 text-xs"
+          className="grid grid-cols-1 lg:grid-cols-2 gap-6 bg-[var(--bg-surface-primary)] border border-[var(--separator)] rounded-2xl p-6 text-xs"
         >
           {/* Left Column: LANGUAGE REACTOR & TRANCY SUBTITLE SETTINGS */}
           <div className="space-y-5">
             <div>
-              <h3 className="text-sm font-extrabold uppercase tracking-wider text-violet-300 mb-3">
+              <h3 className="text-sm font-extrabold uppercase tracking-wider text-[var(--accent-blue)] mb-3">
                 SUBTITLE &amp; TRANCY KARAOKE SETTINGS
               </h3>
-              <div className="space-y-3 bg-[#0B0D14] p-4 rounded-xl border border-white/10">
+              <div className="space-y-3 bg-[var(--bg-surface-secondary)] p-4 rounded-xl border border-[var(--separator)]">
                 <label className="flex items-center justify-between">
-                  <span className="text-slate-200 font-semibold">
+                  <span className="text-[var(--label-primary)] font-semibold">
                     Word-by-Word Speaker Highlighting (برجسته‌سازی کلمه به کلمه Trancy)
                   </span>
                   <input
@@ -1883,7 +1891,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                 </label>
 
                 <label className="flex items-center justify-between">
-                  <span className="text-slate-200 font-semibold">
+                  <span className="text-[var(--label-primary)] font-semibold">
                     Hover Hold Auto-Pause at End of Current Cue (مکث دقیق در پایان خط فعلی هنگام هاور)
                   </span>
                   <input
@@ -1894,7 +1902,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                 </label>
 
                 <label className="flex items-center justify-between">
-                  <span className="text-slate-200">
+                  <span className="text-[var(--label-primary)]">
                     Subtitle background opacity ({settings.subtitleBgOpacity}%)
                   </span>
                   <input
@@ -1907,7 +1915,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                 </label>
 
                 <label className="flex items-center justify-between">
-                  <span className="text-slate-200">Right click action</span>
+                  <span className="text-[var(--label-primary)]">Right click action</span>
                   <select
                     value={settings.rightClickAction}
                     onChange={(e) =>
@@ -1915,7 +1923,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                         rightClickAction: e.target.value as LanguageReactorSettings['rightClickAction'],
                       })
                     }
-                    className="bg-[#121521] border border-white/15 rounded px-2.5 py-1 text-slate-100"
+                    className="bg-[var(--bg-surface-primary)] border border-[var(--separator)] rounded px-2.5 py-1 text-[var(--label-primary)]"
                   >
                     <option value="toggle_known_learning">Toggle known / learning</option>
                     <option value="save_known">Mark as Known</option>
@@ -1925,7 +1933,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                 </label>
 
                 <label className="flex items-center justify-between">
-                  <span className="text-slate-200">Show machine translation (Persian)</span>
+                  <span className="text-[var(--label-primary)]">Show machine translation (Persian)</span>
                   <input
                     type="checkbox"
                     checked={settings.showMachineTranslation}
@@ -1934,7 +1942,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                 </label>
 
                 <label className="flex items-center justify-between">
-                  <span className="text-slate-200">Show mini dictionary on hover (#1b6b85 popup)</span>
+                  <span className="text-[var(--label-primary)]">Show mini dictionary on hover (#1b6b85 popup)</span>
                   <input
                     type="checkbox"
                     checked={settings.showMiniDictionary}
@@ -1943,7 +1951,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                 </label>
 
                 <label className="flex items-center justify-between">
-                  <span className="text-slate-200">
+                  <span className="text-[var(--label-primary)]">
                     Hide YouTube playback bar (only show when mouse enters bottom bar)
                   </span>
                   <input
@@ -1954,7 +1962,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                 </label>
 
                 <label className="flex items-center justify-between">
-                  <span className="text-slate-200">Auto-speak word on click (TTS)</span>
+                  <span className="text-[var(--label-primary)]">Auto-speak word on click (TTS)</span>
                   <input
                     type="checkbox"
                     checked={settings.speakWordOnClick}
@@ -1968,16 +1976,16 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
           {/* Right Column: VOCABULARY HIGHLIGHTING + WORD COLORS + EXAMPLE TEXT PREVIEW */}
           <div className="space-y-5">
             <div>
-              <h3 className="text-sm font-extrabold uppercase tracking-wider text-violet-300 mb-3">
+              <h3 className="text-sm font-extrabold uppercase tracking-wider text-[var(--accent-blue)] mb-3">
                 VOCABULARY LEVEL &amp; WORD HUNTING COLORS
               </h3>
-              <div className="space-y-4 bg-[#0B0D14] p-4 rounded-xl border border-white/10">
+              <div className="space-y-4 bg-[var(--bg-surface-secondary)] p-4 rounded-xl border border-[var(--separator)]">
                 <label className="flex items-center justify-between">
-                  <span className="text-slate-200">Set vocabulary level (Local CEFR Rank)</span>
+                  <span className="text-[var(--label-primary)]">Set vocabulary level (Local CEFR Rank)</span>
                   <select
                     value={settings.vocabLevel}
                     onChange={(e) => onUpdateSettings({ vocabLevel: Number(e.target.value) })}
-                    className="bg-[#121521] border border-white/15 rounded px-2.5 py-1 text-slate-100"
+                    className="bg-[var(--bg-surface-primary)] border border-[var(--separator)] rounded px-2.5 py-1 text-[var(--label-primary)]"
                   >
                     <option value={1000}>A1 Beginner (1,000 words)</option>
                     <option value={2500}>B1 Intermediate (2,500 words)</option>
@@ -1987,7 +1995,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                 </label>
 
                 <label className="flex items-center justify-between">
-                  <span className="text-slate-200">Vocabulary highlighting style</span>
+                  <span className="text-[var(--label-primary)]">Vocabulary highlighting style</span>
                   <select
                     value={settings.vocabularyHighlighting}
                     onChange={(e) =>
@@ -1996,7 +2004,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                           .value as LanguageReactorSettings['vocabularyHighlighting'],
                       })
                     }
-                    className="bg-[#121521] border border-white/15 rounded px-2.5 py-1 text-slate-100"
+                    className="bg-[var(--bg-surface-primary)] border border-[var(--separator)] rounded px-2.5 py-1 text-[var(--label-primary)]"
                   >
                     <option value="Disabled">Disabled (Clean White)</option>
                     <option value="Underline">Underline</option>
@@ -2007,7 +2015,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                 </label>
 
                 <label className="flex items-center justify-between">
-                  <span className="text-slate-200">Word Hunting Color Preset</span>
+                  <span className="text-[var(--label-primary)]">Word Hunting Color Preset</span>
                   <select
                     value={settings.wordColorPreset}
                     onChange={(e) => {
@@ -2019,7 +2027,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                         });
                       }
                     }}
-                    className="bg-[#121521] border border-white/15 rounded px-2.5 py-1 text-slate-100"
+                    className="bg-[var(--bg-surface-primary)] border border-[var(--separator)] rounded px-2.5 py-1 text-[var(--label-primary)]"
                   >
                     <option value="default-lr">Default LR (Green / Orange / Purple)</option>
                     <option value="kevin-hunting">
@@ -2040,9 +2048,9 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                   ).map((item) => (
                     <label
                       key={item.key}
-                      className="flex flex-col items-center gap-1 p-2 rounded-lg bg-[#121521] border border-white/10"
+                      className="flex flex-col items-center gap-1 p-2 rounded-lg bg-[var(--bg-surface-primary)] border border-[var(--separator)]"
                     >
-                      <span className="text-[10px] text-slate-300">{item.label}</span>
+                      <span className="text-[10px] text-[var(--label-secondary)]">{item.label}</span>
                       <input
                         type="color"
                         value={settings.wordColors[item.key]}
@@ -2062,11 +2070,11 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                 </div>
 
                 {/* Live EXAMPLE TEXT Preview */}
-                <div className="p-3.5 rounded-xl bg-[#121521] border border-white/10 space-y-2">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                <div className="p-3.5 rounded-xl bg-[var(--bg-surface-primary)] border border-[var(--separator)] space-y-2">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--label-secondary)]">
                     EXAMPLE TEXT:
                   </div>
-                  <p className="text-sm leading-relaxed text-white">
+                  <p className="text-sm leading-relaxed text-[var(--label-primary)]">
                     <span
                       style={{
                         backgroundColor: `${settings.wordColors.known}38`,

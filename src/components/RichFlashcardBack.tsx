@@ -72,28 +72,28 @@ export const RichFlashcardBack: React.FC<RichFlashcardBackProps> = ({
       data-testid="rich-flashcard-back"
       onClick={(e) => e.stopPropagation()}
       dir="rtl"
-      className={`w-full text-right ${compact ? 'space-y-2.5' : 'space-y-3'}`}
+      className={`w-full text-right ${compact ? 'space-y-3' : 'space-y-3.5'}`}
     >
       {/* 1. Hero Header: Primary Persian Meaning + Word Meta */}
-      <div className="rounded-2xl bg-gradient-to-br from-emerald-950/80 via-[#0F1E22] to-[#0B141A] border border-emerald-500/35 p-4 space-y-2">
+      <div className="rounded-[16px] bg-[var(--bg-surface-secondary)] border border-[var(--separator)] p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0" dir="ltr">
+          <div className="flex items-center gap-2.5 min-w-0" dir="ltr">
             <button
               type="button"
               onClick={() => speak(data.word)}
               aria-label={`پخش تلفظ ${data.word}`}
-              className="w-8 h-8 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/35 text-emerald-200 flex items-center justify-center text-xs shrink-0 cursor-pointer"
+              className="w-8 h-8 rounded-full bg-[var(--accent-tint)] text-[var(--accent-blue)] hover:brightness-95 flex items-center justify-center text-xs shrink-0 cursor-pointer transition-all"
             >
               🔊
             </button>
             <div className="min-w-0">
-              <div className="text-lg font-black text-white leading-tight truncate">
+              <div className="text-[18px] font-bold tracking-[-0.015em] text-[var(--label-primary)] leading-tight truncate">
                 {data.word}
               </div>
-              <div className="text-[11px] font-mono text-sky-300 flex flex-wrap items-center gap-1.5">
+              <div className="text-[12px] font-mono text-[var(--label-secondary)] flex flex-wrap items-center gap-1.5">
                 {data.phonetic && <span>{data.phonetic}</span>}
                 {data.lemma && data.lemma.toLowerCase() !== data.word.toLowerCase() && (
-                  <span className="text-slate-400">← {data.lemma}</span>
+                  <span className="text-[var(--label-tertiary)]">← {data.lemma}</span>
                 )}
               </div>
             </div>
@@ -103,20 +103,20 @@ export const RichFlashcardBack: React.FC<RichFlashcardBackProps> = ({
             {data.cefr && (
               <span
                 dir="ltr"
-                className="px-2 py-0.5 rounded-lg bg-sky-500/20 border border-sky-400/30 text-sky-200 text-[10px] font-mono font-bold"
+                className="px-2 py-0.5 rounded-full bg-[var(--bg-surface-primary)] border border-[var(--separator)] text-[var(--label-secondary)] text-[11px] font-mono font-medium tabular-nums"
               >
                 {data.cefr}
               </span>
             )}
             {ai?.registerFa && (
-              <span className="px-2 py-0.5 rounded-lg bg-violet-500/20 border border-violet-400/30 text-violet-200 text-[10px] font-bold">
+              <span className="px-2 py-0.5 rounded-full bg-[var(--bg-surface-primary)] border border-[var(--separator)] text-[var(--label-secondary)] text-[11px] font-medium">
                 {ai.registerFa}
               </span>
             )}
             {ai?.aiBadge && (
               <span
                 dir="ltr"
-                className="px-2 py-0.5 rounded-lg bg-emerald-500/20 border border-emerald-400/35 text-emerald-200 text-[10px] font-mono font-bold"
+                className="px-2 py-0.5 rounded-full bg-[var(--accent-tint)] text-[var(--accent-blue)] text-[11px] font-mono font-medium"
               >
                 AI · {ai.aiBadge}
               </span>
@@ -124,13 +124,13 @@ export const RichFlashcardBack: React.FC<RichFlashcardBackProps> = ({
           </div>
         </div>
 
-        <div className="pt-2 border-t border-emerald-500/20">
-          <div className="text-[10.5px] font-bold text-emerald-300/85 mb-0.5">
+        <div className="pt-3 border-t border-[var(--separator)]">
+          <div className="text-[11px] font-medium text-[var(--label-secondary)] mb-1">
             معنی دقیق در این دیالوگ
           </div>
           <div
             data-testid="rich-card-primary-meaning"
-            className={`${compact ? 'text-xl' : 'text-2xl'} font-black text-emerald-300 leading-snug`}
+            className={`${compact ? 'text-[20px]' : 'text-[24px]'} font-bold tracking-[-0.015em] text-[var(--label-primary)] leading-snug`}
           >
             {data.translationFa}
           </div>
@@ -139,23 +139,23 @@ export const RichFlashcardBack: React.FC<RichFlashcardBackProps> = ({
         {data.englishDefinition && (
           <p
             dir="ltr"
-            className="text-left text-xs text-slate-300/95 leading-relaxed pt-1 border-t border-white/10 italic"
+            className="text-left text-[13px] text-[var(--label-secondary)] leading-relaxed pt-2 border-t border-[var(--separator)] italic"
           >
             {data.englishDefinition}
           </p>
         )}
       </div>
 
-      {/* 2. Contextual Nuance ("Why this meaning here?") */}
+      {/* 2. Contextual Nuance */}
       {ai?.contextualNuanceFa && (
         <div
           data-testid="rich-card-nuance"
-          className="rounded-xl bg-sky-950/45 border border-sky-500/30 p-3 space-y-1"
+          className="rounded-[14px] bg-[var(--accent-tint)] p-3.5 space-y-1"
         >
-          <div className="text-[11px] font-black text-sky-300">
+          <div className="text-[12px] font-semibold text-[var(--accent-blue)]">
             چرا در این جمله این معنی را می‌دهد؟
           </div>
-          <p className="text-xs text-slate-100 leading-relaxed">{ai.contextualNuanceFa}</p>
+          <p className="text-[13px] text-[var(--label-primary)] leading-relaxed">{ai.contextualNuanceFa}</p>
         </div>
       )}
 
@@ -163,23 +163,23 @@ export const RichFlashcardBack: React.FC<RichFlashcardBackProps> = ({
       {data.posEntries && data.posEntries.length > 0 && (
         <div
           data-testid="flashcard-back-pos-groups"
-          className="rounded-xl bg-[#0B0D14]/90 border border-white/15 p-3 space-y-1.5"
+          className="rounded-[14px] bg-[var(--bg-surface-primary)] border border-[var(--separator)] overflow-hidden"
         >
-          <div className="text-[11px] font-black text-sky-300">
+          <div className="px-4 py-2.5 border-b border-[var(--separator)] text-[12px] font-semibold text-[var(--label-secondary)]">
             معانی مختلف به تفکیک نقش دستوری
           </div>
-          <div className="divide-y divide-white/5">
+          <div>
             {data.posEntries.map((pe, idx) => (
               <div
                 key={idx}
-                className="flex items-baseline justify-between gap-3 py-1.5 first:pt-0.5 last:pb-0.5 text-xs"
+                className="flex items-baseline justify-between gap-3 px-4 py-2.5 border-b last:border-b-0 border-[var(--separator)] text-[13px]"
               >
-                <span className="text-slate-100 font-bold leading-relaxed">
+                <span className="text-[var(--label-primary)] font-medium leading-relaxed">
                   {pe.terms.join('، ')}
                 </span>
                 <span
                   dir="auto"
-                  className="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-mono text-[10px] font-bold shrink-0"
+                  className="px-2 py-0.5 rounded-[6px] bg-[var(--bg-surface-secondary)] text-[var(--label-secondary)] font-mono text-[11px] font-medium shrink-0"
                 >
                   {pe.pos}
                 </span>
@@ -189,71 +189,70 @@ export const RichFlashcardBack: React.FC<RichFlashcardBackProps> = ({
         </div>
       )}
 
-      {/* 4. Usage Examples (Video Context + Natural Everyday Sentences) */}
+      {/* 4. Usage Examples */}
       {(data.contextSentenceEn || extraExamples.length > 0) && (
         <div
           data-testid="flashcard-back-usage-examples"
-          className="rounded-xl bg-violet-950/35 border border-violet-500/30 p-3 space-y-2"
+          className="rounded-[14px] bg-[var(--bg-surface-primary)] border border-[var(--separator)] overflow-hidden"
         >
-          <div className="text-[11px] font-black text-violet-300">
+          <div className="px-4 py-2.5 border-b border-[var(--separator)] text-[12px] font-semibold text-[var(--label-secondary)]">
             جمله‌های کاربردی در بافت واقعی
           </div>
 
-          {data.contextSentenceEn && (
-            <div className="p-2.5 rounded-lg bg-[#0B0D14]/85 border border-white/10 space-y-1">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] font-bold text-amber-300">دیالوگ ویدیو</span>
-                <button
-                  type="button"
-                  onClick={() => speak(data.contextSentenceEn || '')}
-                  aria-label="پخش جمله ویدیو"
-                  className="px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 text-[10px] text-sky-300 cursor-pointer"
-                >
-                  🔊
-                </button>
-              </div>
-              <div dir="ltr" className="text-left text-xs text-slate-100 font-semibold leading-relaxed">
-                &ldquo;{data.contextSentenceEn}&rdquo;
-              </div>
-              {data.contextSentenceFa && (
-                <div className="text-xs font-bold text-amber-200/95 leading-relaxed">
-                  {data.contextSentenceFa}
-                </div>
-              )}
-            </div>
-          )}
-
-          {extraExamples.slice(0, 3).map((ex, idx) => {
-            const tag = 'contextTag' in ex ? ex.contextTag : undefined;
-            return (
-              <div
-                key={idx}
-                className="p-2.5 rounded-lg bg-[#0B0D14]/85 border border-white/10 space-y-1"
-              >
+          <div className="divide-y divide-[var(--separator)]">
+            {data.contextSentenceEn && (
+              <div className="px-4 py-3 space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] font-bold text-violet-300">
-                    {tag ? `مثال ${idx + 1} · ${tag}` : `مثال کاربردی ${idx + 1}`}
-                  </span>
+                  <span className="text-[11px] font-semibold text-[var(--accent-blue)]">دیالوگ ویدیو</span>
                   <button
                     type="button"
-                    onClick={() => speak(ex.en)}
-                    aria-label={`پخش مثال ${idx + 1}`}
-                    className="px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 text-[10px] text-sky-300 cursor-pointer"
+                    onClick={() => speak(data.contextSentenceEn || '')}
+                    aria-label="پخش جمله ویدیو"
+                    className="w-7 h-7 rounded-full bg-[var(--bg-surface-secondary)] hover:bg-[var(--bg-surface-tertiary)] text-[11px] flex items-center justify-center cursor-pointer transition-colors"
                   >
                     🔊
                   </button>
                 </div>
-                <div dir="ltr" className="text-left text-xs text-slate-100 font-semibold leading-relaxed">
-                  &ldquo;{ex.en}&rdquo;
+                <div dir="ltr" className="text-left text-[13px] text-[var(--label-primary)] font-medium leading-relaxed">
+                  &ldquo;{data.contextSentenceEn}&rdquo;
                 </div>
-                {ex.fa && (
-                  <div className="text-xs font-bold text-amber-200/95 leading-relaxed">
-                    {ex.fa}
+                {data.contextSentenceFa && (
+                  <div className="text-[13px] font-medium text-[var(--label-secondary)] leading-relaxed">
+                    {data.contextSentenceFa}
                   </div>
                 )}
               </div>
-            );
-          })}
+            )}
+
+            {extraExamples.slice(0, 3).map((ex, idx) => {
+              const tag = 'contextTag' in ex ? ex.contextTag : undefined;
+              return (
+                <div key={idx} className="px-4 py-3 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-medium text-[var(--label-secondary)]">
+                      {tag ? `مثال ${idx + 1} · ${tag}` : `مثال کاربردی ${idx + 1}`}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => speak(ex.en)}
+                      aria-label={`پخش مثال ${idx + 1}`}
+                      className="w-7 h-7 rounded-full bg-[var(--bg-surface-secondary)] hover:bg-[var(--bg-surface-tertiary)] text-[11px] flex items-center justify-center cursor-pointer transition-colors"
+                    >
+                      🔊
+                    </button>
+                  </div>
+                  <div dir="ltr" className="text-left text-[13px] text-[var(--label-primary)] font-medium leading-relaxed">
+                    &ldquo;{ex.en}&rdquo;
+                  </div>
+                  {ex.fa && (
+                    <div className="text-[13px] font-medium text-[var(--label-secondary)] leading-relaxed">
+                      {ex.fa}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
 
@@ -261,22 +260,22 @@ export const RichFlashcardBack: React.FC<RichFlashcardBackProps> = ({
       {ai?.collocations && ai.collocations.length > 0 && (
         <div
           data-testid="rich-card-collocations"
-          className="rounded-xl bg-[#0B0D14]/85 border border-teal-500/30 p-3 space-y-2"
+          className="rounded-[14px] bg-[var(--bg-surface-primary)] border border-[var(--separator)] p-3.5 space-y-2.5"
         >
-          <div className="text-[11px] font-black text-teal-300">
+          <div className="text-[12px] font-semibold text-[var(--label-secondary)]">
             هم‌نشینی‌های پرکاربرد (Collocations)
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {ai.collocations.map((col, idx) => (
               <div
                 key={idx}
-                className="rounded-lg bg-teal-500/10 border border-teal-400/25 px-2.5 py-1.5 flex flex-col gap-0.5"
+                className="rounded-[10px] bg-[var(--bg-surface-secondary)] px-3 py-2 flex flex-col gap-0.5"
               >
-                <span dir="ltr" className="text-left text-xs font-bold text-teal-200 font-mono">
+                <span dir="ltr" className="text-left text-[12px] font-semibold text-[var(--label-primary)] font-mono">
                   {col.phrase}
                 </span>
                 {col.meaningFa && (
-                  <span className="text-[11px] text-slate-200 font-semibold">{col.meaningFa}</span>
+                  <span className="text-[12px] text-[var(--label-secondary)]">{col.meaningFa}</span>
                 )}
               </div>
             ))}
@@ -293,25 +292,25 @@ export const RichFlashcardBack: React.FC<RichFlashcardBackProps> = ({
           className="grid grid-cols-1 sm:grid-cols-3 gap-2"
         >
           {ai?.synonyms && ai.synonyms.length > 0 && (
-            <div className="rounded-xl bg-[#0B0D14]/85 border border-emerald-500/25 p-2.5 space-y-1">
-              <div className="text-[10.5px] font-black text-emerald-300">مترادف‌ها</div>
-              <div dir="ltr" className="text-left text-[11px] text-slate-100 font-mono leading-relaxed">
+            <div className="rounded-[12px] bg-[var(--bg-surface-secondary)] p-3 space-y-1">
+              <div className="text-[11px] font-semibold text-[var(--status-green-text)]">مترادف‌ها</div>
+              <div dir="ltr" className="text-left text-[12px] text-[var(--label-primary)] font-mono leading-relaxed">
                 {ai.synonyms.join(' · ')}
               </div>
             </div>
           )}
           {ai?.antonyms && ai.antonyms.length > 0 && (
-            <div className="rounded-xl bg-[#0B0D14]/85 border border-rose-500/25 p-2.5 space-y-1">
-              <div className="text-[10.5px] font-black text-rose-300">متضادها</div>
-              <div dir="ltr" className="text-left text-[11px] text-slate-100 font-mono leading-relaxed">
+            <div className="rounded-[12px] bg-[var(--bg-surface-secondary)] p-3 space-y-1">
+              <div className="text-[11px] font-semibold text-[var(--status-red-text)]">متضادها</div>
+              <div dir="ltr" className="text-left text-[12px] text-[var(--label-primary)] font-mono leading-relaxed">
                 {ai.antonyms.join(' · ')}
               </div>
             </div>
           )}
           {ai?.wordFamily && ai.wordFamily.length > 0 && (
-            <div className="rounded-xl bg-[#0B0D14]/85 border border-indigo-500/25 p-2.5 space-y-1">
-              <div className="text-[10.5px] font-black text-indigo-300">خانواده کلمه</div>
-              <div dir="ltr" className="text-left text-[11px] text-slate-100 font-mono leading-relaxed">
+            <div className="rounded-[12px] bg-[var(--bg-surface-secondary)] p-3 space-y-1">
+              <div className="text-[11px] font-semibold text-[var(--accent-blue)]">خانواده کلمه</div>
+              <div dir="ltr" className="text-left text-[12px] text-[var(--label-primary)] font-mono leading-relaxed">
                 {ai.wordFamily.join(' · ')}
               </div>
             </div>
@@ -323,9 +322,9 @@ export const RichFlashcardBack: React.FC<RichFlashcardBackProps> = ({
       {ai?.commonMistakeFa && (
         <div
           data-testid="rich-card-mistake"
-          className="rounded-xl bg-amber-950/40 border border-amber-500/35 p-3 text-xs text-amber-100 leading-relaxed"
+          className="rounded-[12px] bg-[var(--status-orange-tint)] px-3.5 py-2.5 text-[13px] text-[var(--label-primary)] leading-relaxed"
         >
-          <span className="font-black text-amber-300 ml-1">اشتباه رایج:</span>
+          <span className="font-semibold text-[var(--status-orange-text)] ml-1.5">اشتباه رایج:</span>
           {ai.commonMistakeFa}
         </div>
       )}
@@ -333,16 +332,15 @@ export const RichFlashcardBack: React.FC<RichFlashcardBackProps> = ({
       {ai?.mnemonicFa && (
         <div
           data-testid="rich-card-mnemonic"
-          className="rounded-xl bg-indigo-950/45 border border-indigo-400/35 p-3 text-xs text-indigo-100 leading-relaxed"
+          className="rounded-[12px] bg-[var(--bg-surface-secondary)] px-3.5 py-2.5 text-[13px] text-[var(--label-primary)] leading-relaxed"
         >
-          <span className="font-black text-indigo-300 ml-1">ترفند حفظ سریع:</span>
+          <span className="font-semibold text-[var(--accent-blue)] ml-1.5">ترفند حفظ سریع:</span>
           {ai.mnemonicFa}
         </div>
       )}
 
-      {/* Fallback AI Explanation for legacy cards synced before aiCard metadata */}
       {!hasRichAi && data.aiExplanationFa && (
-        <div className="rounded-xl bg-indigo-950/40 border border-indigo-500/30 p-3 text-xs text-slate-100 leading-relaxed whitespace-pre-line">
+        <div className="rounded-[12px] bg-[var(--bg-surface-secondary)] px-3.5 py-2.5 text-[13px] text-[var(--label-primary)] leading-relaxed whitespace-pre-line">
           {data.aiExplanationFa}
         </div>
       )}
@@ -351,7 +349,7 @@ export const RichFlashcardBack: React.FC<RichFlashcardBackProps> = ({
       {data.customNotesFa && (
         <div
           data-testid="flashcard-back-custom-notes"
-          className="rounded-xl bg-amber-500/15 border border-amber-500/35 px-3.5 py-2 text-xs font-bold text-amber-200 leading-relaxed"
+          className="rounded-[12px] bg-[var(--status-orange-tint)] px-3.5 py-2.5 text-[13px] font-medium text-[var(--status-orange-text)] leading-relaxed"
         >
           یادداشت شما: {data.customNotesFa}
         </div>

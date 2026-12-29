@@ -191,7 +191,7 @@ assert(stylesContent.includes('Vazirmatn'), 'Vazirmatn font must be present in c
 assert(stylesContent.includes('direction: rtl'), 'direction: rtl must be present in content-styles.css');
 assert(stylesContent.includes('unicode-bidi: plaintext'), 'unicode-bidi: plaintext must be present in content-styles.css');
 assert(stylesContent.includes('width: fit-content'), 'Compact pill width: fit-content must be present in content-styles.css');
-assert(stylesContent.includes('#0b5772'), 'Teal mini-tooltip #0b5772 must be present in content-styles.css');
+assert(stylesContent.includes('backdrop-filter: blur('), 'Frosted glass backdrop-filter must be present in content-styles.css');
 
 // Regression check: .lt-dock-ai-bar must include unicode-bidi: plaintext
 const aiBarBlock = stylesContent.slice(stylesContent.indexOf('.lt-dock-ai-bar'), stylesContent.indexOf('.lt-dock-ai-bar-row'));

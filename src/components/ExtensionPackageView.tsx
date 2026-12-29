@@ -131,37 +131,41 @@ export const ExtensionPackageView: React.FC<ExtensionPackageViewProps> = ({
 
   return (
     <div className="space-y-6" dir="rtl">
-      {/* 0. Public Domain & Google Account Cloud Sync Banner */}
+      {/* 0. Cloud Sync & Domain Overview */}
       <section className="duo-card p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3 text-base font-black duo-text-main">
-            <div className="w-10 h-10 rounded-2xl bg-[#58CC02] border-b-4 border-[#58A700] text-white flex items-center justify-center">
-              <Cloud className="w-5 h-5 shrink-0" />
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-[12px] bg-[var(--accent-blue)] text-white flex items-center justify-center shrink-0">
+              <Cloud className="w-5 h-5" strokeWidth={1.75} />
             </div>
-            <span>
-              دامین عمومی رایگان + اکانت جیمیل شخصی (دسترسی به فلش‌کارت‌ها و اکستنشن روی تمام دستگاه‌ها)
-            </span>
+            <div>
+              <h1 className="text-[18px] font-bold tracking-[-0.015em] text-[var(--label-primary)]">
+                اکستنشن مرورگر و همگام‌سازی ابری
+              </h1>
+              <p className="text-[12px] text-[var(--label-secondary)]">
+                دسترسی یکپارچه به فلش‌کارت‌ها و تنظیمات AI روی دسکتاپ و یوتیوب
+              </p>
+            </div>
           </div>
           {onOpenCloudModal && (
             <button
               type="button"
               onClick={onOpenCloudModal}
-              className="duo-btn duo-btn-green px-4 py-2 text-xs"
+              className="hig-btn-tinted px-4 h-9 text-[13px]"
             >
-              ☁ تنظیمات کامل اکانت ابری و کد سینک
+              تنظیمات حساب و AI
             </button>
           )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
-          {/* Public Domain Card */}
-          <div className="p-4 duo-card-subtle space-y-3">
-            <div className="font-black text-[#58CC02] flex items-center gap-1.5">
-              <Globe className="w-4 h-4 shrink-0" />
-              <span>آدرس دامین عمومی سایت (بدون هزینه، روی موبایل و دسکتاپ):</span>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-[13px]">
+          <div className="p-4 rounded-[14px] bg-[var(--bg-surface-secondary)] space-y-3">
+            <div className="font-semibold text-[var(--label-primary)] flex items-center gap-1.5">
+              <Globe className="w-4 h-4 text-[var(--accent-blue)] shrink-0" strokeWidth={1.75} />
+              <span>آدرس رسمی سایت</span>
             </div>
-            <p className="duo-text-muted font-bold leading-relaxed">
-              از هر دستگاهی وارد این لینک شوید و با جیمیل خود لاگین کنید تا تمام فلش‌کارت‌های AnkiDroid شما بالا بیاید:
+            <p className="text-[12px] text-[var(--label-secondary)] leading-relaxed">
+              از هر دستگاهی وارد این لینک شوید تا تمام فلش‌کارت‌های شما در دسترس باشد:
             </p>
             <div className="flex items-center gap-2">
               <input
@@ -169,45 +173,44 @@ export const ExtensionPackageView: React.FC<ExtensionPackageViewProps> = ({
                 readOnly
                 dir="ltr"
                 value={PUBLIC_SHARED_APP_URL}
-                className="flex-1 duo-surface-main border-2 duo-border rounded-2xl px-3 py-2 text-[11px] font-mono font-bold text-[#1CB0F6] select-all"
+                className="flex-1 hig-input font-mono text-[12px] text-[var(--accent-blue)] select-all bg-[var(--bg-surface-primary)]"
               />
               <button
                 type="button"
                 onClick={copyPublicDomain}
-                className="duo-btn duo-btn-green px-3.5 py-2 text-xs shrink-0"
+                className="hig-btn-subtle h-9 px-3 text-[12px] shrink-0 bg-[var(--bg-surface-primary)]"
               >
-                {copiedDomain ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                <span>{copiedDomain ? 'کپی شد' : 'کپی لینک'}</span>
+                {copiedDomain ? <Check className="w-3.5 h-3.5 text-[var(--status-green-text)]" strokeWidth={1.75} /> : <Copy className="w-3.5 h-3.5" strokeWidth={1.75} />}
+                <span>{copiedDomain ? 'کپی شد' : 'کپی'}</span>
               </button>
             </div>
           </div>
 
-          {/* Google Account & Extension Sync Key Card */}
-          <div className="p-4 duo-card-subtle space-y-3">
-            <div className="font-black text-[#FF9600] flex items-center gap-1.5">
-              <KeyRound className="w-4 h-4 shrink-0" />
-              <span>اتصال اکستنشن به اکانت جیمیل شخصی شما:</span>
+          <div className="p-4 rounded-[14px] bg-[var(--bg-surface-secondary)] space-y-3">
+            <div className="font-semibold text-[var(--label-primary)] flex items-center gap-1.5">
+              <KeyRound className="w-4 h-4 text-[var(--accent-blue)] shrink-0" strokeWidth={1.75} />
+              <span>اتصال اکستنشن به حساب</span>
             </div>
             {!user ? (
               <div className="space-y-2.5">
-                <p className="duo-text-muted font-bold leading-relaxed">
-                  با جیمیل خود وارد شوید تا کد اتصال اکستنشن ساخته شود و هر کلمه‌ای که در یوتیوب سیو می‌کنید مستقیم به اکانت شما اضافه شود:
+                <p className="text-[12px] text-[var(--label-secondary)] leading-relaxed">
+                  وارد شوید تا کد اتصال اکستنشن ساخته شود و هر کلمه‌ای در یوتیوب مستقیم همگام شود.
                 </p>
                 {onSignInGoogle && (
                   <button
                     type="button"
                     onClick={onSignInGoogle}
-                    className="w-full duo-btn duo-btn-blue py-2.5 px-4 text-xs"
+                    className="w-full hig-btn-tinted h-9 px-4 text-[13px]"
                   >
-                    <LogIn className="w-4 h-4" />
-                    <span>ورود / ثبت‌نام با جیمیل (Sign in with Google)</span>
+                    <LogIn className="w-4 h-4" strokeWidth={1.75} />
+                    <span>ورود با Google</span>
                   </button>
                 )}
               </div>
             ) : (
               <div className="space-y-2.5">
-                <p className="duo-text-muted font-bold leading-relaxed">
-                  متصل به <strong dir="ltr" className="text-[#58CC02]">{user.email}</strong> — این کد را در بخش <code dir="ltr" className="text-[#FF9600] font-black">☁ اتصال اکانت جیمیل</code> داخل اکستنشن قرار دهید:
+                <p className="text-[12px] text-[var(--label-secondary)] leading-relaxed">
+                  متصل به <strong dir="ltr" className="text-[var(--label-primary)]">{user.email}</strong>
                 </p>
                 <div className="flex items-center gap-2">
                   <input
@@ -215,15 +218,15 @@ export const ExtensionPackageView: React.FC<ExtensionPackageViewProps> = ({
                     readOnly
                     dir="ltr"
                     value={syncToken}
-                    className="flex-1 duo-surface-main border-2 duo-border rounded-2xl px-3 py-2 text-[11px] font-mono font-bold text-[#FF9600] select-all"
+                    className="flex-1 hig-input font-mono text-[12px] select-all bg-[var(--bg-surface-primary)]"
                   />
                   <button
                     type="button"
                     onClick={copySyncToken}
-                    className="duo-btn duo-btn-yellow px-3.5 py-2 text-xs shrink-0"
+                    className="hig-btn-subtle h-9 px-3 text-[12px] shrink-0 bg-[var(--bg-surface-primary)]"
                   >
-                    {copiedSyncKey ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                    <span>{copiedSyncKey ? 'کپی شد' : 'کپی کد سینک'}</span>
+                    {copiedSyncKey ? <Check className="w-3.5 h-3.5 text-[var(--status-green-text)]" strokeWidth={1.75} /> : <Copy className="w-3.5 h-3.5" strokeWidth={1.75} />}
+                    <span>{copiedSyncKey ? 'کپی شد' : 'کپی کد'}</span>
                   </button>
                 </div>
               </div>
@@ -232,185 +235,181 @@ export const ExtensionPackageView: React.FC<ExtensionPackageViewProps> = ({
         </div>
       </section>
 
-      {/* 1. What's New Banner */}
+      {/* 1. Highlights */}
       <section className="duo-card p-6 space-y-4">
-        <div className="flex items-center gap-3 text-sm font-bold duo-text-main">
-          <BrandLogo size={36} />
-          <Sparkles className="w-5 h-5 shrink-0 text-indigo-500" />
-          <span>هوش مصنوعی دلخواه (BYO API Key) + سینک یکپارچه دوطرفه سایت و اکستنشن یوتیوب</span>
+        <div className="flex items-center gap-3 text-[14px] font-semibold text-[var(--label-primary)]">
+          <BrandLogo size={32} />
+          <Sparkles className="w-4 h-4 shrink-0 text-[var(--accent-blue)]" strokeWidth={1.75} />
+          <span>هوش مصنوعی اختصاصی + سینک دوطرفه زنده</span>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs leading-relaxed">
-          <div className="p-4 duo-card-subtle space-y-1.5">
-            <div className="font-bold text-emerald-500 flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>۱. پشتیبانی از هر پرووایدر AI روی Netlify و یوتیوب</span>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-[13px] leading-relaxed">
+          <div className="p-4 rounded-[14px] bg-[var(--bg-surface-secondary)] space-y-1">
+            <div className="font-semibold text-[var(--label-primary)] flex items-center gap-1.5">
+              <CheckCircle2 className="w-4 h-4 text-[var(--status-green-text)] shrink-0" strokeWidth={1.75} />
+              <span>پشتیبانی از هر پرووایدر AI</span>
             </div>
-            <p className="duo-text-muted">
-              کلید OpenRouter، OpenAI، DeepSeek، Groq، Google Gemini یا هر API سازگار با OpenAI را یک بار در سایت یا پاپ‌آپ اکستنشن وارد کنید؛ هم ترجمه دوزبانه زیرنویس و هم دیکشنری هوشمند مستقیم و واقعی کار می‌کنند.
+            <p className="text-[12px] text-[var(--label-secondary)]">
+              کلید OpenRouter، OpenAI، DeepSeek، Groq، Gemini یا هر API سازگار را یک‌بار وارد کنید تا در سایت و اکستنشن کار کند.
             </p>
           </div>
 
-          <div className="p-4 duo-card-subtle space-y-1.5">
-            <div className="font-bold text-indigo-500 flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>۲. همگام‌سازی خودکار دوطرفه سایت و اکستنشن</span>
+          <div className="p-4 rounded-[14px] bg-[var(--bg-surface-secondary)] space-y-1">
+            <div className="font-semibold text-[var(--label-primary)] flex items-center gap-1.5">
+              <CheckCircle2 className="w-4 h-4 text-[var(--accent-blue)] shrink-0" strokeWidth={1.75} />
+              <span>همگام‌سازی خودکار دوطرفه</span>
             </div>
-            <p className="duo-text-muted">
-              با باز کردن سایت در همان مرورگر، پل ارتباطی زنده اکستنشن (site-bridge) کارت‌ها، اکانت و تنظیمات AI را به صورت خودکار و لحظه‌ای بین یوتیوب و سایت همگام می‌کند.
+            <p className="text-[12px] text-[var(--label-secondary)]">
+              با باز کردن سایت در همان مرورگر، کارت‌ها، حساب و تنظیمات AI به صورت خودکار با یوتیوب همگام می‌شوند.
             </p>
           </div>
         </div>
       </section>
 
-      {/* 2. Dual Ready-to-Install Download Cards */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* ZEN BROWSER & FIREFOX CARD */}
+      {/* 2. Browser Download Cards */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <section className="duo-card p-6 flex flex-col justify-between space-y-5">
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="px-3 py-1 rounded-xl bg-[#CE82FF]/15 text-[#CE82FF] text-xs font-black">
-                مخصوص Zen Browser و Firefox
+              <span className="text-[12px] font-medium text-[var(--accent-blue)]">
+                Zen Browser · Firefox
               </span>
-              <span dir="ltr" className="text-xs font-mono text-[#58CC02] font-black">
-                Cunt Academy • Cloud Sync
+              <span dir="ltr" className="text-[11px] font-mono text-[var(--label-secondary)]">
+                Manifest V2
               </span>
             </div>
 
-            <h2 className="text-lg font-black duo-text-main">
-              نصب آماده Cunt Academy در Zen Browser و Firefox
+            <h2 className="text-[18px] font-bold tracking-[-0.015em] text-[var(--label-primary)]">
+              نصب در Zen Browser و Firefox
             </h2>
-            <p className="text-xs duo-text-muted font-bold leading-relaxed">
-              پکیج <code dir="ltr" className="text-[#CE82FF] font-mono font-black">cunt-academy-zen-firefox.xpi</code> آماده بارگذاری در <code dir="ltr">about:debugging</code> است.
+            <p className="text-[13px] text-[var(--label-secondary)] leading-relaxed">
+              پکیج <code dir="ltr" className="font-mono text-[var(--label-primary)]">cunt-academy-zen-firefox.xpi</code> آماده بارگذاری در <code dir="ltr">about:debugging</code> است.
             </p>
 
-            <div className="space-y-2.5 pt-2 text-xs">
-              <div className="p-3.5 duo-card-subtle">
-                <strong className="text-[#CE82FF] font-black">گام ۱:</strong> آدرس{' '}
-                <code dir="ltr" className="text-[#FF9600] font-mono font-bold">
+            <div className="hig-inset-group text-[12px]">
+              <div className="px-4 py-3 border-b border-[var(--separator)] text-[var(--label-secondary)]">
+                <strong className="text-[var(--label-primary)]">گام ۱:</strong> آدرس{' '}
+                <code dir="ltr" className="font-mono text-[var(--accent-blue)]">
                   about:debugging#/runtime/this-firefox
                 </code>{' '}
-                را در Zen باز کنید.
+                را باز کنید.
               </div>
-              <div className="p-3.5 duo-card-subtle">
-                <strong className="text-[#CE82FF] font-black">گام ۲:</strong> روی <strong>Load Temporary Add-on...</strong> کلیک کنید و فایل <code dir="ltr" className="text-[#CE82FF] font-mono font-bold">manifest.json</code> داخل پوشه <code dir="ltr" className="font-mono">linguatube-pro</code> را انتخاب نمایید.
+              <div className="px-4 py-3 text-[var(--label-secondary)]">
+                <strong className="text-[var(--label-primary)]">گام ۲:</strong> روی <strong>Load Temporary Add-on</strong> کلیک کنید و <code dir="ltr" className="font-mono text-[var(--label-primary)]">manifest.json</code> را انتخاب نمایید.
               </div>
             </div>
           </div>
 
-          <div className="space-y-2.5 pt-2">
-            <div className="flex flex-wrap gap-2.5">
+          <div className="space-y-2 pt-1">
+            <div className="flex flex-wrap gap-2">
               <a
                 href="/cunt-academy-zen-firefox.xpi"
                 download="cunt-academy-zen-firefox.xpi"
                 data-testid="download-zen-xpi"
-                className="flex-1 duo-btn duo-btn-purple py-3 px-4 text-xs"
+                className="flex-1 hig-btn-tinted h-10 px-4 text-[13px]"
               >
-                <Download className="w-4 h-4 shrink-0" />
-                <span>دانلود Cunt Academy برای Zen / Firefox (.xpi)</span>
+                <Download className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                <span>دانلود برای Zen / Firefox (.xpi)</span>
               </a>
-
               <a
                 href="/cunt-academy-zen-firefox.zip"
                 download="cunt-academy-zen-firefox.zip"
-                className="duo-btn duo-btn-neutral py-3 px-4 text-xs"
+                className="hig-btn-subtle h-10 px-4 text-[13px]"
               >
-                <Download className="w-4 h-4 shrink-0" />
-                <span>نسخه .ZIP</span>
+                .ZIP
               </a>
             </div>
 
             <button
               type="button"
               onClick={copyZenDebuggingUrl}
-              className="w-full duo-btn duo-btn-neutral py-2.5 px-4 text-xs"
+              className="w-full hig-btn-subtle h-9 px-4 text-[12px]"
             >
-              {copiedZenUrl ? <Check className="w-4 h-4 text-[#58CC02]" /> : <Copy className="w-4 h-4" />}
-              <span>{copiedZenUrl ? 'آدرس about:debugging کپی شد!' : 'کپی آدرس about:debugging#/runtime/this-firefox'}</span>
+              {copiedZenUrl ? <Check className="w-3.5 h-3.5 text-[var(--status-green-text)]" strokeWidth={1.75} /> : <Copy className="w-3.5 h-3.5" strokeWidth={1.75} />}
+              <span>{copiedZenUrl ? 'آدرس about:debugging کپی شد' : 'کپی آدرس about:debugging'}</span>
             </button>
           </div>
         </section>
 
-        {/* GOOGLE CHROME / BRAVE / EDGE CARD */}
         <section className="duo-card p-6 flex flex-col justify-between space-y-5">
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="px-3 py-1 rounded-xl bg-[#58CC02]/15 text-[#58CC02] text-xs font-black">
-                مخصوص Google Chrome / Edge / Brave
+              <span className="text-[12px] font-medium text-[var(--accent-blue)]">
+                Chrome · Edge · Brave
               </span>
-              <span dir="ltr" className="text-xs font-mono text-[#1CB0F6] font-black">
-                Cunt Academy • Manifest V3
+              <span dir="ltr" className="text-[11px] font-mono text-[var(--label-secondary)]">
+                Manifest V3
               </span>
             </div>
 
-            <h2 className="text-lg font-black duo-text-main">
-              نصب دائمی Cunt Academy در Google Chrome
+            <h2 className="text-[18px] font-bold tracking-[-0.015em] text-[var(--label-primary)]">
+              نصب دائمی در Google Chrome
             </h2>
-            <p className="text-xs duo-text-muted font-bold leading-relaxed">
-              پکیج <code dir="ltr" className="text-[#58CC02] font-mono font-black">cunt-academy-chrome.zip</code> مخصوص کروم، بریو و اج است و پس از بستن مرورگر هم همیشه نصب باقی می‌ماند.
+            <p className="text-[13px] text-[var(--label-secondary)] leading-relaxed">
+              پکیج <code dir="ltr" className="font-mono text-[var(--label-primary)]">cunt-academy-chrome.zip</code> مخصوص کروم، بریو و اج است.
             </p>
 
-            <div className="space-y-2.5 pt-2 text-xs">
-              <div className="p-3.5 duo-card-subtle">
-                <strong className="text-[#58CC02] font-black">گام ۱:</strong> پوشه <code dir="ltr" className="text-[#58CC02] font-mono font-bold">linguatube-pro</code> را آماده کنید.
+            <div className="hig-inset-group text-[12px]">
+              <div className="px-4 py-3 border-b border-[var(--separator)] text-[var(--label-secondary)]">
+                <strong className="text-[var(--label-primary)]">گام ۱:</strong> پوشه <code dir="ltr" className="font-mono text-[var(--label-primary)]">linguatube-pro</code> را استخراج کنید.
               </div>
-              <div className="p-3.5 duo-card-subtle">
-                <strong className="text-[#58CC02] font-black">گام ۲:</strong> در <code dir="ltr" className="text-[#FF9600] font-mono font-bold">chrome://extensions</code> گزینه <strong>Developer mode</strong> را روشن کرده و با <strong>Load unpacked</strong> پوشه را انتخاب نمایید.
+              <div className="px-4 py-3 text-[var(--label-secondary)]">
+                <strong className="text-[var(--label-primary)]">گام ۲:</strong> در <code dir="ltr" className="font-mono text-[var(--accent-blue)]">chrome://extensions</code> گزینه <strong>Developer mode</strong> و <strong>Load unpacked</strong> را بزنید.
               </div>
             </div>
           </div>
 
-          <div className="space-y-2.5 pt-2">
+          <div className="space-y-2 pt-1">
             <a
               href="/cunt-academy-chrome.zip"
               download="cunt-academy-chrome.zip"
               data-testid="download-chrome-zip"
-              className="w-full duo-btn duo-btn-green py-3 px-4 text-xs"
+              className="w-full hig-btn-primary h-10 px-4 text-[13px]"
             >
-              <Download className="w-4 h-4 shrink-0" />
-              <span>دانلود Cunt Academy برای Google Chrome (.zip)</span>
+              <Download className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+              <span>دانلود برای Google Chrome (.zip)</span>
             </a>
 
             <button
               type="button"
               onClick={copyChromeExtensionsUrl}
-              className="w-full duo-btn duo-btn-neutral py-2.5 px-4 text-xs"
+              className="w-full hig-btn-subtle h-9 px-4 text-[12px]"
             >
-              {copiedChromeUrl ? <Check className="w-4 h-4 text-[#58CC02]" /> : <Copy className="w-4 h-4" />}
-              <span>{copiedChromeUrl ? 'آدرس chrome://extensions کپی شد!' : 'کپی آدرس chrome://extensions'}</span>
+              {copiedChromeUrl ? <Check className="w-3.5 h-3.5 text-[var(--status-green-text)]" strokeWidth={1.75} /> : <Copy className="w-3.5 h-3.5" strokeWidth={1.75} />}
+              <span>{copiedChromeUrl ? 'آدرس chrome://extensions کپی شد' : 'کپی آدرس chrome://extensions'}</span>
             </button>
           </div>
         </section>
       </div>
 
-      {/* 3. Verification & Code Preview */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-5 duo-card p-6 space-y-4">
-          <div className="flex items-center gap-2 text-xs font-black text-[#58CC02]">
-            <ShieldCheck className="w-4 h-4" />
-            <span>ویژگی‌های اکستنشن Cunt Academy</span>
+      {/* 3. Features & Code Preview */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div className="lg:col-span-5 duo-card p-6 space-y-3">
+          <div className="flex items-center gap-2 text-[13px] font-semibold text-[var(--label-primary)]">
+            <ShieldCheck className="w-4 h-4 text-[var(--status-green-text)]" strokeWidth={1.75} />
+            <span>ویژگی‌های کلیدی اکستنشن</span>
           </div>
-          <ul className="space-y-2.5 text-xs duo-text-muted font-bold leading-relaxed">
-            <li>✓ <strong className="duo-text-main">سینک ابری با جیمیل:</strong> کلمات ذخیره‌شده در اکستنشن یوتیوب و فلش‌کارت‌های داخل سایت به صورت دوطرفه روی اکانت جیمیل شما همگام می‌شوند.</li>
-            <li>✓ <strong className="duo-text-main">پاپ‌آپ فیروزه‌ای هاور + تشخیص ترکیب‌ها:</strong> تشخیص خودکار عبارات دو/سه‌کلمه‌ای و مکث خودکار در پایان خط تا زمان کنار رفتن موس.</li>
-            <li>✓ <strong className="duo-text-main">روشن شدن کلمه به کلمه (Trancy):</strong> همگام با صدای گوینده به همراه ۵ استایل متنی و انتخاب فونت.</li>
-            <li>✓ <strong className="duo-text-main">انتخاب چند کلمه با هم (Phrasal Verbs):</strong> با کشیدن موس روی کلمات یا Shift+Click کل عبارت را یکجا ذخیره و در فلش‌کارت‌ها تمرین کنید.</li>
+          <ul className="space-y-2.5 text-[12px] text-[var(--label-secondary)] leading-relaxed">
+            <li><strong className="text-[var(--label-primary)]">سینک ابری:</strong> همگام‌سازی دوطرفه کارت‌ها و تنظیمات بین یوتیوب و سایت.</li>
+            <li><strong className="text-[var(--label-primary)]">هاور هوشمند:</strong> تشخیص خودکار اصطلاحات چندکلمه‌ای و مکث خودکار روی خط فعال.</li>
+            <li><strong className="text-[var(--label-primary)]">هایلایت کارائوکه:</strong> همگام با صدای گوینده همراه با فونت خوانای فارسی.</li>
+            <li><strong className="text-[var(--label-primary)]">کنترل کامل AI:</strong> کلیک اولیه رایگان است و AI فقط با دکمه اختصاصی فراخوانی می‌شود.</li>
           </ul>
         </div>
 
         <div className="lg:col-span-7 duo-card overflow-hidden flex flex-col">
-          <div className="p-4 duo-surface-secondary border-b-2 duo-border flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 flex-wrap">
+          <div className="p-3 bg-[var(--bg-surface-secondary)] border-b border-[var(--separator)] flex flex-wrap items-center justify-between gap-2">
+            <div className="hig-segmented flex-wrap">
               {Object.entries(EXTENSION_FILES_PREVIEW).map(([key, item]) => (
                 <button
                   key={key}
                   type="button"
                   onClick={() => setSelectedFileKey(key)}
-                  className={`duo-btn px-3 py-1.5 text-xs ${
-                    selectedFileKey === key ? 'duo-btn-blue' : 'duo-btn-neutral'
+                  className={`hig-segmented-btn text-[11px] ${
+                    selectedFileKey === key ? 'is-active' : ''
                   }`}
                 >
-                  <FileCode className="w-3.5 h-3.5" />
-                  <span dir="ltr">{item.title}</span>
+                  <FileCode className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  <span dir="ltr">{item.title.split(' ')[0]}</span>
                 </button>
               ))}
             </div>
@@ -418,16 +417,16 @@ export const ExtensionPackageView: React.FC<ExtensionPackageViewProps> = ({
             <button
               type="button"
               onClick={copySelectedCode}
-              className="duo-btn duo-btn-neutral px-3 py-1.5 text-xs"
+              className="hig-btn-subtle h-7 px-3 text-[11px] bg-[var(--bg-surface-primary)]"
             >
-              {copiedCode ? <Check className="w-3.5 h-3.5 text-[#58CC02]" /> : <Copy className="w-3.5 h-3.5" />}
+              {copiedCode ? <Check className="w-3.5 h-3.5 text-[var(--status-green-text)]" strokeWidth={1.75} /> : <Copy className="w-3.5 h-3.5" strokeWidth={1.75} />}
               <span>{copiedCode ? 'کپی شد' : 'کپی کد'}</span>
             </button>
           </div>
 
           <pre
             dir="ltr"
-            className="p-5 text-xs font-mono font-bold text-[#F1F7FB] bg-[#131F24] overflow-x-auto leading-relaxed max-h-[280px]"
+            className="p-5 text-[12px] font-mono text-[#F5F5F7] bg-[#1C1C1E] overflow-x-auto leading-relaxed max-h-[280px]"
           >
             <code>{activeFile.code}</code>
           </pre>

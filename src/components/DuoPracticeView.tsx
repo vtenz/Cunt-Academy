@@ -252,60 +252,59 @@ export const DuoPracticeView: React.FC<DuoPracticeViewProps> = ({
     return (
       <div
         data-testid="duo-lesson-complete-screen"
-        className="max-w-2xl mx-auto py-8 px-4 space-y-8 text-center"
+        className="max-w-2xl mx-auto py-8 px-4 space-y-6 text-center"
         dir="rtl"
       >
         <div className="duo-card p-8 space-y-6">
-          <div className="w-24 h-24 mx-auto rounded-3xl bg-[#FFC800] border-2 border-b-4 border-[#E5B400] flex items-center justify-center text-5xl">
-            🏆
+          <div className="w-16 h-16 mx-auto rounded-[18px] bg-[var(--status-green-tint)] text-[var(--status-green-text)] flex items-center justify-center text-3xl">
+            ✓
           </div>
 
-          <div className="space-y-2">
-            <h2 className="text-3xl font-black text-[#58CC02]">
-              تمرین دولینگویی با موفقیت کامل شد!
+          <div className="space-y-1.5">
+            <h2 className="text-[26px] font-bold tracking-[-0.018em] text-[var(--label-primary)]">
+              تمرین با موفقیت کامل شد
             </h2>
-            <p className="text-sm font-bold duo-text-muted">
-              لغات ذخیره‌شده شما در جعبه لایتنر و الگوریتم AnkiDroid به‌روزرسانی شدند.
+            <p className="text-[13px] text-[var(--label-secondary)]">
+              لغات ذخیره‌شده شما در جعبه لایتنر و الگوریتم مرور فاصله‌دار به‌روزرسانی شدند.
             </p>
           </div>
 
-          {/* 3 Duolingo Stat Boxes (XP, Accuracy, Hearts) */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-            <div className="rounded-2xl border-2 border-b-4 border-[#E5B400] bg-[#FFC800] p-4 text-[#3C3C3C]">
-              <div className="text-xs font-extrabold uppercase">امتیاز دریافتی (XP)</div>
-              <div className="text-2xl font-black mt-1" dir="ltr">
-                ⚡ +{earnedXp} XP
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+            <div className="rounded-[14px] bg-[var(--bg-surface-secondary)] p-4">
+              <div className="text-[11px] font-medium text-[var(--label-secondary)]">امتیاز دریافتی</div>
+              <div className="text-[22px] font-bold text-[var(--label-primary)] mt-1 tabular-nums" dir="ltr">
+                +{earnedXp} XP
               </div>
             </div>
 
-            <div className="rounded-2xl border-2 border-b-4 border-[#58A700] bg-[#58CC02] p-4 text-white">
-              <div className="text-xs font-extrabold uppercase">درصد دقت (Accuracy)</div>
-              <div className="text-2xl font-black mt-1">
-                🎯 %{toPersianDigits(accuracy)}
+            <div className="rounded-[14px] bg-[var(--bg-surface-secondary)] p-4">
+              <div className="text-[11px] font-medium text-[var(--label-secondary)]">درصد دقت</div>
+              <div className="text-[22px] font-bold text-[var(--status-green-text)] mt-1 tabular-nums">
+                %{toPersianDigits(accuracy)}
               </div>
             </div>
 
-            <div className="rounded-2xl border-2 border-b-4 border-[#EA2B2B] bg-[#FF4B4B] p-4 text-white">
-              <div className="text-xs font-extrabold uppercase">قلب‌های باقی‌مانده</div>
-              <div className="text-2xl font-black mt-1" dir="ltr">
-                ❤️ {hearts} / 5
+            <div className="rounded-[14px] bg-[var(--bg-surface-secondary)] p-4">
+              <div className="text-[11px] font-medium text-[var(--label-secondary)]">قلب‌های باقی‌مانده</div>
+              <div className="text-[22px] font-bold text-[var(--status-red-text)] mt-1 tabular-nums" dir="ltr">
+                {hearts} / 5
               </div>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-4 pt-4">
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <button
               type="button"
               data-testid="duo-restart-btn"
               onClick={handleRestartLesson}
-              className="duo-btn duo-btn-green px-8 py-3.5 text-base"
+              className="hig-btn-primary px-6 h-10 text-[14px]"
             >
-              🔄 شروع یک تمرین دیگر
+              شروع تمرین دیگر
             </button>
             <button
               type="button"
               onClick={onExit}
-              className="duo-btn duo-btn-blue px-6 py-3.5 text-base"
+              className="hig-btn-subtle px-5 h-10 text-[14px]"
             >
               بازگشت به داشبورد
             </button>
@@ -318,104 +317,91 @@ export const DuoPracticeView: React.FC<DuoPracticeViewProps> = ({
   return (
     <div
       data-testid="duo-practice-view"
-      className="max-w-3xl mx-auto space-y-6 pb-8"
+      className="max-w-3xl mx-auto space-y-5 pb-8"
       dir="rtl"
     >
-      {/* 1. DUOLINGO TOP LESSON BAR: Close (✕) + Glossy Green Progress Bar + Hearts (❤️ 5) */}
-      <div className="duo-card p-4 flex items-center gap-4">
+      {/* 1. Clean Apple Top Progress Header */}
+      <div className="duo-card px-4 py-3 flex items-center gap-4">
         <button
           type="button"
           onClick={onExit}
           title="خروج از تمرین"
-          className="duo-btn duo-btn-neutral w-10 h-10 text-lg font-black shrink-0"
+          className="w-8 h-8 rounded-full bg-[var(--bg-surface-secondary)] hover:bg-[var(--bg-surface-tertiary)] text-[var(--label-secondary)] hover:text-[var(--label-primary)] flex items-center justify-center text-sm shrink-0 transition-colors"
         >
           ✕
         </button>
 
-        {/* Signature Duolingo Chunky Progress Bar with Top Gloss Highlight */}
-        <div
-          className="flex-1 h-4 rounded-full overflow-hidden relative"
-          style={{ backgroundColor: 'var(--duo-border)' }}
-        >
+        <div className="flex-1 h-2 rounded-full overflow-hidden bg-[var(--bg-surface-tertiary)]">
           <div
             data-testid="duo-progress-bar-fill"
-            className="h-full bg-[#58CC02] rounded-full transition-all duration-300 relative"
-            style={{ width: `${Math.max(12, progressPercent)}%` }}
-          >
-            <div className="bg-white/30 h-1 rounded-full mx-2 mt-1" />
-          </div>
+            className="h-full bg-[var(--accent-blue)] rounded-full transition-all duration-300"
+            style={{ width: `${Math.max(8, progressPercent)}%` }}
+          />
         </div>
 
-        {/* Hearts Counter */}
         <div
           data-testid="duo-hearts-badge"
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-2xl border-2 border-b-4 border-[#EA2B2B] bg-[#FF4B4B] text-white font-black text-sm shrink-0"
+          className="flex items-center gap-1.5 px-2.5 h-7 rounded-full bg-[var(--status-red-tint)] text-[var(--status-red-text)] font-semibold text-[13px] tabular-nums shrink-0"
           dir="ltr"
         >
-          <span>❤️</span>
+          <span>♥</span>
           <span>{hearts}</span>
         </div>
       </div>
 
-      {/* 2. QUESTION STAGE CARD */}
+      {/* 2. Question Stage Card */}
       <div className="duo-card p-6 sm:p-8 space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <span className="px-3 py-1 rounded-xl bg-[#CE82FF] border-b-2 border-[#A568CC] text-white text-xs font-extrabold">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1">
+            <span className="text-[12px] font-medium text-[var(--accent-blue)] tabular-nums">
               سوال {toPersianDigits(currentIdx + 1)} از {toPersianDigits(questions.length)}
             </span>
-            <h2 className="text-lg sm:text-xl font-black">
+            <h2 className="text-[20px] font-semibold tracking-[-0.012em] text-[var(--label-primary)] leading-snug">
               {currentQuestion.type === 'match_pairs' &&
-                'کلمات انگلیسی را با معنی فارسی درست جفت کنید!'}
+                'کلمات انگلیسی را با معنی فارسی درست جفت کنید'}
               {currentQuestion.type === 'multiple_choice' &&
                 'معنی درست این کلمه در دیالوگ زیر کدام است؟'}
               {currentQuestion.type === 'word_bank' &&
                 (currentQuestion.promptTitleFa ||
-                  'با کلیک روی بلوک‌های کلمات، جمله را بسازید:')}
+                  'با انتخاب کلمات، جمله را بسازید')}
             </h2>
           </div>
 
-          {/* Gemini AI Coach Button */}
           <button
             type="button"
             data-testid="duo-gemini-coach-btn"
             onClick={handleAskGeminiCoach}
             disabled={aiCoachLoading}
-            className="duo-btn duo-btn-purple px-3.5 py-2 text-xs"
+            className="hig-btn-tinted px-3.5 h-8 text-[12px] shrink-0"
           >
-            <span>✨</span>
-            <span>
-              {aiCoachLoading ? 'در حال دریافت نکته Gemini...' : 'راهنمای هوشمند Gemini'}
-            </span>
+            <span>{aiCoachLoading ? 'در حال دریافت راهنما...' : 'راهنمای هوشمند AI'}</span>
           </button>
         </div>
 
-        {/* Gemini AI Coach Box (when requested) */}
         {aiCoachData && (
           <div
             data-testid="duo-gemini-coach-box"
-            className="duo-card-subtle p-4 space-y-2 border-[#A568CC]"
+            className="rounded-[14px] bg-[var(--accent-tint)] p-4 space-y-1.5"
           >
-            <div className="text-xs font-black text-[#CE82FF]">
-              ✨ نکته یادگیری هوشمند Gemini برای «{currentQuestion.targetWordEn}»:
+            <div className="text-[12px] font-semibold text-[var(--accent-blue)]">
+              نکته یادگیری AI برای «{currentQuestion.targetWordEn}»
             </div>
-            <p className="text-xs font-bold leading-relaxed">{aiCoachData.mnemonicFa}</p>
-            <p className="text-xs duo-text-muted leading-relaxed">{aiCoachData.usageTipFa}</p>
-            <div className="pt-1 text-xs font-bold text-[#1CB0F6]" dir="ltr">
-              🗣 {aiCoachData.miniExampleEn}
+            <p className="text-[13px] text-[var(--label-primary)] leading-relaxed">{aiCoachData.mnemonicFa}</p>
+            <p className="text-[12px] text-[var(--label-secondary)] leading-relaxed">{aiCoachData.usageTipFa}</p>
+            <div className="pt-1 text-[13px] font-medium text-[var(--label-primary)]" dir="ltr">
+              &ldquo;{aiCoachData.miniExampleEn}&rdquo;
             </div>
           </div>
         )}
 
-        {/* QUESTION TYPE 1: MATCH PAIRS (5 EN + 5 FA Tactile 3D Tiles) */}
+        {/* QUESTION TYPE 1: MATCH PAIRS */}
         {currentQuestion.type === 'match_pairs' && currentQuestion.matchPairs && (
           <div
             data-testid="duo-question-match-pairs"
-            className="grid grid-cols-2 gap-4 pt-2"
+            className="grid grid-cols-2 gap-4 pt-1"
           >
-            {/* English Column */}
-            <div className="space-y-3" dir="ltr">
-              <div className="text-xs font-extrabold uppercase duo-text-muted text-center">
+            <div className="space-y-2.5" dir="ltr">
+              <div className="text-[11px] font-medium text-[var(--label-tertiary)] text-center">
                 English Words
               </div>
               {currentQuestion.matchPairs.map((pair) => {
@@ -432,7 +418,7 @@ export const DuoPracticeView: React.FC<DuoPracticeViewProps> = ({
                       speakEnglish(pair.wordEn);
                       setSelectedEnId(pair.id);
                     }}
-                    className={`w-full py-3.5 px-4 text-sm sm:text-base font-black duo-chip flex items-center justify-between ${
+                    className={`w-full py-3 px-4 text-[14px] font-medium duo-chip flex items-center justify-between ${
                       isMatched
                         ? 'is-matched'
                         : isWrong
@@ -443,15 +429,14 @@ export const DuoPracticeView: React.FC<DuoPracticeViewProps> = ({
                     }`}
                   >
                     <span>{pair.wordEn}</span>
-                    <span className="text-xs opacity-75">{isMatched ? '✓' : '🔊'}</span>
+                    <span className="text-xs opacity-60">{isMatched ? '✓' : '🔊'}</span>
                   </button>
                 );
               })}
             </div>
 
-            {/* Persian Column */}
-            <div className="space-y-3" dir="rtl">
-              <div className="text-xs font-extrabold duo-text-muted text-center">
+            <div className="space-y-2.5" dir="rtl">
+              <div className="text-[11px] font-medium text-[var(--label-tertiary)] text-center">
                 معنی فارسی
               </div>
               {(currentQuestion.shuffledMeaningsFa || []).map((item) => {
@@ -465,7 +450,7 @@ export const DuoPracticeView: React.FC<DuoPracticeViewProps> = ({
                     disabled={isMatched}
                     data-testid={`duo-match-fa-${item.id}`}
                     onClick={() => setSelectedFaId(item.id)}
-                    className={`w-full py-3.5 px-4 text-sm sm:text-base font-black duo-chip flex items-center justify-between ${
+                    className={`w-full py-3 px-4 text-[14px] font-medium duo-chip flex items-center justify-between ${
                       isMatched
                         ? 'is-matched'
                         : isWrong
@@ -476,7 +461,7 @@ export const DuoPracticeView: React.FC<DuoPracticeViewProps> = ({
                     }`}
                   >
                     <span>{item.meaningFa}</span>
-                    <span className="text-xs opacity-75">{isMatched ? '✓' : ''}</span>
+                    <span className="text-xs opacity-60">{isMatched ? '✓' : ''}</span>
                   </button>
                 );
               })}
@@ -484,37 +469,35 @@ export const DuoPracticeView: React.FC<DuoPracticeViewProps> = ({
           </div>
         )}
 
-        {/* QUESTION TYPE 2: SMART MULTIPLE CHOICE WITH DUOLINGO SPEECH BUBBLE */}
+        {/* QUESTION TYPE 2: MULTIPLE CHOICE */}
         {currentQuestion.type === 'multiple_choice' && (
-          <div data-testid="duo-question-multiple-choice" className="space-y-6">
-            {/* Character + Speech Bubble Row */}
+          <div data-testid="duo-question-multiple-choice" className="space-y-5">
             <div className="flex items-start gap-4">
               <button
                 type="button"
                 onClick={() => speakEnglish(currentQuestion.targetWordEn)}
-                className="duo-btn duo-btn-blue w-14 h-14 text-2xl shrink-0"
+                className="w-12 h-12 rounded-full bg-[var(--accent-tint)] text-[var(--accent-blue)] flex items-center justify-center text-lg shrink-0 transition-transform active:scale-95"
                 title="تلفظ صوتی"
               >
                 🔊
               </button>
 
-              <div className="duo-card-subtle p-4 flex-1 space-y-2" dir="ltr">
-                <div className="flex items-center gap-2.5 flex-wrap">
-                  <span className="text-2xl font-black text-[#1CB0F6]">
+              <div className="rounded-[14px] bg-[var(--bg-surface-secondary)] p-4 flex-1 space-y-1.5" dir="ltr">
+                <div className="flex items-baseline gap-2.5 flex-wrap">
+                  <span className="text-[22px] font-bold tracking-[-0.015em] text-[var(--label-primary)]">
                     {currentQuestion.targetWordEn}
                   </span>
-                  <span className="text-xs font-mono duo-text-muted">
+                  <span className="text-[12px] font-mono text-[var(--label-secondary)]">
                     {currentQuestion.targetPhonetic}
                   </span>
                 </div>
-                <p className="text-sm font-bold leading-relaxed">
+                <p className="text-[14px] text-[var(--label-secondary)] leading-relaxed">
                   &ldquo;{currentQuestion.contextSentenceEn}&rdquo;
                 </p>
               </div>
             </div>
 
-            {/* 4 Numbered Tactile Option Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {(currentQuestion.options || []).map((opt) => {
                 const isSelected = selectedOptionIdx === opt.index;
                 const showCorrectHighlight =
@@ -539,10 +522,10 @@ export const DuoPracticeView: React.FC<DuoPracticeViewProps> = ({
                             : ''
                     }`}
                   >
-                    <span className="text-sm sm:text-base font-extrabold">{opt.textFa}</span>
+                    <span className="text-[14px] font-medium">{opt.textFa}</span>
                     <span
                       dir="ltr"
-                      className="w-7 h-7 rounded-lg border-2 border-current flex items-center justify-center text-xs font-black shrink-0"
+                      className="w-6 h-6 rounded-[7px] bg-black/5 dark:bg-white/10 flex items-center justify-center text-[11px] font-mono font-semibold tabular-nums shrink-0"
                     >
                       {opt.index}
                     </span>
@@ -553,35 +536,33 @@ export const DuoPracticeView: React.FC<DuoPracticeViewProps> = ({
           </div>
         )}
 
-        {/* QUESTION TYPE 3: 3D WORD BANK (SENTENCE / PHRASE BUILDER) */}
+        {/* QUESTION TYPE 3: WORD BANK */}
         {currentQuestion.type === 'word_bank' && (
-          <div data-testid="duo-question-word-bank" className="space-y-6">
-            {/* Prompt Speech Bubble */}
-            <div className="duo-card-subtle p-4 flex items-center justify-between gap-4">
-              <div className="space-y-1">
-                <div className="text-xs font-extrabold text-[#FF9600]">
-                  معنی جمله / عبارت هدف:
+          <div data-testid="duo-question-word-bank" className="space-y-5">
+            <div className="rounded-[14px] bg-[var(--bg-surface-secondary)] p-4 flex items-center justify-between gap-4">
+              <div className="space-y-0.5">
+                <div className="text-[11px] font-medium text-[var(--label-secondary)]">
+                  معنی جمله / عبارت هدف
                 </div>
-                <div className="text-base sm:text-lg font-black">
+                <div className="text-[16px] font-semibold text-[var(--label-primary)]">
                   «{currentQuestion.promptSubText}»
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => speakEnglish((currentQuestion.targetTokens || []).join(' '))}
-                className="duo-btn duo-btn-blue px-3.5 py-2.5 text-sm shrink-0"
+                className="hig-btn-tinted px-3.5 h-9 text-[13px] shrink-0"
               >
-                🔊 شنیدن جمله
+                شنیدن جمله
               </button>
             </div>
 
-            {/* Answer Tray (Selected Word Chips) */}
             <div
               dir="ltr"
-              className="min-h-[76px] p-4 rounded-2xl border-2 border-dashed duo-border-color flex flex-wrap items-center gap-2.5"
+              className="min-h-[72px] p-4 rounded-[14px] border border-dashed border-[var(--separator)] bg-[var(--bg-surface-secondary)]/50 flex flex-wrap items-center gap-2"
             >
               {pickedBankIndices.length === 0 ? (
-                <span className="text-xs font-bold duo-text-muted">
+                <span className="text-[13px] text-[var(--label-tertiary)]">
                   روی کلمات پایین کلیک کنید تا جمله اینجا ساخته شود...
                 </span>
               ) : (
@@ -595,7 +576,7 @@ export const DuoPracticeView: React.FC<DuoPracticeViewProps> = ({
                       onClick={() =>
                         setPickedBankIndices((prev) => prev.filter((_, i) => i !== pos))
                       }
-                      className="duo-chip is-selected px-3.5 py-2 text-sm font-black"
+                      className="duo-chip is-selected px-3.5 py-2 text-[14px] font-medium"
                     >
                       {token}
                     </button>
@@ -604,8 +585,7 @@ export const DuoPracticeView: React.FC<DuoPracticeViewProps> = ({
               )}
             </div>
 
-            {/* Available 3D Word Bank Chips */}
-            <div dir="ltr" className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+            <div dir="ltr" className="flex flex-wrap items-center justify-center gap-2 pt-1">
               {(currentQuestion.bankTokens || []).map((token, idx) => {
                 const isUsed = pickedBankIndices.includes(idx);
                 return (
@@ -618,7 +598,7 @@ export const DuoPracticeView: React.FC<DuoPracticeViewProps> = ({
                       speakEnglish(token);
                       setPickedBankIndices((prev) => [...prev, idx]);
                     }}
-                    className={`duo-chip px-4 py-2.5 text-sm font-black ${
+                    className={`duo-chip px-4 py-2 text-[14px] font-medium ${
                       isUsed ? 'opacity-30 cursor-default' : ''
                     }`}
                   >
@@ -631,10 +611,10 @@ export const DuoPracticeView: React.FC<DuoPracticeViewProps> = ({
         )}
       </div>
 
-      {/* 3. DUOLINGO BOTTOM ACTION BAR / FEEDBACK SHEET */}
+      {/* 3. Calm Apple Bottom Action Bar / Feedback Sheet */}
       <div
         data-testid="duo-bottom-sheet"
-        className="rounded-3xl border-2 border-b-4 p-5 flex flex-wrap items-center justify-between gap-4 transition-all"
+        className="rounded-[18px] border p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 transition-all"
         style={
           sheetState === 'correct'
             ? {
@@ -649,9 +629,9 @@ export const DuoPracticeView: React.FC<DuoPracticeViewProps> = ({
                   color: 'var(--duo-sheet-wrong-text)',
                 }
               : {
-                  backgroundColor: 'var(--duo-bg-card)',
-                  borderColor: 'var(--duo-border)',
-                  color: 'var(--duo-text-main)',
+                  backgroundColor: 'var(--bg-surface-primary)',
+                  borderColor: 'var(--separator)',
+                  color: 'var(--label-primary)',
                 }
         }
       >
@@ -660,9 +640,9 @@ export const DuoPracticeView: React.FC<DuoPracticeViewProps> = ({
             <button
               type="button"
               onClick={handleContinueNext}
-              className="duo-btn duo-btn-neutral px-5 py-3 text-xs sm:text-sm"
+              className="hig-btn-subtle px-4 h-10 text-[13px]"
             >
-              رد کردن (SKIP)
+              رد کردن
             </button>
 
             <button
@@ -670,28 +650,28 @@ export const DuoPracticeView: React.FC<DuoPracticeViewProps> = ({
               data-testid="duo-check-btn"
               disabled={!canClickCheck}
               onClick={handleCheckAnswer}
-              className="duo-btn duo-btn-green px-8 py-3 text-sm sm:text-base"
+              className="hig-btn-primary px-7 h-10 text-[14px]"
             >
-              بررسی پاسخ (CHECK)
+              بررسی پاسخ
             </button>
           </>
         ) : (
           <>
-            <div className="flex items-center gap-3.5">
+            <div className="flex items-center gap-3">
               <div
-                className={`w-12 h-12 rounded-2xl flex items-center justify-center text-2xl font-black text-white shrink-0 ${
+                className={`w-10 h-10 rounded-full flex items-center justify-center text-lg font-bold text-white shrink-0 ${
                   sheetState === 'correct'
-                    ? 'bg-[#58CC02] border-b-4 border-[#58A700]'
-                    : 'bg-[#FF4B4B] border-b-4 border-[#EA2B2B]'
+                    ? 'bg-[var(--status-green)]'
+                    : 'bg-[var(--status-red)]'
                 }`}
               >
                 {sheetState === 'correct' ? '✓' : '✕'}
               </div>
               <div>
-                <div className="text-base sm:text-lg font-black">
-                  {sheetState === 'correct' ? 'عالی بود! (Awesome!)' : 'نیاز به مرور بیشتر!'}
+                <div className="text-[15px] font-semibold">
+                  {sheetState === 'correct' ? 'پاسخ درست است' : 'نیاز به مرور بیشتر'}
                 </div>
-                <div className="text-xs sm:text-sm font-bold">{sheetMessageFa}</div>
+                <div className="text-[13px] opacity-90">{sheetMessageFa}</div>
               </div>
             </div>
 
@@ -699,11 +679,9 @@ export const DuoPracticeView: React.FC<DuoPracticeViewProps> = ({
               type="button"
               data-testid="duo-continue-btn"
               onClick={handleContinueNext}
-              className={`duo-btn px-8 py-3 text-sm sm:text-base ${
-                sheetState === 'correct' ? 'duo-btn-green' : 'duo-btn-red'
-              }`}
+              className="hig-btn-primary px-7 h-10 text-[14px]"
             >
-              ادامه (CONTINUE)
+              ادامه
             </button>
           </>
         )}
