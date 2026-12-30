@@ -13,13 +13,16 @@ import {
   findLinesNeedingRepair,
   formatAiModelBadge,
   hasConfiguredAiKey,
+  hashSubtitleLines,
   isValidProviderId,
+  matchCachedSubtitleTranslations,
   mergeIncomingAiConfig,
   normalizeBaseUrl,
   parseAiFlashcardResponse,
   parseAnchoredOneShotResponse,
   planSubtitleTranslationBatches,
   resolveChatCompletionsUrl,
+  StoredVideoSubtitleTranslation,
 } from './aiProviderLogic';
 
 export * from './aiProviderLogic';
@@ -330,25 +333,67 @@ export async function testAiProviderConnection(
 }
 
 const SUBTITLE_CACHE_STORAGE_KEY = 'cunt_academy_ai_subtitle_cache_v2';
+const SUBTITLE_CACHE_HOT_LIMIT = 60;
+const SUBTITLE_IDB_NAME = 'cunt_academy_ai_subtitles_v1';
+const SUBTITLE_IDB_STORE = 'video_translations';
+const STUDIO_LAST_VIDEO_STORAGE_KEY = 'cunt_academy_studio_last_video_v1';
+const STUDIO_CUSTOM_CUES_PREFIX = 'cunt_academy_studio_cues_v1_';
 
-interface CachedVideoSubtitles {
-  hash: string;
-  translations: string[];
-  badge: string;
-  savedAt: number;
+let subtitleIdbPromise: Promise<IDBDatabase | null> | null = null;
+
+function openSubtitleIdb(): Promise<IDBDatabase | null> {
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+  if (subtitleIdbPromise) return subtitleIdbPromise;
+  subtitleIdbPromise = new Promise((resolve) => {
+    try {
+      const req = indexedDB.open(SUBTITLE_IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(SUBTITLE_IDB_STORE)) {
+          db.createObjectStore(SUBTITLE_IDB_STORE);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+  return subtitleIdbPromise;
 }
 
-function hashSubtitleLines(lines: string[]): string {
-  const joined = lines.map((l) => String(l || '').trim()).join('\n');
-  let h = 2166136261;
-  for (let i = 0; i < joined.length; i++) {
-    h ^= joined.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return `${lines.length}:${(h >>> 0).toString(36)}`;
+function idbGetVideoTranslation(videoId: string): Promise<StoredVideoSubtitleTranslation | null> {
+  return openSubtitleIdb().then((db) => {
+    if (!db || !videoId) return null;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(SUBTITLE_IDB_STORE, 'readonly');
+        const req = tx.objectStore(SUBTITLE_IDB_STORE).get(videoId);
+        req.onsuccess = () => {
+          const val = req.result;
+          resolve(val && typeof val === 'object' ? (val as StoredVideoSubtitleTranslation) : null);
+        };
+        req.onerror = () => resolve(null);
+      } catch {
+        resolve(null);
+      }
+    });
+  });
 }
 
-function readSubtitleCacheMap(): Record<string, CachedVideoSubtitles> {
+function idbPutVideoTranslation(videoId: string, entry: StoredVideoSubtitleTranslation): void {
+  void openSubtitleIdb().then((db) => {
+    if (!db || !videoId) return;
+    try {
+      const tx = db.transaction(SUBTITLE_IDB_STORE, 'readwrite');
+      tx.objectStore(SUBTITLE_IDB_STORE).put(entry, videoId);
+    } catch {
+      // ignore quota/private-mode errors
+    }
+  });
+}
+
+function readSubtitleCacheMap(): Record<string, StoredVideoSubtitleTranslation> {
   try {
     const raw = localStorage.getItem(SUBTITLE_CACHE_STORAGE_KEY);
     if (!raw) return {};
@@ -362,45 +407,142 @@ function readSubtitleCacheMap(): Record<string, CachedVideoSubtitles> {
 export function getCachedAiSubtitles(
   videoId: string,
   englishLines: string[]
-): { translations: string[]; badge: string; savedAt: number } | null {
+): { translations: string[]; badge: string; savedAt: number; matchMode: 'exact' | 'line_map'; matchedCount: number } | null {
   if (!videoId || !englishLines.length) return null;
   const map = readSubtitleCacheMap();
   const entry = map[videoId];
   if (!entry) return null;
-  const expectedHash = hashSubtitleLines(englishLines);
-  if (entry.hash !== expectedHash || !Array.isArray(entry.translations)) return null;
-  if (entry.translations.length !== englishLines.length) return null;
+  const matched = matchCachedSubtitleTranslations(entry, englishLines);
+  if (!matched) return null;
   return {
-    translations: entry.translations,
-    badge: entry.badge || 'AI Cache',
-    savedAt: entry.savedAt || Date.now(),
+    translations: matched.translations,
+    badge: matched.badge,
+    savedAt: matched.savedAt,
+    matchMode: matched.matchMode,
+    matchedCount: matched.matchedCount,
   };
 }
 
-function saveCachedAiSubtitles(
+export async function getCachedAiSubtitlesAsync(
+  videoId: string,
+  englishLines: string[]
+): Promise<{ translations: string[]; badge: string; savedAt: number; matchMode: 'exact' | 'line_map'; matchedCount: number } | null> {
+  if (!videoId || !englishLines.length) return null;
+  const hot = getCachedAiSubtitles(videoId, englishLines);
+  if (hot) return hot;
+  const idbEntry = await idbGetVideoTranslation(videoId);
+  if (!idbEntry) return null;
+  const matched = matchCachedSubtitleTranslations(idbEntry, englishLines);
+  if (!matched) return null;
+  // Hydrate back into localStorage hot mirror for instant next refresh
+  try {
+    const map = readSubtitleCacheMap();
+    map[videoId] = idbEntry;
+    const keys = Object.keys(map).sort((a, b) => (map[b].savedAt || 0) - (map[a].savedAt || 0));
+    const pruned: Record<string, StoredVideoSubtitleTranslation> = {};
+    for (const k of keys.slice(0, SUBTITLE_CACHE_HOT_LIMIT)) {
+      pruned[k] = map[k];
+    }
+    localStorage.setItem(SUBTITLE_CACHE_STORAGE_KEY, JSON.stringify(pruned));
+  } catch {
+    // ignore
+  }
+  return {
+    translations: matched.translations,
+    badge: matched.badge,
+    savedAt: matched.savedAt,
+    matchMode: matched.matchMode,
+    matchedCount: matched.matchedCount,
+  };
+}
+
+export function saveCachedAiSubtitles(
   videoId: string,
   englishLines: string[],
   translations: string[],
   badge: string
 ): void {
   if (!videoId || !englishLines.length) return;
+  const entry: StoredVideoSubtitleTranslation = {
+    videoId,
+    hash: hashSubtitleLines(englishLines),
+    lines: englishLines.map((l) => String(l || '').trim()),
+    translations: translations.map((t) => String(t || '').trim()),
+    badge: badge || 'AI',
+    savedAt: Date.now(),
+  };
+  // 1. Permanent IndexedDB storage (survives large libraries & hot-cache pruning)
+  idbPutVideoTranslation(videoId, entry);
+
+  // 2. Fast synchronous localStorage mirror (zero flash on refresh)
   try {
     const map = readSubtitleCacheMap();
-    map[videoId] = {
-      hash: hashSubtitleLines(englishLines),
-      translations,
-      badge,
-      savedAt: Date.now(),
-    };
-    // Keep only the 15 most recent videos to avoid filling localStorage
+    map[videoId] = entry;
     const keys = Object.keys(map).sort((a, b) => (map[b].savedAt || 0) - (map[a].savedAt || 0));
-    const pruned: Record<string, CachedVideoSubtitles> = {};
-    for (const k of keys.slice(0, 15)) {
+    const pruned: Record<string, StoredVideoSubtitleTranslation> = {};
+    for (const k of keys.slice(0, SUBTITLE_CACHE_HOT_LIMIT)) {
       pruned[k] = map[k];
     }
     localStorage.setItem(SUBTITLE_CACHE_STORAGE_KEY, JSON.stringify(pruned));
   } catch {
-    // ignore storage quota errors
+    // If localStorage is full, keep current video hot while IndexedDB stores everything safely
+    try {
+      const compact: Record<string, StoredVideoSubtitleTranslation> = { [videoId]: entry };
+      localStorage.setItem(SUBTITLE_CACHE_STORAGE_KEY, JSON.stringify(compact));
+    } catch {
+      // ignore
+    }
+  }
+}
+
+export interface PersistedStudioVideoMeta {
+  videoId: string;
+  youtubeId: string;
+  videoTitle: string;
+  channelName: string;
+  durationSec: number;
+  categoryFa: string;
+  cues?: Array<{ tStartMs: number; dDurationMs: number; textEn: string; textFa: string }>;
+  savedAt: number;
+}
+
+export function saveLastStudioVideoState(meta: PersistedStudioVideoMeta): void {
+  try {
+    localStorage.setItem(STUDIO_LAST_VIDEO_STORAGE_KEY, JSON.stringify(meta));
+    if (meta.videoId && Array.isArray(meta.cues) && meta.cues.length > 0) {
+      localStorage.setItem(
+        `${STUDIO_CUSTOM_CUES_PREFIX}${meta.videoId}`,
+        JSON.stringify({ cues: meta.cues, savedAt: Date.now() })
+      );
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function loadLastStudioVideoState(): PersistedStudioVideoMeta | null {
+  try {
+    const raw = localStorage.getItem(STUDIO_LAST_VIDEO_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as PersistedStudioVideoMeta;
+    if (!parsed || !parsed.videoId) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function loadSavedCustomCuesForVideo(
+  videoId: string
+): Array<{ tStartMs: number; dDurationMs: number; textEn: string; textFa: string }> | null {
+  if (!videoId) return null;
+  try {
+    const raw = localStorage.getItem(`${STUDIO_CUSTOM_CUES_PREFIX}${videoId}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed?.cues) && parsed.cues.length > 0 ? parsed.cues : null;
+  } catch {
+    return null;
   }
 }
 
@@ -442,11 +584,11 @@ export async function translateSubtitlesWithAi(
     };
   }
 
-  // 1. Zero-quota cache hit if this exact video transcript was already translated with v2 alignment!
+  // 1. Zero-quota permanent cache hit (localStorage hot mirror + IndexedDB) if this video was already translated!
   if (opts?.videoId && !opts.forceRefresh) {
-    const cached = getCachedAiSubtitles(opts.videoId, cleanLines);
+    const cached = await getCachedAiSubtitlesAsync(opts.videoId, cleanLines);
     if (cached) {
-      const filled = cached.translations.filter(Boolean).length;
+      const filled = cached.matchedCount || cached.translations.filter(Boolean).length;
       return {
         translations: cached.translations,
         badge: cached.badge,

@@ -1451,4 +1451,104 @@ export function aiFlashcardDraftToLeitnerCardPatch(
   };
 }
 
+export interface StoredVideoSubtitleTranslation {
+  videoId?: string;
+  hash: string;
+  lines?: string[];
+  translations: string[];
+  badge: string;
+  savedAt: number;
+}
+
+export function normalizeSubtitleMatchKey(line: string): string {
+  return String(line || '')
+    .toLowerCase()
+    .replace(/\r?\n+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function hashSubtitleLines(lines: string[]): string {
+  const joined = lines.map((l) => normalizeSubtitleMatchKey(l)).join('\n');
+  let h = 2166136261;
+  for (let i = 0; i < joined.length; i++) {
+    h ^= joined.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return `${lines.length}:${(h >>> 0).toString(36)}`;
+}
+
+export interface MatchedSubtitleCacheResult {
+  translations: string[];
+  matchedCount: number;
+  totalLines: number;
+  matchMode: 'exact' | 'line_map';
+  badge: string;
+  savedAt: number;
+}
+
+/**
+ * Matches a saved whole-video AI translation entry against the currently loaded English cues.
+ * First attempts an exact normalized hash match; if YouTube/import slightly changed cue boundaries,
+ * falls back to matching each cue by its normalized English text so paid translations are never lost.
+ */
+export function matchCachedSubtitleTranslations(
+  entry: StoredVideoSubtitleTranslation | null | undefined,
+  englishLines: string[]
+): MatchedSubtitleCacheResult | null {
+  if (!entry || !Array.isArray(entry.translations) || !englishLines.length) return null;
+  const cleanLines = englishLines.map((l) => normalizeSubtitleMatchKey(l));
+  const nonEmptyTotal = cleanLines.filter(Boolean).length;
+  if (nonEmptyTotal === 0) return null;
+
+  const expectedHash = hashSubtitleLines(englishLines);
+  if (entry.hash === expectedHash && entry.translations.length === englishLines.length) {
+    const filled = entry.translations.filter((t) => typeof t === 'string' && t.trim().length > 0).length;
+    if (filled > 0) {
+      return {
+        translations: entry.translations,
+        matchedCount: filled,
+        totalLines: englishLines.length,
+        matchMode: 'exact',
+        badge: entry.badge || 'AI Cache',
+        savedAt: entry.savedAt || Date.now(),
+      };
+    }
+  }
+
+  // Fallback: match individual lines by normalized text when original source lines are stored
+  if (Array.isArray(entry.lines) && entry.lines.length === entry.translations.length) {
+    const lookup = new Map<string, string>();
+    for (let i = 0; i < entry.lines.length; i++) {
+      const k = normalizeSubtitleMatchKey(entry.lines[i]);
+      const fa = String(entry.translations[i] || '').trim();
+      if (k && fa && !lookup.has(k)) {
+        lookup.set(k, fa);
+      }
+    }
+    if (lookup.size > 0) {
+      let matched = 0;
+      const mapped = cleanLines.map((k) => {
+        const hit = k ? lookup.get(k) || '' : '';
+        if (hit) matched += 1;
+        return hit;
+      });
+      // Accept if at least 1 line matches and either >= 60% of lines or >= 3 lines recovered
+      if (matched > 0 && (matched / nonEmptyTotal >= 0.6 || matched >= 3)) {
+        return {
+          translations: mapped,
+          matchedCount: matched,
+          totalLines: englishLines.length,
+          matchMode: 'line_map',
+          badge: entry.badge || 'AI Cache',
+          savedAt: entry.savedAt || Date.now(),
+        };
+      }
+    }
+  }
+
+  return null;
+}
+
+
 

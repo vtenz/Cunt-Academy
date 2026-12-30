@@ -358,7 +358,197 @@
     return '';
   }
 
-  const wholeVideoAiCache = createPersistentCache('whole_video_ai', 60);
+  const wholeVideoAiCache = createPersistentCache('whole_video_ai', 150);
+  const VIDEO_AI_STORAGE_PREFIX = 'lt_ai_vid_v1_';
+  const VIDEO_AI_INDEX_KEY = 'lt_ai_vid_index_v1';
+  const VIDEO_AI_MAX_VIDEOS = 150;
+  const videoAiMemMap = new Map();
+
+  function normalizeSubLineKey(raw) {
+    return String(raw || '')
+      .toLowerCase()
+      .replace(/\r?\n+/g, ' ')
+      .replace(/\|\|/g, '|')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function hashSubLineList(lines) {
+    const joined = (Array.isArray(lines) ? lines : []).map((l) => normalizeSubLineKey(l)).join('\n');
+    let h = 2166136261;
+    for (let i = 0; i < joined.length; i++) {
+      h ^= joined.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return `${(Array.isArray(lines) ? lines.length : 0)}:${(h >>> 0).toString(36)}`;
+  }
+
+  async function extLocalGet(key) {
+    if (!ext || !ext.storage || !ext.storage.local) return undefined;
+    try {
+      const maybe = ext.storage.local.get(key);
+      if (maybe && typeof maybe.then === 'function') {
+        const bag = await maybe;
+        return bag ? bag[key] : undefined;
+      }
+      return await new Promise((resolve) => {
+        ext.storage.local.get(key, (items) => resolve(items ? items[key] : undefined));
+      });
+    } catch (_e) {
+      return undefined;
+    }
+  }
+
+  async function extLocalSet(key, value) {
+    if (!ext || !ext.storage || !ext.storage.local) return;
+    try {
+      const payload = {};
+      payload[key] = value;
+      const maybe = ext.storage.local.set(payload);
+      if (maybe && typeof maybe.then === 'function') {
+        await maybe;
+      }
+    } catch (_e) {
+      // ignore quota errors
+    }
+  }
+
+  async function extLocalRemove(key) {
+    if (!ext || !ext.storage || !ext.storage.local) return;
+    try {
+      const maybe = ext.storage.local.remove(key);
+      if (maybe && typeof maybe.then === 'function') {
+        await maybe;
+      }
+    } catch (_e) {
+      // ignore
+    }
+  }
+
+  function matchStoredWholeVideoAi(entry, cleanList) {
+    if (!entry || !Array.isArray(entry.translations) || !cleanList.length) return null;
+    const normList = cleanList.map((l) => normalizeSubLineKey(l));
+    const nonEmptyCount = normList.filter(Boolean).length;
+    if (nonEmptyCount === 0) return null;
+    const expectedHash = hashSubLineList(cleanList);
+
+    if (entry.hash === expectedHash && entry.translations.length === cleanList.length) {
+      const filled = entry.translations.filter((t) => typeof t === 'string' && t.trim().length > 0).length;
+      if (filled > 0) {
+        return Object.assign({}, entry, {
+          ok: true,
+          translations: entry.translations,
+          translatedCount: filled,
+          totalLines: cleanList.length,
+          fromCache: true,
+          apiCallsUsed: 0,
+          latencyMs: 0,
+          matchMode: 'exact'
+        });
+      }
+    }
+
+    if (Array.isArray(entry.lines) && entry.lines.length === entry.translations.length) {
+      const lookup = new Map();
+      for (let i = 0; i < entry.lines.length; i++) {
+        const k = normalizeSubLineKey(entry.lines[i]);
+        const fa = String(entry.translations[i] || '').trim();
+        if (k && fa && !lookup.has(k)) {
+          lookup.set(k, fa);
+        }
+      }
+      if (lookup.size > 0) {
+        let matched = 0;
+        const mapped = normList.map((k) => {
+          const hit = k ? (lookup.get(k) || '') : '';
+          if (hit) matched += 1;
+          return hit;
+        });
+        if (matched > 0 && (matched / nonEmptyCount >= 0.55 || matched >= 3)) {
+          return Object.assign({}, entry, {
+            ok: true,
+            translations: mapped,
+            translatedCount: matched,
+            totalLines: cleanList.length,
+            fromCache: true,
+            apiCallsUsed: 0,
+            latencyMs: 0,
+            matchMode: 'line_map'
+          });
+        }
+      }
+    }
+    return null;
+  }
+
+  async function savePermanentWholeVideoAi(videoId, cleanList, result) {
+    if (!videoId || !cleanList.length || !result || !Array.isArray(result.translations)) return;
+    const entry = {
+      videoId,
+      hash: hashSubLineList(cleanList),
+      lines: cleanList,
+      translations: result.translations,
+      badge: result.badge || 'AI',
+      translatedCount: result.translatedCount || result.translations.filter(Boolean).length,
+      totalLines: cleanList.length,
+      dedupSavedCount: result.dedupSavedCount || 0,
+      realignedCount: result.realignedCount || 0,
+      repairedCount: result.repairedCount || 0,
+      savedAt: Date.now()
+    };
+    videoAiMemMap.set(videoId, entry);
+    idbSet(`whole_video_ai::vid::${videoId}`, entry);
+    await extLocalSet(`${VIDEO_AI_STORAGE_PREFIX}${videoId}`, entry);
+    try {
+      const idxRaw = await extLocalGet(VIDEO_AI_INDEX_KEY);
+      const list = Array.isArray(idxRaw) ? idxRaw.filter((id) => id && id !== videoId) : [];
+      list.unshift(videoId);
+      if (list.length > VIDEO_AI_MAX_VIDEOS) {
+        const overflow = list.slice(VIDEO_AI_MAX_VIDEOS);
+        for (const oldId of overflow) {
+          videoAiMemMap.delete(oldId);
+          idbDelete(`whole_video_ai::vid::${oldId}`);
+          await extLocalRemove(`${VIDEO_AI_STORAGE_PREFIX}${oldId}`);
+        }
+      }
+      await extLocalSet(VIDEO_AI_INDEX_KEY, list.slice(0, VIDEO_AI_MAX_VIDEOS));
+    } catch (_e) {
+      // ignore index errors
+    }
+  }
+
+  async function getPermanentWholeVideoAi(videoId, cleanList, legacyKey = '') {
+    if (!videoId || !cleanList.length) return null;
+    // 1. Hot in-memory lookup
+    if (videoAiMemMap.has(videoId)) {
+      const hitMem = matchStoredWholeVideoAi(videoAiMemMap.get(videoId), cleanList);
+      if (hitMem) return hitMem;
+    }
+    // 2. Permanent extension local storage (survives browser restarts & worker sleep!)
+    const localEntry = await extLocalGet(`${VIDEO_AI_STORAGE_PREFIX}${videoId}`);
+    if (localEntry) {
+      videoAiMemMap.set(videoId, localEntry);
+      const hitLocal = matchStoredWholeVideoAi(localEntry, cleanList);
+      if (hitLocal) return hitLocal;
+    }
+    // 3. IndexedDB fallback
+    const idbEntry = await idbGet(`whole_video_ai::vid::${videoId}`);
+    if (idbEntry) {
+      videoAiMemMap.set(videoId, idbEntry);
+      extLocalSet(`${VIDEO_AI_STORAGE_PREFIX}${videoId}`, idbEntry);
+      const hitIdb = matchStoredWholeVideoAi(idbEntry, cleanList);
+      if (hitIdb) return hitIdb;
+    }
+    // 4. Legacy v2 cache fallback (preserve older translations created before this fix)
+    if (legacyKey) {
+      const legacy = await wholeVideoAiCache.getAsync(legacyKey);
+      if (legacy && Array.isArray(legacy.translations) && legacy.translations.length === cleanList.length) {
+        return Object.assign({}, legacy, { ok: true, fromCache: true, apiCallsUsed: 0, latencyMs: 0, matchMode: 'legacy' });
+      }
+    }
+    return null;
+  }
+
   const ONE_SHOT_MAX_CHARS = 12000;
   const ONE_SHOT_MAX_LINES = 140;
   const MAX_REPAIR_ITEMS = 60;
@@ -697,9 +887,9 @@ ${blocks}`;
     const forceRefresh = Boolean(opts && opts.forceRefresh);
     const cacheKey = `v2::${videoId}::${aiCfg.provider}::${aiCfg.model}::${cleanList.length}`;
     if (videoId && !forceRefresh) {
-      const cached = await wholeVideoAiCache.getAsync(cacheKey);
+      const cached = await getPermanentWholeVideoAi(videoId, cleanList, cacheKey);
       if (cached) {
-        return Object.assign({}, cached, { fromCache: true, apiCallsUsed: 0, latencyMs: 0 });
+        return cached;
       }
     }
 
@@ -846,7 +1036,10 @@ ${blocks}`;
       latencyMs: Date.now() - startedAt,
       fromCache: false
     };
-    if (videoId) wholeVideoAiCache.set(cacheKey, result);
+    if (videoId) {
+      wholeVideoAiCache.set(cacheKey, result);
+      await savePermanentWholeVideoAi(videoId, cleanList, result);
+    }
     return result;
   }
 
@@ -1772,6 +1965,25 @@ ${historyText ? `سابقه گفتگوی قبلی:\n${historyText}\n` : ''}
               break;
             }
 
+            case 'LT_GET_WHOLE_VIDEO_AI': {
+              const videoId = String(message.videoId || '').trim();
+              const list = Array.isArray(message.texts) ? message.texts.map((t) => sanitizeLineForBatch(t)) : [];
+              if (!videoId || !list.length) {
+                sendResponse({ ok: false, found: false });
+                break;
+              }
+              const settings = globalThis.LTDatabase ? await globalThis.LTDatabase.getSettings() : {};
+              const aiCfg = resolveEffectiveAiConfig(settings);
+              const legacyKey = `v2::${videoId}::${aiCfg.provider}::${aiCfg.model}::${list.length}`;
+              const saved = await getPermanentWholeVideoAi(videoId, list, legacyKey);
+              if (saved) {
+                sendResponse(Object.assign({}, saved, { ok: true, found: true }));
+              } else {
+                sendResponse({ ok: true, found: false });
+              }
+              break;
+            }
+
             case 'LT_TRANSLATE_WHOLE_VIDEO_AI': {
               const list = Array.isArray(message.texts) ? message.texts : [];
               const wholeRes = await translateWholeVideoWithAi(
@@ -1847,7 +2059,6 @@ ${historyText ? `سابقه گفتگوی قبلی:\n${historyText}\n` : ''}
               await globalThis.LTDatabase.saveSettings({ geminiApiKey: cleanKey });
               aiExplainCache.clear();
               sentenceCache.clear();
-              wholeVideoAiCache.clear();
               sendResponse({ ok: true, hasKey: Boolean(cleanKey) });
               break;
             }
@@ -1857,7 +2068,6 @@ ${historyText ? `سابقه گفتگوی قبلی:\n${historyText}\n` : ''}
               const savedSettings = await globalThis.LTDatabase.saveSettings({ aiConfig: incomingAi });
               aiExplainCache.clear();
               sentenceCache.clear();
-              wholeVideoAiCache.clear();
               sendResponse({ ok: true, aiConfig: savedSettings.aiConfig });
               break;
             }
@@ -1873,7 +2083,6 @@ ${historyText ? `سابقه گفتگوی قبلی:\n${historyText}\n` : ''}
                 await globalThis.LTDatabase.saveSettings({ aiConfig: updatedAi });
                 aiExplainCache.clear();
                 sentenceCache.clear();
-                wholeVideoAiCache.clear();
               }
               sendResponse({
                 ok: Boolean(testRes.ok),
@@ -1995,12 +2204,10 @@ ${historyText ? `سابقه گفتگوی قبلی:\n${historyText}\n` : ''}
                 await globalThis.LTDatabase.saveSettings({ aiConfig: message.aiConfig });
                 aiExplainCache.clear();
                 sentenceCache.clear();
-                wholeVideoAiCache.clear();
               } else if (message.geminiApiKey !== undefined && message.geminiApiKey !== '') {
                 await globalThis.LTDatabase.saveSettings({ geminiApiKey: String(message.geminiApiKey).trim() });
                 aiExplainCache.clear();
                 sentenceCache.clear();
-                wholeVideoAiCache.clear();
               }
               sendResponse({ ok: true });
               break;

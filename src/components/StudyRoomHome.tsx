@@ -60,24 +60,24 @@ export const StudyRoomHome: React.FC<StudyRoomHomeProps> = ({
   // Pixel-aligned coordinates measured directly from /assets/ribo/study-room.jpg
   const hotspots: RoomHotspot[] = [
     {
-      id: 'crt-studio',
-      testId: 'room-hotspot-studio',
-      shortLabelFa: 'ویدیو و زیرنویس',
-      titleFa: 'استودیوی ویدیو و زیرنویس دوزبانه',
-      subtitleFa: 'پلیر یوتیوب، هایلایت کارائوکه و ترجمه یکجای AI',
-      englishTag: 'MEDIA STUDIO',
+      id: 'crt-videos',
+      testId: 'room-hotspot-computer',
+      shortLabelFa: 'قفسه ویدیوها',
+      titleFa: 'قفسه ویدیوها و لغات هر ویدیو',
+      subtitleFa: 'مرور لغات و جملات ذخیره‌شده از یوتیوب به تفکیک هر ویدیو',
+      englishTag: 'VIDEO SHELF',
+      badgeText: `${videoGroupsCount}`,
+      badgeVariant: 'sky',
       style: { left: '25%', top: '27%', width: '26%', height: '45%' },
-      onClick: () => onNavigate('media'),
+      onClick: () => onNavigate('videos'),
     },
     {
       id: 'vhs-shelf',
       testId: 'room-hotspot-videos',
-      shortLabelFa: 'قفسه ویدیوها',
+      shortLabelFa: 'آرشیو نوارها',
       titleFa: 'قفسه ویدیوها و لغات هر ویدیو',
       subtitleFa: 'تفکیک خودکار لغات و جملات ذخیره‌شده بر اساس هر ویدیو',
-      englishTag: 'VIDEO SHELF',
-      badgeText: `${videoGroupsCount}`,
-      badgeVariant: 'sky',
+      englishTag: 'REEL ARCHIVE',
       style: { left: '0%', top: '8%', width: '22%', height: '24%' },
       onClick: () => onNavigate('videos'),
     },
@@ -370,7 +370,6 @@ export const StudyRoomHome: React.FC<StudyRoomHomeProps> = ({
           dir="rtl"
         >
           {[
-            { label: 'ویدیو و زیرنویس', nav: 'media' as MainNavSection, icon: '📺' },
             { label: `لغات ویدیوها (${videoGroupsCount})`, nav: 'videos' as MainNavSection, icon: '📼' },
             { label: `بانک لغات (${cardsCount})`, nav: 'saved' as MainNavSection, icon: '📓' },
             { label: `فلش‌کارت Anki (${dueTodayCount})`, nav: 'phrasepump' as MainNavSection, icon: '🗃' },
@@ -445,16 +444,13 @@ export const StudyRoomHome: React.FC<StudyRoomHomeProps> = ({
 
             <div className="space-y-2 text-[12.5px] leading-relaxed text-[var(--label-primary)] border-t border-[var(--separator-strong)] pt-3">
               <p>
-                • روی <strong>مانیتور CRT</strong> بزنید تا ویدیوهای یوتیوب را با زیرنویس دوزبانه و دیکشنری چندمعنایی باز کنید.
+                • روی <strong>کامپیوتر روی میز یا قفسه نوارهای VHS</strong> بزنید تا لغات و جملات هر ویدیوی یوتیوب را به تفکیک ببینید.
               </p>
               <p>
                 • روی <strong>دفترچه روی میز</strong> بزنید تا تمام لغات ذخیره‌شده را فیلتر، ویرایش یا به Anki خروجی بگیرید.
               </p>
               <p>
                 • روی <strong>جعبه چوبی لایتنر</strong> بزنید تا مرور فاصله‌دار روزانه را انجام دهید.
-              </p>
-              <p>
-                • روی <strong>قفسه نوارهای VHS</strong> بزنید تا کلمات هر ویدیو را به تفکیک ببینید.
               </p>
             </div>
 
@@ -514,8 +510,7 @@ export const StudyRoomHome: React.FC<StudyRoomHomeProps> = ({
             </div>
             <ul className="space-y-2 text-[13px] list-none p-0 m-0">
               {[
-                { label: '📺 استودیوی ویدیو و زیرنویس (مانیتور CRT)', nav: 'media' as MainNavSection },
-                { label: `📼 قفسه ویدیوها و لغات هر ویدیو (${videoGroupsCount})`, nav: 'videos' as MainNavSection },
+                { label: `📼 قفسه ویدیوها و لغات هر ویدیو (${videoGroupsCount}) — کامپیوتر و قفسه VHS`, nav: 'videos' as MainNavSection },
                 { label: `📓 دفترچه بانک لغات (${cardsCount})`, nav: 'saved' as MainNavSection },
                 { label: `🗃 جعبه فلش‌کارت Anki / لایتنر (${dueTodayCount} آماده)`, nav: 'phrasepump' as MainNavSection },
                 { label: '🎧 آزمایشگاه شنیداری و دیکته (ضبط صوت)', nav: 'drills' as MainNavSection },

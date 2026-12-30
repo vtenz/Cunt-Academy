@@ -19,7 +19,6 @@ import {
   groupCardsByVideo,
   DAY_MS,
 } from './utils/linguatubeLogic';
-import { PlayerSimulatorView } from './components/PlayerSimulatorView';
 import { LeitnerCenterView, PortalSubView } from './components/LeitnerCenterView';
 import { ExtensionPackageView } from './components/ExtensionPackageView';
 import { CloudAccountModal } from './components/CloudAccountModal';
@@ -49,7 +48,6 @@ import {
   generateExtensionSyncToken,
 } from './firebase';
 import {
-  PlayCircle,
   Target,
   Layers,
   BookOpen,
@@ -148,7 +146,6 @@ function getCardTimestamp(card: { lastReviewedAt?: number; createdAt?: number })
 
 export type MainNavSection =
   | 'room'
-  | 'media'
   | 'videos'
   | 'duopractice'
   | 'phrasepump'
@@ -159,11 +156,6 @@ export type MainNavSection =
 
 export default function App() {
   const [activeNav, setActiveNav] = useState<MainNavSection>('room');
-  const [selectedStudioVideo, setSelectedStudioVideo] = useState<{
-    videoId: string;
-    videoTitle?: string;
-    timestampSec?: number;
-  } | null>(null);
   const [initialVideoFilterId, setInitialVideoFilterId] = useState<string | null>(null);
   const [duoTheme, setDuoTheme] = useState<'light' | 'dark'>(() => {
     try {
@@ -998,22 +990,6 @@ export default function App() {
     );
   };
 
-  const handleSaveSentence = (sentenceInput: Omit<SavedSentence, 'id' | 'createdAt'>) => {
-    setSavedSentences((prev) => {
-      const exists = prev.some((s) => s.sentenceEn === sentenceInput.sentenceEn);
-      if (exists) return prev;
-      const newEntry: SavedSentence = {
-        ...sentenceInput,
-        id: `sent_${Date.now()}`,
-        createdAt: Date.now(),
-      };
-      if (auth.currentUser) {
-        upsertCloudSentence(auth.currentUser.uid, newEntry).catch(() => {});
-      }
-      return [newEntry, ...prev];
-    });
-  };
-
   const handleDeleteSentence = (sentenceId: string) => {
     const now = Date.now();
     const nextDeleted = pruneTombstones({ ...deletedSentencesRef.current, [sentenceId]: now });
@@ -1442,21 +1418,6 @@ export default function App() {
             >
               <span>← اتاق مطالعه</span>
               <span className="font-mono text-[10px] opacity-80">HOME</span>
-            </button>
-
-            <button
-              type="button"
-              data-testid="nav-media"
-              onClick={() => {
-                setActiveNav('media');
-                setMobileNavOpen(false);
-              }}
-              className={`duo-nav-item ${activeNav === 'media' ? 'is-active' : ''}`}
-            >
-              <span className="flex items-center gap-2.5">
-                <PlayCircle className="w-[17px] h-[17px] shrink-0" strokeWidth={1.75} />
-                <span>ویدیو و زیرنویس</span>
-              </span>
             </button>
 
             <button
@@ -2014,35 +1975,13 @@ export default function App() {
 
         {/* Active View Content */}
         <main className="flex-1 w-full pb-14">
-          {activeNav === 'media' && (
-            <PlayerSimulatorView
-              cards={cards}
-              savedSentences={savedSentences}
-              settings={settings}
-              onUpdateSettings={handleUpdateSettings}
-              onSaveCard={handleSaveCard}
-              onUpdateCardBack={handleUpdateCardBack}
-              onSaveSentence={handleSaveSentence}
-              onOpenPhrasePump={() => setActiveNav('phrasepump')}
-              onOpenSettingsPage={() => setActiveNav('settings')}
-              selectedStudioVideo={selectedStudioVideo}
-              onOpenVideoVocabulary={(vidId) => {
-                setInitialVideoFilterId(vidId);
-                setActiveNav('videos');
-              }}
-            />
-          )}
-
           {activeNav === 'videos' && (
             <VideoVocabularyView
               cards={cards}
               savedSentences={savedSentences}
               selectedVideoId={initialVideoFilterId}
               onSelectVideoId={(vidId) => setInitialVideoFilterId(vidId)}
-              onOpenVideoInStudio={(videoId, videoTitle, timestampSec) => {
-                setSelectedStudioVideo({ videoId, videoTitle, timestampSec });
-                setActiveNav('media');
-              }}
+              onOpenExtensionPage={() => setActiveNav('extension')}
               onStartDuoPractice={() => setActiveNav('duopractice')}
               onGradeCard={handleGradeCard}
               onUpdateCardStatus={handleUpdateCardStatus}
@@ -2057,7 +1996,7 @@ export default function App() {
               cards={cards}
               onGradeCard={handleGradeCard}
               onEarnXp={handleEarnXp}
-              onExit={() => setActiveNav('media')}
+              onExit={() => setActiveNav('videos')}
             />
           )}
 

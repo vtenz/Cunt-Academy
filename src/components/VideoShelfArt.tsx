@@ -19,7 +19,7 @@ interface VideoShelfHeroArtProps {
   totalCards: number;
   knownCount: number;
   learningCount: number;
-  onOpenNewStudio: () => void;
+  onOpenExtensionPage?: () => void;
   onStartDuoPractice: () => void;
 }
 
@@ -117,7 +117,7 @@ export const VideoShelfHeroArt: React.FC<VideoShelfHeroArtProps> = ({
   totalCards,
   knownCount,
   learningCount,
-  onOpenNewStudio,
+  onOpenExtensionPage,
   onStartDuoPractice,
 }) => {
   const [noteIdx, setNoteIdx] = useState(0);
@@ -243,14 +243,16 @@ export const VideoShelfHeroArt: React.FC<VideoShelfHeroArtProps> = ({
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                data-testid="video-vocab-open-studio-btn"
-                onClick={onOpenNewStudio}
-                className="ribo-bevel-btn px-3 h-8 text-[11.5px] whitespace-nowrap"
-              >
-                + لود لینک جدید
-              </button>
+              {onOpenExtensionPage && (
+                <button
+                  type="button"
+                  data-testid="video-vocab-open-extension-btn"
+                  onClick={onOpenExtensionPage}
+                  className="ribo-bevel-btn px-3 h-8 text-[11.5px] whitespace-nowrap"
+                >
+                  اکستنشن یوتیوب
+                </button>
+              )}
               <button
                 type="button"
                 onClick={onStartDuoPractice}

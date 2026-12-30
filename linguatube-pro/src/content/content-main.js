@@ -297,12 +297,13 @@
         for (let i = 0; i < state.cues.length; i++) {
           if (res.translations[i]) {
             state.cues[i].translation = res.translations[i];
+            state.cues[i]._isAiTranslated = true;
           }
         }
         if (res.fromCache) {
           state.aiWholeVideoStatus = {
             kind: 'cache',
-            text: `✓ ${res.translatedCount} خط از کش بازیابی شد (۰ درخواست مصرف شد)`
+            text: `✓ ${res.translatedCount} خط از ترجمه ذخیره‌شده AI بازیابی شد (۰ درخواست مصرف شد)`
           };
         } else {
           const dedupTxt = res.dedupSavedCount > 0 ? ` • ${res.dedupSavedCount} خط تکراری حذف شد` : '';
@@ -859,7 +860,7 @@
 
   async function ensureCueTranslated(index) {
     const cue = state.cues[index];
-    if (!cue || cue.translation || cue._translating) return;
+    if (!cue || cue.translation || cue._isAiTranslated || cue._translating) return;
     cue._translating = true;
     try {
       const res = await sendExtMessage({
@@ -868,7 +869,7 @@
         sourceLang: state.settings.sourceLang || 'en',
         targetLang: state.settings.translationLang || 'fa'
       });
-      if (res && res.ok && res.translation) {
+      if (res && res.ok && res.translation && !cue._isAiTranslated) {
         cue.translation = res.translation;
         if (index === state.activeCueIndex) renderSubtitleOverlay(true);
         updateCueTranslationInDock(index, res.translation);
@@ -3200,9 +3201,60 @@
     renderSubtitleOverlay(true);
     renderRightDock();
     highlightActiveCueInDock(true);
-    ensureCueTranslated(state.activeCueIndex);
-    if (state.activeCueIndex + 1 < normalized.length) {
-      ensureCueTranslated(state.activeCueIndex + 1);
+
+    const targetVid = state.videoId;
+    const targetCuesRef = normalized;
+    const cueTexts = normalized.map((c) => c.text || '');
+
+    // Always check permanently saved whole-video AI translation FIRST before free line-by-line fallback
+    if (targetVid && cueTexts.length) {
+      sendExtMessage({
+        type: 'LT_GET_WHOLE_VIDEO_AI',
+        videoId: targetVid,
+        texts: cueTexts
+      }).then((savedRes) => {
+        if (state.videoId !== targetVid || state.cues !== targetCuesRef) return;
+        if (savedRes && savedRes.ok && savedRes.found && Array.isArray(savedRes.translations)) {
+          let applied = 0;
+          for (let i = 0; i < targetCuesRef.length; i++) {
+            const tr = savedRes.translations[i];
+            if (tr) {
+              targetCuesRef[i].translation = tr;
+              targetCuesRef[i]._isAiTranslated = true;
+              applied += 1;
+            }
+          }
+          if (applied > 0) {
+            state.aiWholeVideoStatus = {
+              kind: 'cache',
+              text: `✓ ${applied} خط از ترجمه ذخیره‌شده ${savedRes.badge || 'AI'} بازیابی شد (۰ درخواست مصرف شد)`
+            };
+            renderSubtitleOverlay(true);
+            renderRightDock();
+            highlightActiveCueInDock(true);
+            // Only translate any gaps that were not covered by the saved translation
+            if (!targetCuesRef[state.activeCueIndex]?.translation) {
+              ensureCueTranslated(state.activeCueIndex);
+            }
+            return;
+          }
+        }
+        ensureCueTranslated(state.activeCueIndex);
+        if (state.activeCueIndex + 1 < targetCuesRef.length) {
+          ensureCueTranslated(state.activeCueIndex + 1);
+        }
+      }).catch(() => {
+        if (state.videoId !== targetVid || state.cues !== targetCuesRef) return;
+        ensureCueTranslated(state.activeCueIndex);
+        if (state.activeCueIndex + 1 < targetCuesRef.length) {
+          ensureCueTranslated(state.activeCueIndex + 1);
+        }
+      });
+    } else {
+      ensureCueTranslated(state.activeCueIndex);
+      if (state.activeCueIndex + 1 < normalized.length) {
+        ensureCueTranslated(state.activeCueIndex + 1);
+      }
     }
     return true;
   }

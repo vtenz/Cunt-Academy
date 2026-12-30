@@ -21,7 +21,7 @@ interface VideoVocabularyViewProps {
   savedSentences: SavedSentence[];
   selectedVideoId?: string | null;
   onSelectVideoId?: (videoId: string | null) => void;
-  onOpenVideoInStudio: (videoId: string, videoTitle?: string, timestampSec?: number) => void;
+  onOpenExtensionPage?: () => void;
   onStartDuoPractice: () => void;
   onGradeCard: (cardId: string, grade: AnkiGrade) => void;
   onUpdateCardStatus: (cardId: string, status: 'learning' | 'known' | 'ignored') => void;
@@ -52,7 +52,7 @@ export const VideoVocabularyView: React.FC<VideoVocabularyViewProps> = ({
   savedSentences,
   selectedVideoId,
   onSelectVideoId,
-  onOpenVideoInStudio,
+  onOpenExtensionPage,
   onStartDuoPractice,
   onGradeCard,
   onUpdateCardStatus,
@@ -168,7 +168,7 @@ export const VideoVocabularyView: React.FC<VideoVocabularyViewProps> = ({
         totalCards={cards.length}
         knownCount={cards.filter((c) => c.status === 'known').length}
         learningCount={cards.filter((c) => c.status === 'learning').length}
-        onOpenNewStudio={() => onOpenVideoInStudio('')}
+        onOpenExtensionPage={onOpenExtensionPage}
         onStartDuoPractice={onStartDuoPractice}
       />
 
@@ -299,16 +299,6 @@ export const VideoVocabularyView: React.FC<VideoVocabularyViewProps> = ({
                     {isSelected ? 'در حال نمایش' : `مشاهده ${toPersianDigits(group.totalWords)} لغت`}
                   </button>
 
-                  <button
-                    type="button"
-                    data-testid={`open-studio-video-btn-${group.videoId}`}
-                    onClick={() => onOpenVideoInStudio(group.videoId, group.videoTitle)}
-                    className="hig-btn-subtle h-8 px-2.5 text-[12px] whitespace-nowrap"
-                    title="باز کردن و پخش این ویدیو در استودیو سایت"
-                  >
-                    پخش
-                  </button>
-
                   {group.isRealYouTubeId && (
                     <a
                       href={group.youtubeWatchUrl}
@@ -317,7 +307,7 @@ export const VideoVocabularyView: React.FC<VideoVocabularyViewProps> = ({
                       className="hig-btn-subtle h-8 px-2.5 inline-flex items-center justify-center text-[12px] whitespace-nowrap"
                       title="باز کردن ویدیو در یوتیوب"
                     >
-                      ↗
+                      یوتیوب ↗
                     </a>
                   )}
 
@@ -438,21 +428,14 @@ export const VideoVocabularyView: React.FC<VideoVocabularyViewProps> = ({
               </div>
 
               <div className="flex flex-wrap items-center gap-2" dir="rtl">
-                <button
-                  type="button"
-                  onClick={() => onOpenVideoInStudio(group.videoId, group.videoTitle)}
-                  className="hig-btn-tinted px-3.5 h-8 text-[12px] whitespace-nowrap"
-                >
-                  پخش در استودیو
-                </button>
                 {group.isRealYouTubeId && (
                   <a
                     href={group.youtubeWatchUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hig-btn-subtle px-3 h-8 text-[12px] whitespace-nowrap"
+                    className="hig-btn-tinted px-3.5 h-8 inline-flex items-center text-[12px] whitespace-nowrap"
                   >
-                    یوتیوب ↗
+                    مشاهده در یوتیوب ↗
                   </a>
                 )}
                 {onDeleteVideoGroup && (
@@ -535,16 +518,24 @@ export const VideoVocabularyView: React.FC<VideoVocabularyViewProps> = ({
                         </div>
 
                         <div className="flex items-center gap-1.5 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onOpenVideoInStudio(group.videoId, group.videoTitle, tsSec)
-                            }
-                            className="hig-btn-subtle px-2.5 h-7 text-[11px] font-mono tabular-nums whitespace-nowrap bg-[var(--bg-surface-secondary)]"
-                            title="پخش دقیق این لحظه از ویدیو در استودیو سایت"
-                          >
-                            {formatTimestamp(tsSec)}
-                          </button>
+                          {group.isRealYouTubeId ? (
+                            <a
+                              href={`https://www.youtube.com/watch?v=${encodeURIComponent(group.videoId)}&t=${tsSec}s`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="hig-btn-subtle px-2.5 h-7 inline-flex items-center text-[11px] font-mono tabular-nums whitespace-nowrap bg-[var(--bg-surface-secondary)]"
+                              title="باز کردن دقیق این لحظه از ویدیو در یوتیوب"
+                            >
+                              {formatTimestamp(tsSec)} ↗
+                            </a>
+                          ) : (
+                            <span
+                              className="px-2.5 h-7 inline-flex items-center text-[11px] font-mono tabular-nums whitespace-nowrap rounded-[2px] border border-[var(--separator)] bg-[var(--bg-surface-secondary)] text-[var(--label-secondary)]"
+                              title="زمان ثبت‌شده در ویدیو"
+                            >
+                              {formatTimestamp(tsSec)}
+                            </span>
+                          )}
                           <button
                             type="button"
                             onClick={() =>

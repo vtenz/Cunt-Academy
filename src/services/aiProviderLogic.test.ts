@@ -16,7 +16,9 @@ import {
   formatAiCardExplanationFa,
   formatAiModelBadge,
   hasConfiguredAiKey,
+  hashSubtitleLines,
   isSuspiciouslyBloatedTranslation,
+  matchCachedSubtitleTranslations,
   mergeIncomingAiConfig,
   normalizeBaseUrl,
   parseAiFlashcardResponse,
@@ -353,6 +355,47 @@ describe('aiFlashcardDesigner', () => {
   it('returns null when AI output is malformed or missing primary meaning', () => {
     assert.equal(parseAiFlashcardResponse('not json', { word: 'test' }), null);
     assert.equal(parseAiFlashcardResponse('{"synonyms":["a"]}', { word: 'test' }), null);
+  });
+});
+
+describe('persistentSubtitleCache', () => {
+  it('restores exact cached translations even when whitespace or casing differs', () => {
+    const savedLines = ['Hello world', 'How are you?', 'Let us start'];
+    const entry = {
+      videoId: 'abc123',
+      hash: hashSubtitleLines(savedLines),
+      lines: savedLines,
+      translations: ['سلام دنیا', 'حالت چطوره؟', 'بیایید شروع کنیم'],
+      badge: 'Gemini · flash',
+      savedAt: 1000,
+    };
+    const res = matchCachedSubtitleTranslations(entry, [
+      '  hello   world  ',
+      'HOW ARE YOU?',
+      'Let us\nstart',
+    ]);
+    assert.ok(res);
+    assert.equal(res.matchMode, 'exact');
+    assert.equal(res.matchedCount, 3);
+    assert.deepEqual(res.translations, ['سلام دنیا', 'حالت چطوره؟', 'بیایید شروع کنیم']);
+  });
+
+  it('recovers paid lines via normalized line-map fallback when extra cue lines shift the transcript length', () => {
+    const savedLines = ['First line', 'Second line', 'Third line', 'Fourth line'];
+    const entry = {
+      videoId: 'xyz987',
+      hash: hashSubtitleLines(savedLines),
+      lines: savedLines,
+      translations: ['خط اول', 'خط دوم', 'خط سوم', 'خط چهارم'],
+      badge: 'OpenRouter · test',
+      savedAt: 2000,
+    };
+    const revisitedLines = ['[Music]', 'First line', 'Second line', 'Third line', 'Fourth line'];
+    const res = matchCachedSubtitleTranslations(entry, revisitedLines);
+    assert.ok(res);
+    assert.equal(res.matchMode, 'line_map');
+    assert.equal(res.matchedCount, 4);
+    assert.deepEqual(res.translations, ['', 'خط اول', 'خط دوم', 'خط سوم', 'خط چهارم']);
   });
 });
 
