@@ -1460,7 +1460,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
               setFloatingPopupOpen(false);
               setTrancyStyleDrawerOpen(false);
             }}
-            className="relative min-h-[560px] bg-gradient-to-br from-[#1C1C1E] via-[#1C1C1E] to-[#1C1C1E] flex flex-col justify-between p-5 select-none overflow-hidden"
+            className="relative min-h-[560px] bg-[#162525] flex flex-col justify-between p-5 select-none overflow-hidden border-b-2 border-[var(--separator-strong)]"
           >
             {/* Optional Real Embedded YouTube Iframe Layer */}
             {showRealYouTubeEmbed && (
@@ -1478,37 +1478,38 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
               </div>
             )}
 
-            {/* Top Status Strip inside Video Canvas (Always Dark Frosted Glass over Video) */}
-            <div className="flex flex-wrap items-center justify-between gap-2 z-10">
-              <div className="flex items-center gap-2 flex-wrap">
+            {/* Top Status Strip inside Video Canvas (Opaque Handmade Terminal Badges) */}
+            <div className="flex flex-wrap items-center justify-between gap-1.5 z-10">
+              <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
                 <span
                   data-testid="active-studio-video-title"
-                  className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[rgba(20,20,22,0.72)] backdrop-blur-md text-white/95 border border-white/15"
+                  className="px-2 py-0.5 rounded-[2px] text-[10.5px] font-semibold bg-[#101b1b] text-[#f4f7f5] border border-[#4f7373] max-w-[280px] truncate"
+                  title={currentVideo.videoTitle}
                 >
                   🎬 {currentVideo.videoTitle}
                 </span>
-                <span className="px-2.5 py-1 rounded-full text-[11px] tabular-nums font-medium bg-[rgba(20,20,22,0.72)] backdrop-blur-md text-white/80 border border-white/15">
+                <span className="px-2 py-0.5 rounded-[2px] text-[10.5px] tabular-nums font-medium bg-[#101b1b] text-[#b8cccc] border border-[#4f7373] whitespace-nowrap shrink-0">
                   {formatTimestamp(activeCue.tStartMs / 1000)} / {formatTimestamp(currentVideo.durationSec)}
                 </span>
                 {loopCurrentCue && (
-                  <span className="px-2.5 py-1 rounded-full text-[10.5px] font-semibold bg-[#30D158]/20 text-[#8EEAA7] border border-[#30D158]/40 backdrop-blur-md">
+                  <span className="px-2 py-0.5 rounded-[2px] text-[10px] font-semibold bg-[#263d3d] text-[#b2d7c1] border border-[#b2d7c1] whitespace-nowrap shrink-0">
                     🔁 A-B Loop فعال
                   </span>
                 )}
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 shrink-0">
                 {hoverPausedAtCueEnd && (
-                  <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#FF9F0A]/25 text-[#FFD089] border border-[#FF9F0A]/40 backdrop-blur-md">
+                  <span className="px-2 py-0.5 rounded-[2px] text-[10.5px] font-semibold bg-[#263d3d] text-[#e6cf8b] border border-[#e6cf8b] whitespace-nowrap">
                     ⏸ متوقف در انتهای خط فعلی (موس را کنار ببرید تا پخش ادامه یابد)
                   </span>
                 )}
                 <span
                   data-testid="playbar-autohide-indicator"
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-medium border backdrop-blur-md transition-colors ${
+                  className={`px-2 py-0.5 rounded-[2px] text-[10.5px] font-medium border whitespace-nowrap transition-colors ${
                     isYoutubePlaybarVisible
-                      ? 'bg-[#30D158]/20 text-[#8EEAA7] border-[#30D158]/35'
-                      : 'bg-[rgba(20,20,22,0.72)] text-white/80 border-white/15'
+                      ? 'bg-[#263d3d] text-[#b2d7c1] border-[#b2d7c1]'
+                      : 'bg-[#101b1b] text-[#b8cccc] border-[#4f7373]'
                   }`}
                 >
                   {settings.hidePlaybackBar
@@ -1522,24 +1523,24 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
 
             {/* Center Visual Stage / Interactive Feature Guide */}
             {!floatingPopupOpen && !trancyStyleDrawerOpen && !hoveredWordInfo && !showRealYouTubeEmbed && (
-              <div className="my-auto flex flex-col items-center justify-center text-center py-6 pointer-events-none z-10">
-                <div className="text-[11px] uppercase tracking-wider text-white/55 font-semibold mb-2">
+              <div className="my-auto flex flex-col items-center justify-center text-center pt-4 pb-28 pointer-events-none z-10">
+                <div className="text-[11px] uppercase tracking-wider text-[#b8cccc] font-semibold mb-2">
                   Cunt Academy Studio · {currentVideo.channelName} · {currentVideo.videoId}
                 </div>
-                <p className="text-xs text-white/75 max-w-xl leading-relaxed" dir="rtl">
-                  • <strong className="text-white">ذخیره خودکار به تفکیک ویدیو:</strong> هر کلمه‌ای که از این ویدیو ذخیره کنید، مستقیماً در پوشه{' '}
-                  <span className="text-[#64B5FF] font-semibold">«{currentVideo.videoTitle}»</span> قرار می‌گیرد.
-                  <br />• <strong className="text-white">ابزارهای استودیویی:</strong> از نوار بالا می‌توانید هر لینک یوتیوبی را لود کنید، پلیر واقعی یوتیوب را روشن کنید یا فایل زیرنویس دلخواه خود را وارد نمایید.
+                <p className="text-xs text-[#d6e2df] max-w-xl leading-relaxed" dir="rtl">
+                  • <strong className="text-[#f4f7f5]">ذخیره خودکار به تفکیک ویدیو:</strong> هر کلمه‌ای که از این ویدیو ذخیره کنید، مستقیماً در پوشه{' '}
+                  <span className="text-[#add8e6] font-semibold">«{currentVideo.videoTitle}»</span> قرار می‌گیرد.
+                  <br />• <strong className="text-[#f4f7f5]">ابزارهای استودیویی:</strong> از نوار بالا می‌توانید هر لینک یوتیوبی را لود کنید، پلیر واقعی یوتیوب را روشن کنید یا فایل زیرنویس دلخواه خود را وارد نمایید.
                 </p>
               </div>
             )}
 
-            {/* RIGHT-SIDE SLIDE-OVER PLAYER DICTIONARY DRAWER (Multi-POS + Lexa AI Gemini + Interactive Word Q&A + Editable Back of Card) */}
+            {/* RIGHT-SIDE SLIDE-OVER PLAYER DICTIONARY DRAWER */}
             {settings.lrEnabled && floatingPopupOpen && (
               <div
                 data-testid="floating-dictionary-popup"
                 onClick={(e) => e.stopPropagation()}
-                className="absolute top-3 right-3 bottom-16 z-30 w-full max-w-[415px] hig-glass-popover rounded-[18px] flex flex-col overflow-hidden text-left"
+                className="absolute top-3 right-3 bottom-16 z-30 w-full max-w-[415px] ribo-frame flex flex-col overflow-hidden text-left"
               >
                 {/* Top Status Action Strip: Known (Green) | Learn (Orange) | Ignore (Purple) */}
                 <div className="flex items-center gap-1.5 px-3 py-2 bg-[var(--bg-surface-secondary)] border-b border-[var(--separator)]">
@@ -1628,8 +1629,8 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                   </div>
                 )}
 
-                {/* Teal Header (#0b5772) matching Language Reactor */}
-                <div className="bg-[rgba(28,28,30,0.82)] backdrop-blur-xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+                {/* Header matching retro scrapbook card */}
+                <div className="bg-[var(--bg-surface-secondary)] border-b border-[var(--separator-strong)] px-3.5 py-2.5 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
@@ -1984,7 +1985,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
               <div
                 onClick={(e) => e.stopPropagation()}
                 dir="rtl"
-                className="absolute top-3 left-3 z-30 w-full max-w-[350px] hig-glass-popover rounded-[18px] p-4 space-y-3 text-xs"
+                className="absolute top-3 left-3 z-30 w-full max-w-[350px] ribo-frame p-4 space-y-3 text-xs"
               >
                 <div className="flex items-center justify-between border-b border-[var(--separator)] pb-2">
                   <span className="font-extrabold text-[var(--label-primary)] text-sm">🎨 شخصی‌سازی زیرنویس (Trancy + LR)</span>
@@ -2210,7 +2211,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                       transform: 'translateX(-50%)',
                       fontFamily: `'Vazirmatn', 'Plus Jakarta Sans', system-ui, sans-serif`,
                     }}
-                    className="z-30 w-max min-w-[205px] max-w-[320px] bg-[rgba(28,28,30,0.86)] backdrop-blur-xl border border-white/25 rounded-lg p-2.5 shadow-2xl text-white text-left"
+                    className="z-30 w-max min-w-[205px] max-w-[320px] bg-[var(--bg-surface-primary)] border-2 border-[var(--separator-strong)] rounded-[2px] p-2.5 text-[var(--label-primary)] text-left"
                   >
                     {/* Detected 2–3 Word Collocation / Phrasal Verb Top Box (Video 1 `most people` / `going through`) */}
                     {hoveredWordInfo.collocation && (
@@ -2527,7 +2528,7 @@ export const PlayerSimulatorView: React.FC<PlayerSimulatorViewProps> = ({
                 />
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 hig-glass-chrome border border-[var(--separator)] px-3 py-1.5 rounded-lg">
+              <div className="flex flex-wrap items-center justify-between gap-2 bg-[var(--bg-surface-secondary)] border border-[var(--separator-strong)] px-3 py-1.5 rounded-[2px]">
                 {/* Left YouTube Controls */}
                 <div className="flex items-center gap-2">
                   <button

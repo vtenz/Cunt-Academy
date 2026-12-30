@@ -132,7 +132,7 @@ export const ExtensionPackageView: React.FC<ExtensionPackageViewProps> = ({
   return (
     <div className="space-y-6" dir="rtl">
       {/* 0. Cloud Sync & Domain Overview */}
-      <section className="duo-card p-6 space-y-5">
+      <section className="ribo-rope p-5 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-[12px] bg-[var(--accent-blue)] text-white flex items-center justify-center shrink-0">
@@ -426,7 +426,7 @@ export const ExtensionPackageView: React.FC<ExtensionPackageViewProps> = ({
 
           <pre
             dir="ltr"
-            className="p-5 text-[12px] font-mono text-[#F5F5F7] bg-[#1C1C1E] overflow-x-auto leading-relaxed max-h-[280px]"
+            className="p-5 text-[12px] font-mono text-[var(--label-primary)] bg-[var(--bg-surface-tertiary)] overflow-x-auto leading-relaxed max-h-[280px] border-t border-dotted border-[var(--separator)]"
           >
             <code>{activeFile.code}</code>
           </pre>

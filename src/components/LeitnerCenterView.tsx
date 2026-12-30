@@ -25,6 +25,21 @@ import {
 } from '../services/aiProviderService';
 import { RichFlashcardBack } from './RichFlashcardBack';
 import { AiFlashcardPreviewModal } from './AiFlashcardPreviewModal';
+import {
+  WordLogHeaderArt,
+  WordLogQuickAddIcon,
+  WordLogEmptyMascot,
+  WordLogSidebarStickers,
+  PressedLeafDivider,
+  TinyBookmarkRibbon,
+} from './WordLogHeaderArt';
+import {
+  AnkiHeroBanner,
+  ConstellationCardDivider,
+  AnkiSidebarAlmanacArt,
+  AnkiStarJarPlaque,
+  AnkiFinishedMascot,
+} from './AnkiFlashcardsArt';
 
 export type PortalSubView = 'phrasepump' | 'saved' | 'drills' | 'settings';
 export type PracticeStudioMode = 'flashcards' | 'cloze' | 'dictation' | 'builder' | 'match';
@@ -371,17 +386,15 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Top Portal Sub-Navigation Bar — Duolingo Tactile Pills */}
-      <div className="flex flex-wrap items-center justify-between gap-3 duo-card px-4 py-3">
-        <div className="flex flex-wrap items-center gap-2">
+      {/* Top Portal Sub-Navigation Bar — authentic ribo.zone/free beveled file-folder tabs */}
+      <div className="ribo-folder-tabs justify-between gap-2 pb-0">
+        <div className="flex flex-wrap items-end gap-1.5">
           <button
             type="button"
             data-testid="portal-tab-phrasepump"
             onClick={() => onChangeSubView('phrasepump')}
-            className={`px-3.5 py-2 text-xs rounded-[10px] font-semibold transition-all inline-flex items-center gap-1.5 whitespace-nowrap ${
-              activeSubView === 'phrasepump'
-                ? 'bg-[var(--accent-tint)] text-[var(--accent-blue)]'
-                : 'bg-[var(--bg-surface-secondary)] text-[var(--label-secondary)] hover:text-[var(--label-primary)]'
+            className={`ribo-folder-tab inline-flex items-center gap-1.5 ${
+              activeSubView === 'phrasepump' ? 'is-active' : ''
             }`}
           >
             <span>⚡</span>
@@ -394,13 +407,11 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
             type="button"
             data-testid="portal-tab-saved"
             onClick={() => onChangeSubView('saved')}
-            className={`px-3.5 py-2 text-xs rounded-[10px] font-semibold transition-all inline-flex items-center gap-1.5 whitespace-nowrap ${
-              activeSubView === 'saved'
-                ? 'bg-[var(--accent-tint)] text-[var(--accent-blue)]'
-                : 'bg-[var(--bg-surface-secondary)] text-[var(--label-secondary)] hover:text-[var(--label-primary)]'
+            className={`ribo-folder-tab inline-flex items-center gap-1.5 ${
+              activeSubView === 'saved' ? 'is-active' : ''
             }`}
           >
-            <span>📚</span>
+            <span>📓</span>
             <span className="tabular-nums">Saved Words &amp; Back Editor ({toPersianDigits(cards.length)})</span>
           </button>
 
@@ -408,13 +419,11 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
             type="button"
             data-testid="portal-tab-drills"
             onClick={() => onChangeSubView('drills')}
-            className={`px-3.5 py-2 text-xs rounded-[10px] font-semibold transition-all inline-flex items-center gap-1.5 whitespace-nowrap ${
-              activeSubView === 'drills'
-                ? 'bg-[var(--accent-tint)] text-[var(--accent-blue)]'
-                : 'bg-[var(--bg-surface-secondary)] text-[var(--label-secondary)] hover:text-[var(--label-primary)]'
+            className={`ribo-folder-tab inline-flex items-center gap-1.5 ${
+              activeSubView === 'drills' ? 'is-active' : ''
             }`}
           >
-            <span>🎙</span>
+            <span>🎧</span>
             <span>Shadowing &amp; Active Recall Lab</span>
           </button>
 
@@ -422,13 +431,11 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
             type="button"
             data-testid="portal-tab-settings"
             onClick={() => onChangeSubView('settings')}
-            className={`px-3.5 py-2 text-xs rounded-[10px] font-semibold transition-all inline-flex items-center gap-1.5 whitespace-nowrap ${
-              activeSubView === 'settings'
-                ? 'bg-[var(--accent-tint)] text-[var(--accent-blue)]'
-                : 'bg-[var(--bg-surface-secondary)] text-[var(--label-secondary)] hover:text-[var(--label-primary)]'
+            className={`ribo-folder-tab inline-flex items-center gap-1.5 ${
+              activeSubView === 'settings' ? 'is-active' : ''
             }`}
           >
-            <span>⚙</span>
+            <span>🏮</span>
             <span>Settings (Subtitles &amp; Word Colors)</span>
           </button>
         </div>
@@ -436,7 +443,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
         <button
           type="button"
           onClick={handleExportSavedCsv}
-          className="duo-btn duo-btn-neutral px-3.5 py-2 text-xs"
+          className="ribo-bevel-btn mb-1.5 px-3 py-1.5 text-xs"
         >
           📤 Export Anki CSV
         </button>
@@ -446,103 +453,39 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
           SUB-VIEW 1: ANKIDROID SM-2 FLASHCARDS + 5-MODE PRACTICE STUDIO
          ===================================================================== */}
       {activeSubView === 'phrasepump' && (
-        <div className="space-y-7">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-            {/* Left (8 Cols): AnkiDroid SM-2 Interactive Flashcard & Practice Stage */}
+        <div className="space-y-5 pt-1">
+          {/* Bespoke Starlight Wooden Leitner Box Banner + Sleepy Owl + Bunny Librarian + 3-Counter Strip */}
+          <AnkiHeroBanner
+            newCount={ankiCounts.newCount}
+            learningCount={ankiCounts.learningCount}
+            reviewDueCount={ankiCounts.reviewDueCount}
+            todayReviewedCount={todayReviewedCount}
+            remainingQueueCount={pumpQueue.length}
+          />
+
+          <ConstellationCardDivider />
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            {/* Left (8 Cols): Ruled Index-Card Study Stage */}
             <div
               data-testid="phrasepump-hero-card"
-              className="lg:col-span-8 duo-card p-6 flex flex-col justify-between space-y-5"
+              className="lg:col-span-8 anki-hero-frame ribo-double-dotted p-4 sm:p-5 flex flex-col justify-between space-y-4 relative"
             >
-              {/* Header + Authentic AnkiDroid 3-Counter Bar (New Blue / Learning Red / Review Green) */}
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-[var(--accent-blue)]  flex items-center justify-center text-xl text-white font-black">
-                    ★
-                  </div>
-                  <div>
-                    <h2 className="text-lg font-black duo-text-main tracking-tight">
-                      AnkiDroid Spaced Repetition (SM-2) Studio
-                    </h2>
-                    <p className="text-xs font-bold duo-text-muted" dir="rtl">
-                      دقیقاً مطابق الگوریتم AnkiDroid: کارت‌های مرور شده تا موعد بعدی (فردا، ۴ روز دیگر، ۱۰ روز دیگر) از صف امروز خارج می‌شوند.
-                    </p>
-                  </div>
-                </div>
-
-                {/* Authentic AnkiDroid 3 Counters: New (Blue) | Learning (Red) | Review Due (Green) */}
-                <div
-                  data-testid="ankidroid-deck-counters"
-                  className="flex items-center gap-2 text-xs duo-card-subtle px-3.5 py-2"
-                >
-                  <div className="px-2 text-center border-r-2 duo-border">
-                    <span className="block text-[10px] font-bold duo-text-muted">New (جدید)</span>
-                    <strong data-testid="anki-new-count" className="text-[var(--accent-blue)] font-mono text-sm font-black">
-                      {ankiCounts.newCount}
-                    </strong>
-                  </div>
-                  <div className="px-2 text-center border-r-2 duo-border">
-                    <span className="block text-[10px] font-bold duo-text-muted">Learn (در حال یادگیری)</span>
-                    <strong data-testid="anki-learning-count" className="text-[var(--status-red-text)] font-mono text-sm font-black">
-                      {ankiCounts.learningCount}
-                    </strong>
-                  </div>
-                  <div className="px-2 text-center">
-                    <span className="block text-[10px] font-bold duo-text-muted">Due (مرور امروز)</span>
-                    <strong
-                      data-testid="phrasepump-urgent-count"
-                      className="text-[var(--status-green-text)] font-mono text-sm font-black"
-                    >
-                      {ankiCounts.reviewDueCount}
-                    </strong>
-                  </div>
-                </div>
-              </div>
-
-              {/* Duolingo Glossy Progress Bar for Today's Reviews */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs font-black duo-text-muted" dir="rtl">
-                  <span>پیشرفت مرور امروز در جعبه لایتنر:</span>
-                  <span className="text-[var(--status-green-text)]">
-                    {toPersianDigits(todayReviewedCount)} مرور انجام شده • {toPersianDigits(pumpQueue.length)} باقی‌مانده
-                  </span>
-                </div>
-                <div className="w-full h-4 rounded-full duo-surface-secondary border-2 duo-border overflow-hidden relative">
-                  <div
-                    className="h-full bg-[var(--accent-blue)] rounded-full transition-all duration-300 relative"
-                    style={{
-                      width: `${Math.max(
-                        12,
-                        Math.min(
-                          100,
-                          Math.round(
-                            ((todayReviewedCount + 1) /
-                              Math.max(1, todayReviewedCount + pumpQueue.length)) *
-                              100
-                          )
-                        )
-                      )}%`,
-                    }}
-                  >
-                    <div className="bg-white/30 h-1 rounded-full mx-2 mt-1" />
-                  </div>
-                </div>
-              </div>
-
               {lastGradedFeedback && (
                 <div
                   dir="rtl"
                   data-testid="anki-schedule-toast"
-                  className="px-4 py-2.5 rounded-2xl bg-[var(--status-green-tint)] border-2 border-[var(--status-green)] text-[var(--status-green-text)] text-xs font-black flex items-center justify-between"
+                  className="px-3.5 py-2 bg-[var(--status-green-tint)] border border-dashed border-[var(--status-green)] text-[var(--status-green-text)] text-xs font-bold flex flex-wrap items-center justify-between gap-2"
                 >
-                  <span>{lastGradedFeedback}</span>
-                  <span className="text-[11px] font-mono font-black">
+                  <span>✦ {lastGradedFeedback}</span>
+                  <span className="text-[11px] font-mono font-bold tabular-nums">
                     باقی‌مانده امروز: {toPersianDigits(pumpQueue.length)} کارت
                   </span>
                 </div>
               )}
 
-              {/* 5 Practice Mode Selector Pills */}
-              <div className="flex flex-wrap items-center justify-between gap-2 p-2 duo-card-subtle text-xs">
+              {/* 5 Practice Mode File-Tab Selector Strip */}
+              <div className="flex flex-wrap items-center justify-between gap-2 p-2 border border-dotted border-[var(--separator-strong)] bg-[var(--bg-surface-secondary)] text-xs">
                 <div className="flex flex-wrap items-center gap-1.5">
                   {(
                     [
@@ -566,9 +509,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                         setDrillInput('');
                         setDrillFeedback('idle');
                       }}
-                      className={`duo-btn px-3 py-1.5 text-xs ${
-                        practiceMode === m.id ? 'duo-btn-blue' : 'duo-btn-neutral'
-                      }`}
+                      className={`anki-mode-tab ${practiceMode === m.id ? 'is-active' : ''}`}
                     >
                       <span>{m.icon}</span>
                       <span dir="rtl">{m.label}</span>
@@ -589,11 +530,11 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
 
               {/* ACTIVE PRACTICE STAGE OR ANKIDROID CONGRATULATIONS SCREEN */}
               {activePumpCard && ankiNextPreview ? (
-                <div className="bg-[var(--bg-surface-secondary)] border border-[var(--separator)] rounded-2xl p-5 space-y-4">
+                <div className="space-y-4">
                   {/* Top Card Meta Strip */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="px-2.5 py-0.5 rounded-full bg-[var(--accent-tint)] text-[var(--accent-blue)] font-semibold tabular-nums">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs pb-2 border-b border-dotted border-[var(--separator-strong)]">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="px-2 py-0.5 border border-dotted border-[var(--separator-strong)] bg-[var(--accent-tint)] text-[var(--accent-blue)] font-semibold tabular-nums text-[11px]">
                         {activePumpCard.ankiState === 'new'
                           ? 'New Card (کارت جدید)'
                           : activePumpCard.ankiState === 'relearning' || activePumpCard.ankiState === 'learning'
@@ -601,17 +542,17 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                             : `Review • فاصله فعلی: ${toPersianDigits(activePumpCard.intervalDays || 1)} روز`}{' '}
                         • Ease {Math.round((activePumpCard.easeFactor || 2.5) * 100)}%
                       </span>
-                      <span className="px-2.5 py-0.5 rounded-full bg-[var(--bg-surface-secondary)] text-[var(--label-secondary)] font-mono">
+                      <span className="px-2 py-0.5 border border-dotted border-[var(--separator)] bg-[var(--bg-surface-secondary)] text-[var(--label-secondary)] font-mono text-[11px]">
                         {activePumpCard.cefr || 'B1'} • {activePumpCard.freqTag || 'tag 2k'}
                       </span>
                       {activePumpCard.isPhrase && (
-                        <span className="px-2.5 py-0.5 rounded-full bg-[var(--status-green-tint)] text-[var(--status-green-text)] font-bold">
+                        <span className="px-2 py-0.5 border border-dotted border-[var(--status-green)] bg-[var(--status-green-tint)] text-[var(--status-green-text)] font-bold text-[11px]">
                           🔗 Phrasal Verb / Idiom
                         </span>
                       )}
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5">
                       <button
                         type="button"
                         data-testid="edit-card-back-btn"
@@ -619,21 +560,23 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                           setPumpRevealed(true);
                           openCardBackEditor(activePumpCard);
                         }}
-                        className="px-3 py-1 rounded-lg bg-[var(--status-orange-tint)] hover:brightness-95 border border-[var(--separator)] text-[var(--status-orange-text)] font-bold"
+                        className="ribo-bevel-btn px-2.5 py-1 text-[11px] font-semibold"
+                        style={{ color: 'var(--status-orange-text)' }}
                       >
                         ✏️ ویرایش پشت کارت
                       </button>
                       <button
                         type="button"
                         onClick={() => speakText(activePumpCard.contextSentenceEn || activePumpCard.word)}
-                        className="px-3 py-1 rounded-lg bg-[var(--bg-surface-secondary)] hover:bg-[var(--bg-surface-tertiary)] text-[var(--accent-blue)] font-semibold"
+                        className="ribo-bevel-btn px-2.5 py-1 text-[11px] font-semibold"
+                        style={{ color: 'var(--accent-blue)' }}
                       >
                         🔊 پخش تلفظ
                       </button>
                     </div>
                   </div>
 
-                  {/* MODE 1: ANKIDROID MANUAL-FLIP FLASHCARD + INLINE BACK EDITOR + 4 ANKI INTERVAL BUTTONS */}
+                  {/* MODE 1: ANKIDROID MANUAL-FLIP RULED INDEX CARD + INLINE BACK EDITOR + 4 SM-2 STAMPS */}
                   {practiceMode === 'flashcards' && (
                     <div className="space-y-4">
                       <div
@@ -644,23 +587,38 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                           setPumpRevealed(next);
                           if (next) speakText(activePumpCard.word);
                         }}
-                        className="cursor-pointer select-none rounded-2xl border border-[var(--separator)] hover:border-[var(--accent-blue)] bg-[var(--bg-surface-primary)] p-7 min-h-[240px] flex flex-col items-center justify-center text-center transition-all shadow-inner"
+                        className="anki-index-card cursor-pointer select-none px-6 pt-12 pb-7 min-h-[268px] flex flex-col items-center justify-center text-center transition-colors"
                       >
+                        <span className="anki-tape-mini" aria-hidden="true" />
+                        <span
+                          className="absolute top-2 left-3.5 text-[10px] font-mono tracking-[0.12em] uppercase"
+                          style={{ color: 'var(--anki-ink)' }}
+                        >
+                          {!pumpRevealed ? 'index card · front' : isEditingCardBack ? 'editing · back' : 'index card · back'}
+                        </span>
+                        <span className="absolute top-2 right-3.5 text-[10px] font-mono text-[var(--label-secondary)] tabular-nums">
+                          NO. {String(Math.max(1, todayReviewedCount + 1)).padStart(3, '0')}
+                        </span>
+
                         {!pumpRevealed ? (
                           <>
-                            <span className="text-[11px] font-bold uppercase tracking-widest text-[var(--accent-blue)]/80 mb-2">
-                              FRONT • برای دیدن پشت کارت کلیک کنید یا کلید Space را بزنید
+                            <span
+                              className="text-[11px] font-semibold mb-3 px-2 py-0.5 border border-dotted border-[var(--separator)] bg-[var(--bg-surface-secondary)]"
+                              style={{ color: 'var(--anki-ink)' }}
+                              dir="rtl"
+                            >
+                              برای دیدن پشت کارت کلیک کن یا کلید Space را بزن
                             </span>
                             <div
                               data-testid="flashcard-front-word"
-                              className="text-2xl md:text-3xl font-black text-[var(--label-primary)] mb-1.5"
+                              className="text-3xl md:text-4xl font-black text-[var(--label-heading)] mb-1.5 tracking-tight"
                             >
                               {activePumpCard.word}
                             </div>
-                            <div className="text-xs font-mono text-[var(--accent-blue)] mb-4">
+                            <div className="text-xs font-mono text-[var(--accent-blue)] mb-5">
                               {activePumpCard.phonetic}
                             </div>
-                            <p className="text-sm text-[var(--label-secondary)] max-w-xl leading-relaxed">
+                            <p className="text-[14px] text-[var(--label-secondary)] max-w-xl leading-7 border-t border-dotted border-[var(--separator)] pt-3">
                               &ldquo;{activePumpCard.contextSentenceEn}&rdquo;
                             </p>
                           </>
@@ -670,16 +628,16 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                             onSubmit={handleSaveCardBackEdit}
                             dir="rtl"
                             data-testid="card-back-editor-form"
-                            className="w-full max-w-xl text-right space-y-3 bg-[var(--bg-surface-secondary)] border border-[var(--separator)] rounded-xl p-4"
+                            className="w-full max-w-xl text-right space-y-3 bg-[var(--bg-surface-secondary)] border border-dotted border-[var(--separator-strong)] p-4"
                           >
-                            <div className="flex items-center justify-between border-b border-[var(--separator)] pb-2">
+                            <div className="flex items-center justify-between border-b border-dotted border-[var(--separator)] pb-2">
                               <span className="text-xs font-extrabold text-[var(--status-orange-text)]">
                                 ✏️ ویرایش معنی و توضیحات پشت فلش‌کارت ({activePumpCard.word})
                               </span>
                               <button
                                 type="button"
                                 onClick={() => setIsEditingCardBack(false)}
-                                className="text-[var(--label-secondary)] hover:text-[var(--label-primary)] text-xs"
+                                className="text-[var(--label-secondary)] hover:text-[var(--label-primary)] text-xs cursor-pointer"
                               >
                                 ✕ انصراف
                               </button>
@@ -694,7 +652,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                                 data-testid="edit-back-translation-input"
                                 value={editBackTranslationFa}
                                 onChange={(e) => setEditBackTranslationFa(e.target.value)}
-                                className="w-full bg-[var(--bg-surface-primary)] border border-[var(--separator)] rounded-lg px-3 py-2 text-xs text-[var(--label-primary)] font-bold"
+                                className="w-full bg-[var(--bg-surface-primary)] border border-[var(--separator-strong)] px-3 py-2 text-xs text-[var(--label-primary)] font-bold"
                                 placeholder="معنی فارسی..."
                               />
                             </div>
@@ -708,7 +666,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                                 data-testid="edit-back-notes-input"
                                 value={editBackCustomNotesFa}
                                 onChange={(e) => setEditBackCustomNotesFa(e.target.value)}
-                                className="w-full bg-[var(--bg-surface-primary)] border border-[var(--separator)] rounded-lg px-3 py-2 text-xs text-[var(--status-orange-text)]"
+                                className="w-full bg-[var(--bg-surface-primary)] border border-[var(--separator-strong)] px-3 py-2 text-xs text-[var(--status-orange-text)]"
                                 placeholder="مثلاً: در این ویدیو به معنی ... به کار رفته است"
                               />
                             </div>
@@ -721,7 +679,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                                 type="text"
                                 value={editBackContextFa}
                                 onChange={(e) => setEditBackContextFa(e.target.value)}
-                                className="w-full bg-[var(--bg-surface-primary)] border border-[var(--separator)] rounded-lg px-3 py-1.5 text-xs text-[var(--label-primary)]"
+                                className="w-full bg-[var(--bg-surface-primary)] border border-[var(--separator-strong)] px-3 py-1.5 text-xs text-[var(--label-primary)]"
                               />
                             </div>
 
@@ -729,14 +687,14 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                               <button
                                 type="button"
                                 onClick={() => setIsEditingCardBack(false)}
-                                className="px-3 py-1.5 rounded-lg bg-[var(--bg-surface-secondary)] text-[var(--label-secondary)] text-xs"
+                                className="ribo-bevel-btn px-3 py-1.5 text-xs"
                               >
                                 لغو
                               </button>
                               <button
                                 type="submit"
                                 data-testid="save-card-back-btn"
-                                className="px-4 py-1.5 rounded-lg bg-[var(--status-green)] hover:brightness-105 text-white text-xs font-bold"
+                                className="hig-btn-primary px-4 py-1.5 text-xs font-bold"
                               >
                                 💾 ذخیره تغییرات پشت کارت
                               </button>
@@ -770,13 +728,13 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                             <div
                               dir="rtl"
                               onClick={(e) => e.stopPropagation()}
-                              className="flex flex-wrap items-center justify-center gap-2 pt-1"
+                              className="flex flex-wrap items-center justify-center gap-2 pt-2 border-t border-dotted border-[var(--separator)]"
                             >
                               <button
                                 type="button"
                                 data-testid="flashcard-upgrade-ai-btn"
                                 onClick={() => handleOpenUpgradeWithAi(activePumpCard)}
-                                className="duo-btn duo-btn-purple px-4 py-2 text-xs"
+                                className="duo-btn duo-btn-purple px-3.5 py-1.5 text-xs"
                               >
                                 {activePumpCard.aiCard
                                   ? '✦ بازطراحی پشت کارت با AI'
@@ -813,7 +771,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                                     setFlashcardAiLoadingId(null);
                                   }
                                 }}
-                                className="duo-btn duo-btn-neutral px-3.5 py-2 text-xs"
+                                className="ribo-bevel-btn px-3.5 py-1.5 text-xs"
                               >
                                 {flashcardAiLoadingId === activePumpCard.id
                                   ? 'در حال دریافت نکته...'
@@ -824,7 +782,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                         )}
                       </div>
 
-                      {/* Authentic AnkiDroid Bottom Action Bar: Show Answer OR 4 SM-2 Interval Buttons */}
+                      {/* Authentic AnkiDroid Bottom Action Bar: Show Answer OR 4 High-Contrast SM-2 Stamps */}
                       {!pumpRevealed ? (
                         <button
                           type="button"
@@ -833,23 +791,24 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                             setPumpRevealed(true);
                             speakText(activePumpCard.word);
                           }}
-                          className="w-full duo-btn duo-btn-green py-3.5 text-sm"
+                          className="w-full hig-btn-primary py-3 text-sm font-bold tracking-wide"
                         >
                           نمایش پاسخ (Show Answer • Space)
                         </button>
                       ) : (
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                           <button
                             type="button"
                             data-testid="anki-btn-again"
                             onClick={() => handlePumpGrade('again')}
-                            className="duo-btn duo-btn-red py-2.5 px-3 flex flex-col items-center justify-center"
+                            className="anki-grade-btn anki-grade-again"
+                            dir="ltr"
                           >
-                            <span className="text-[11px] font-mono text-[var(--label-primary)]/90">
+                            <span className="text-[11px] font-mono opacity-90 tabular-nums">
                               {ankiNextPreview.againLabel}
                             </span>
-                            <span className="text-xs font-black text-[var(--label-primary)] mt-0.5">
-                              Again • دوباره (1)
+                            <span className="text-xs font-black">
+                              Again · دوباره (1)
                             </span>
                           </button>
 
@@ -857,13 +816,14 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                             type="button"
                             data-testid="anki-btn-hard"
                             onClick={() => handlePumpGrade('hard')}
-                            className="duo-btn duo-btn-orange py-2.5 px-3 flex flex-col items-center justify-center"
+                            className="anki-grade-btn anki-grade-hard"
+                            dir="ltr"
                           >
-                            <span className="text-[11px] font-mono text-[var(--label-primary)]/90">
+                            <span className="text-[11px] font-mono opacity-90 tabular-nums">
                               {ankiNextPreview.hardLabel}
                             </span>
-                            <span className="text-xs font-black text-[var(--label-primary)] mt-0.5">
-                              Hard • سخت (2)
+                            <span className="text-xs font-black">
+                              Hard · سخت (2)
                             </span>
                           </button>
 
@@ -871,16 +831,17 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                             type="button"
                             data-testid="anki-btn-good"
                             onClick={() => handlePumpGrade('good')}
-                            className="duo-btn duo-btn-green py-2.5 px-3 flex flex-col items-center justify-center"
+                            className="anki-grade-btn anki-grade-good"
+                            dir="ltr"
                           >
                             <span
                               data-testid="anki-good-interval-label"
-                              className="text-[11px] font-mono text-[var(--label-primary)]/90"
+                              className="text-[11px] font-mono opacity-90 tabular-nums"
                             >
                               {ankiNextPreview.goodLabel}
                             </span>
-                            <span className="text-xs font-black text-[var(--label-primary)] mt-0.5">
-                              Good • خوب (3)
+                            <span className="text-xs font-black">
+                              Good · خوب (3)
                             </span>
                           </button>
 
@@ -888,16 +849,17 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                             type="button"
                             data-testid="anki-btn-easy"
                             onClick={() => handlePumpGrade('easy')}
-                            className="duo-btn duo-btn-blue py-2.5 px-3 flex flex-col items-center justify-center"
+                            className="anki-grade-btn anki-grade-easy"
+                            dir="ltr"
                           >
                             <span
                               data-testid="anki-easy-interval-label"
-                              className="text-[11px] font-mono text-[var(--label-primary)]/90"
+                              className="text-[11px] font-mono opacity-90 tabular-nums"
                             >
                               {ankiNextPreview.easyLabel}
                             </span>
-                            <span className="text-xs font-black text-[var(--label-primary)] mt-0.5">
-                              Easy • آسان (4)
+                            <span className="text-xs font-black">
+                              Easy · آسان (4)
                             </span>
                           </button>
                         </div>
@@ -907,8 +869,15 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
 
                   {/* MODE 2: PHRASEPUMP CONTEXTUAL CLOZE */}
                   {practiceMode === 'cloze' && (
-                    <div className="space-y-3">
-                      <div className="text-base md:text-lg font-bold text-[var(--label-primary)] leading-relaxed">
+                    <div className="anki-index-card px-5 pt-12 pb-6 space-y-4">
+                      <span className="anki-tape-mini" aria-hidden="true" />
+                      <span
+                        className="absolute top-2 left-3.5 text-[10px] font-mono tracking-[0.12em] uppercase"
+                        style={{ color: 'var(--anki-ink)' }}
+                      >
+                        cloze card · fill the blank
+                      </span>
+                      <div className="text-base md:text-lg font-bold text-[var(--label-heading)] leading-relaxed">
                         {pumpRevealed
                           ? activePumpCard.contextSentenceEn || activePumpCard.word
                           : (activePumpCard.contextSentenceEn || activePumpCard.word).replace(
@@ -917,15 +886,15 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                             )}
                       </div>
 
-                      <div dir="rtl" className="text-sm font-medium text-[var(--status-orange-text)]">
+                      <div dir="rtl" className="text-sm font-semibold text-[var(--status-orange-text)]">
                         {activePumpCard.contextSentenceFa || activePumpCard.translationFa}
                       </div>
 
                       {pumpRevealed ? (
-                        <div className="pt-2 border-t border-[var(--separator)] space-y-3">
-                          <div className="flex flex-wrap items-center justify-between gap-2 bg-[var(--bg-surface-primary)] p-3 rounded-xl">
+                        <div className="pt-3 border-t border-dotted border-[var(--separator-strong)] space-y-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2 bg-[var(--bg-surface-secondary)] border border-dotted border-[var(--separator)] p-3">
                             <div>
-                              <span className="text-lg font-extrabold text-emerald-400">
+                              <span className="text-lg font-extrabold text-[var(--status-green-text)]">
                                 {activePumpCard.word}
                               </span>
                               <span className="text-xs font-mono text-[var(--label-secondary)] ml-2">
@@ -937,34 +906,34 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                             </div>
                           </div>
 
-                          <div className="grid grid-cols-4 gap-2 pt-1">
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
                             <button
                               type="button"
                               onClick={() => handlePumpGrade('again')}
-                              className="py-2 rounded-lg bg-rose-500/20 border border-rose-500/40 text-[var(--status-red-text)] text-xs font-bold"
+                              className="anki-grade-btn anki-grade-again py-2"
                             >
-                              Again ({ankiNextPreview.againLabel})
+                              <span className="text-xs font-bold">Again ({ankiNextPreview.againLabel})</span>
                             </button>
                             <button
                               type="button"
                               onClick={() => handlePumpGrade('hard')}
-                              className="py-2 rounded-lg bg-[var(--status-orange-tint)] border border-[var(--separator)] text-[var(--status-orange-text)] text-xs font-bold"
+                              className="anki-grade-btn anki-grade-hard py-2"
                             >
-                              Hard ({ankiNextPreview.hardLabel})
+                              <span className="text-xs font-bold">Hard ({ankiNextPreview.hardLabel})</span>
                             </button>
                             <button
                               type="button"
                               onClick={() => handlePumpGrade('good')}
-                              className="py-2 rounded-lg bg-[var(--status-green)] text-white text-xs font-bold"
+                              className="anki-grade-btn anki-grade-good py-2"
                             >
-                              Good ({ankiNextPreview.goodLabel})
+                              <span className="text-xs font-bold">Good ({ankiNextPreview.goodLabel})</span>
                             </button>
                             <button
                               type="button"
                               onClick={() => handlePumpGrade('easy')}
-                              className="py-2 rounded-lg bg-[var(--accent-blue)] text-white text-xs font-bold"
+                              className="anki-grade-btn anki-grade-easy py-2"
                             >
-                              Easy ({ankiNextPreview.easyLabel})
+                              <span className="text-xs font-bold">Easy ({ankiNextPreview.easyLabel})</span>
                             </button>
                           </div>
                         </div>
@@ -976,7 +945,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                             setPumpRevealed(true);
                             speakText(activePumpCard.word);
                           }}
-                          className="w-full py-2.5 rounded-xl bg-[var(--accent-blue)] hover:brightness-105 text-white font-bold text-xs shadow-lg"
+                          className="w-full hig-btn-primary py-2.5 text-xs font-bold"
                         >
                           نمایش پاسخ و تلفظ ({activePumpCard.word})
                         </button>
@@ -986,11 +955,18 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
 
                   {/* MODE 3: LISTENING & DICTATION LAB */}
                   {practiceMode === 'dictation' && (
-                    <div className="space-y-3">
+                    <div className="anki-index-card px-5 pt-12 pb-6 space-y-4">
+                      <span className="anki-tape-mini" aria-hidden="true" />
+                      <span
+                        className="absolute top-2 left-3.5 text-[10px] font-mono tracking-[0.12em] uppercase"
+                        style={{ color: 'var(--anki-ink)' }}
+                      >
+                        dictation · listen &amp; spell
+                      </span>
                       <div dir="rtl" className="text-sm font-bold text-[var(--status-orange-text)]">
                         معنی عبارت: «{activePumpCard.translationFa}» — در جمله: «{activePumpCard.contextSentenceFa}»
                       </div>
-                      <div className="flex gap-2">
+                      <div className="flex flex-wrap gap-2">
                         <input
                           type="text"
                           value={drillInput}
@@ -999,7 +975,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                             setDrillFeedback('idle');
                           }}
                           placeholder={`تایپ املای انگلیسی واژه یا عبارت (${activePumpCard.word.length} حرف)...`}
-                          className="flex-1 bg-[var(--bg-surface-primary)] border border-[var(--separator)] rounded-xl px-3.5 py-2 text-xs text-[var(--label-primary)]"
+                          className="flex-1 min-w-[200px] bg-[var(--bg-surface-secondary)] border border-[var(--separator-strong)] px-3.5 py-2 text-xs text-[var(--label-primary)]"
                         />
                         <button
                           type="button"
@@ -1010,17 +986,17 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                             setDrillFeedback(ok ? 'correct' : 'wrong');
                             speakText(activePumpCard.word);
                           }}
-                          className="px-4 py-2 rounded-xl bg-[var(--status-green)] hover:brightness-105 text-white text-xs font-bold"
+                          className="hig-btn-primary px-4 py-2 text-xs font-bold"
                         >
                           بررسی املا
                         </button>
                       </div>
                       {drillFeedback !== 'idle' && (
                         <div
-                          className={`p-3 rounded-xl text-xs font-bold flex items-center justify-between ${
+                          className={`p-3 border text-xs font-bold flex flex-wrap items-center justify-between gap-2 ${
                             drillFeedback === 'correct'
-                              ? 'bg-[var(--status-green-tint)] text-[var(--status-green-text)] border border-[var(--separator)]'
-                              : 'bg-rose-500/20 text-[var(--status-red-text)] border border-rose-500/40'
+                              ? 'bg-[var(--status-green-tint)] text-[var(--status-green-text)] border-[var(--status-green)]'
+                              : 'bg-[var(--status-red-tint)] text-[var(--status-red-text)] border-[var(--status-red)]'
                           }`}
                         >
                           <span>
@@ -1031,7 +1007,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                           <button
                             type="button"
                             onClick={() => handlePumpGrade(drillFeedback === 'correct' ? 'good' : 'again')}
-                            className="px-3 py-1 rounded-lg bg-[var(--bg-surface-secondary)] text-[var(--label-primary)]"
+                            className="ribo-bevel-btn px-3 py-1 text-xs"
                           >
                             ثبت در آنکی و کارت بعدی →
                           </button>
@@ -1042,14 +1018,21 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
 
                   {/* MODE 4: PHRASE & SENTENCE BUILDER (Word Tile Scramble) */}
                   {practiceMode === 'builder' && (
-                    <div className="space-y-3">
+                    <div className="anki-index-card px-5 pt-12 pb-6 space-y-4">
+                      <span className="anki-tape-mini" aria-hidden="true" />
+                      <span
+                        className="absolute top-2 left-3.5 text-[10px] font-mono tracking-[0.12em] uppercase"
+                        style={{ color: 'var(--anki-ink)' }}
+                      >
+                        sentence builder · tile scramble
+                      </span>
                       <div dir="rtl" className="text-sm font-bold text-[var(--status-orange-text)]">
                         کلمات درهم‌ریخته زیر را به ترتیب صحیح انگلیسی بچینید: «{activePumpCard.contextSentenceFa || activePumpCard.translationFa}»
                       </div>
 
-                      <div className="min-h-[48px] p-3 rounded-xl bg-[var(--bg-surface-primary)] border border-[var(--separator)] flex flex-wrap items-center gap-1.5">
+                      <div className="min-h-[48px] p-3 bg-[var(--bg-surface-secondary)] border border-dashed border-[var(--separator-strong)] flex flex-wrap items-center gap-1.5" dir="ltr">
                         {builderSelectedIndices.length === 0 ? (
-                          <span className="text-xs text-[var(--label-tertiary)]">
+                          <span className="text-xs text-[var(--label-secondary)] w-full text-right" dir="rtl">
                             روی کاشی‌های کلمات پایین کلیک کنید تا جمله ساخته شود...
                           </span>
                         ) : (
@@ -1060,7 +1043,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                               onClick={() =>
                                 setBuilderSelectedIndices((prev) => prev.filter((_, i) => i !== pos))
                               }
-                              className="px-2.5 py-1 rounded-lg bg-[var(--accent-blue)] text-white text-xs font-bold"
+                              className="anki-mode-tab is-active text-xs"
                             >
                               {builderWordTiles[tileIdx]?.word}
                             </button>
@@ -1080,11 +1063,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                                 setBuilderSelectedIndices((prev) => [...prev, idx]);
                                 setBuilderFeedback('idle');
                               }}
-                              className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-all ${
-                                used
-                                  ? 'opacity-30 bg-[var(--bg-surface-secondary)] border-[var(--separator)] text-[var(--label-tertiary)]'
-                                  : 'bg-[var(--bg-surface-secondary)] hover:bg-[var(--accent-blue)]/30 border-[var(--separator)] text-[var(--label-primary)]'
-                              }`}
+                              className={`anki-mode-tab ${used ? 'opacity-30 pointer-events-none' : ''}`}
                             >
                               {tile.word}
                             </button>
@@ -1092,14 +1071,14 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                         })}
                       </div>
 
-                      <div className="flex items-center justify-between gap-2 pt-1">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                         <button
                           type="button"
                           onClick={() => {
                             setBuilderSelectedIndices([]);
                             setBuilderFeedback('idle');
                           }}
-                          className="px-3 py-1.5 rounded-lg bg-[var(--bg-surface-secondary)] text-[var(--label-secondary)] text-xs"
+                          className="ribo-bevel-btn px-3 py-1.5 text-xs"
                         >
                           پاک کردن چیدمان
                         </button>
@@ -1120,26 +1099,28 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                               setBuilderFeedback(ok ? 'correct' : 'wrong');
                               if (ok) speakText(activePumpCard.contextSentenceEn || activePumpCard.word);
                             }}
-                            className="px-4 py-1.5 rounded-lg bg-[var(--status-green)] hover:brightness-105 text-white text-xs font-bold"
+                            className="hig-btn-primary px-4 py-1.5 text-xs font-bold"
                           >
                             بررسی جمله
                           </button>
                           <button
                             type="button"
                             onClick={() => handlePumpGrade('good')}
-                            className="px-3 py-1.5 rounded-lg bg-[var(--accent-blue)] text-white text-xs font-bold"
+                            className="ribo-bevel-btn px-3 py-1.5 text-xs font-semibold"
+                            style={{ color: 'var(--accent-blue)' }}
+                            dir="rtl"
                           >
-                            ثبت Good و کارت بعدی →
+                            ثبت Good و کارت بعدی ←
                           </button>
                         </div>
                       </div>
 
                       {builderFeedback !== 'idle' && (
                         <div
-                          className={`p-2.5 rounded-lg text-xs font-bold ${
+                          className={`p-2.5 border text-xs font-bold ${
                             builderFeedback === 'correct'
-                              ? 'bg-[var(--status-green-tint)] text-[var(--status-green-text)]'
-                              : 'bg-rose-500/20 text-[var(--status-red-text)]'
+                              ? 'bg-[var(--status-green-tint)] text-[var(--status-green-text)] border-[var(--status-green)]'
+                              : 'bg-[var(--status-red-tint)] text-[var(--status-red-text)] border-[var(--status-red)]'
                           }`}
                         >
                           {builderFeedback === 'correct'
@@ -1152,9 +1133,16 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
 
                   {/* MODE 5: SYNAPSE SPEED MATCH */}
                   {practiceMode === 'match' && (
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="text-emerald-400 font-bold" dir="rtl">
+                    <div className="anki-index-card px-5 pt-12 pb-6 space-y-4">
+                      <span className="anki-tape-mini" aria-hidden="true" />
+                      <span
+                        className="absolute top-2 left-3.5 text-[10px] font-mono tracking-[0.12em] uppercase"
+                        style={{ color: 'var(--anki-ink)' }}
+                      >
+                        speed match · pair the slips
+                      </span>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span className="text-[var(--status-green-text)] font-bold" dir="rtl">
                           ابتدا روی واژه انگلیسی و سپس روی معنی فارسی آن کلیک کنید:
                         </span>
                         <button
@@ -1163,7 +1151,7 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                             setMatchedIds([]);
                             setSelectedMatchEnId(null);
                           }}
-                          className="px-2.5 py-1 rounded bg-[var(--bg-surface-secondary)] text-[var(--label-primary)]"
+                          className="ribo-bevel-btn px-2.5 py-1 text-xs"
                         >
                           ↻ چیدمان مجدد
                         </button>
@@ -1180,12 +1168,12 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                                 type="button"
                                 disabled={done}
                                 onClick={() => setSelectedMatchEnId(c.id)}
-                                className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold border transition-all ${
+                                className={`w-full text-left px-3.5 py-2.5 text-xs font-bold border transition-all cursor-pointer ${
                                   done
-                                    ? 'opacity-30 bg-emerald-950/30 border-emerald-500/30 text-[var(--status-green-text)]'
+                                    ? 'opacity-35 bg-[var(--status-green-tint)] border-[var(--status-green)] text-[var(--status-green-text)]'
                                     : selected
-                                      ? 'bg-[var(--accent-tint)] border-[var(--accent-blue)] text-[var(--accent-blue)]'
-                                      : 'bg-[var(--bg-surface-primary)] border-[var(--separator)] text-[var(--label-primary)] hover:border-violet-500/40'
+                                      ? 'bg-[#d8c2d8] border-[#1c1520] text-[#1c1520] shadow-[2px_2px_0_rgba(0,0,0,0.3)]'
+                                      : 'bg-[var(--bg-surface-secondary)] border-dotted border-[var(--separator-strong)] text-[var(--label-primary)] hover:border-[var(--anki-ink)]'
                                 }`}
                               >
                                 {c.word}
@@ -1215,10 +1203,10 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                                       setSelectedMatchEnId(null);
                                     }
                                   }}
-                                  className={`w-full text-right px-3.5 py-2.5 rounded-xl text-xs font-bold border transition-all ${
+                                  className={`w-full text-right px-3.5 py-2.5 text-xs font-bold border transition-all cursor-pointer ${
                                     done
-                                      ? 'opacity-30 bg-emerald-950/30 border-emerald-500/30 text-[var(--status-green-text)]'
-                                      : 'bg-[var(--bg-surface-primary)] border-[var(--separator)] text-[var(--status-orange-text)] hover:border-[var(--separator)]'
+                                      ? 'opacity-35 bg-[var(--status-green-tint)] border-[var(--status-green)] text-[var(--status-green-text)]'
+                                      : 'bg-[var(--bg-surface-secondary)] border-dotted border-[var(--separator-strong)] text-[var(--status-orange-text)] hover:border-[var(--anki-ink)]'
                                   }`}
                                 >
                                   {c.translationFa}
@@ -1231,16 +1219,14 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                   )}
                 </div>
               ) : (
-                /* AUTHENTIC ANKIDROID DECK FINISHED SCREEN (When all Due cards for today are completed!) */
+                /* AUTHENTIC ANKIDROID DECK FINISHED SCREEN (Star Jar Celebration!) */
                 <div
                   data-testid="anki-deck-finished-screen"
                   dir="rtl"
-                  className="bg-[var(--bg-surface-primary)] border border-[var(--separator)] rounded-2xl p-8 text-center space-y-4 my-auto"
+                  className="anki-index-card px-6 py-9 text-center space-y-4 my-auto"
                 >
-                  <div className="w-14 h-14 mx-auto rounded-2xl bg-[var(--status-green-tint)] border border-emerald-400/40 flex items-center justify-center text-2xl text-[var(--status-green-text)]">
-                    🎉
-                  </div>
-                  <h3 className="text-xl font-black text-[var(--label-primary)]">
+                  <AnkiFinishedMascot />
+                  <h3 className="text-xl font-black text-[var(--label-heading)]">
                     تبریک! مرورهای امروز این دسته (Deck) به پایان رسید!
                   </h3>
                   <p className="text-xs text-[var(--label-secondary)] max-w-lg mx-auto leading-relaxed">
@@ -1251,14 +1237,14 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                   </p>
 
                   <div className="flex flex-wrap items-center justify-center gap-3 pt-2 text-xs">
-                    <div className="px-4 py-2 rounded-xl bg-[var(--bg-surface-primary)] border border-[var(--separator)] text-[var(--label-secondary)]">
+                    <div className="px-3.5 py-2 bg-[var(--bg-surface-secondary)] border border-dotted border-[var(--separator-strong)] text-[var(--label-secondary)] tabular-nums">
                       کارت‌های زمان‌بندی‌شده برای روزهای آینده:{' '}
-                      <strong className="text-emerald-400 font-mono">
+                      <strong className="text-[var(--status-green-text)] font-mono">
                         {toPersianDigits(ankiCounts.scheduledFutureCount)} کارت
                       </strong>
                     </div>
                     {ankiCounts.nextDueTimestampMs && (
-                      <div className="px-4 py-2 rounded-xl bg-[var(--bg-surface-primary)] border border-[var(--separator)] text-[var(--label-secondary)]">
+                      <div className="px-3.5 py-2 bg-[var(--bg-surface-secondary)] border border-dotted border-[var(--separator-strong)] text-[var(--label-secondary)] tabular-nums">
                         نزدیک‌ترین مرور بعدی:{' '}
                         <strong className="text-[var(--accent-blue)]">
                           {Math.max(
@@ -1279,14 +1265,14 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                         setCustomStudyAhead(true);
                         setPumpIndex(0);
                       }}
-                      className="px-4 py-2.5 rounded-xl bg-[var(--accent-blue)] hover:brightness-105 text-white text-xs font-extrabold shadow-lg"
+                      className="hig-btn-primary px-4 py-2.5 text-xs font-extrabold"
                     >
                       ⚡ مطالعه سفارشی / مرور زودتر از موعد (Custom Study Ahead)
                     </button>
                     <button
                       type="button"
                       onClick={() => onChangeSubView('saved')}
-                      className="px-4 py-2.5 rounded-xl bg-[var(--bg-surface-secondary)] hover:bg-[var(--bg-surface-tertiary)] text-[var(--label-primary)] text-xs font-bold"
+                      className="ribo-bevel-btn px-4 py-2.5 text-xs font-bold"
                     >
                       📚 مدیریت و افزودن کارت جدید
                     </button>
@@ -1295,57 +1281,72 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
               )}
             </div>
 
-            {/* Right (4 Cols): Anki SM-2 Deck Breakdown & Activity Heatmap */}
-            <div className="lg:col-span-4 duo-card p-6 flex flex-col justify-between space-y-4">
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className="text-base font-black duo-text-main">Anki SM-2 Deck Status</h3>
-                  <span className="px-2.5 py-1 rounded-xl bg-[var(--status-green-tint)] text-[var(--status-green-text)] text-[11px] font-black">
-                    SM-2 Algorithm
+            {/* Right (4 Cols): Starlight Deck Almanac & Firefly Star Jar */}
+            <aside className="lg:col-span-4 anki-hero-frame ribo-double-dotted p-4 space-y-4 pb-14">
+              <div className="flex items-center justify-between border-b border-dotted border-[var(--separator-strong)] pb-2">
+                <h3 className="text-sm font-black text-[var(--label-heading)] font-mono uppercase tracking-wide">
+                  SM-2 Deck Almanac
+                </h3>
+                <span
+                  className="px-2 py-0.5 bg-[var(--status-green-tint)] border border-dotted border-[var(--status-green)] text-[var(--status-green-text)] text-[10px] font-mono font-bold"
+                >
+                  SM-2
+                </span>
+              </div>
+
+              <AnkiSidebarAlmanacArt />
+
+              <div className="space-y-2 text-xs" dir="rtl">
+                <div className="p-2.5 border border-dotted border-[var(--separator-strong)] bg-[var(--bg-surface-secondary)] flex items-center justify-between">
+                  <span className="text-[var(--accent-blue)] font-bold">◆ کارت‌های جدید (New)</span>
+                  <span className="font-mono font-black text-[var(--label-heading)] tabular-nums">
+                    {toPersianDigits(ankiCounts.newCount)}
                   </span>
                 </div>
-                <p className="text-xs font-bold duo-text-muted mb-3" dir="rtl">
-                  سیستم فاصله‌گذاری هوشمند آنکی: هر بار که گزینه Good یا Easy را می‌زنید، فاصله مرور در ضریب آسانی (Ease Factor) ضرب می‌شود.
-                </p>
-
-                <div className="space-y-2.5 text-xs mb-4" dir="rtl">
-                  <div className="p-3 duo-card-subtle flex items-center justify-between">
-                    <span className="text-[var(--accent-blue)] font-black">🟦 کارت‌های جدید (New)</span>
-                    <span className="font-mono font-black duo-text-main">{toPersianDigits(ankiCounts.newCount)}</span>
-                  </div>
-                  <div className="p-3 duo-card-subtle flex items-center justify-between">
-                    <span className="text-[var(--status-red-text)] font-black">🟥 در حال یادگیری (Learning &lt; 1d)</span>
-                    <span className="font-mono font-black duo-text-main">{toPersianDigits(ankiCounts.learningCount)}</span>
-                  </div>
-                  <div className="p-3 duo-card-subtle flex items-center justify-between">
-                    <span className="text-[var(--status-green-text)] font-black">🟩 سررسید مرور امروز (Review Due)</span>
-                    <span className="font-mono font-black duo-text-main">{toPersianDigits(ankiCounts.reviewDueCount)}</span>
-                  </div>
-                  <div className="p-3 duo-card-subtle flex items-center justify-between">
-                    <span className="text-[var(--accent-blue)] font-black">🗓 زمان‌بندی‌شده برای روزهای آینده</span>
-                    <span className="font-mono font-black duo-text-main">
-                      {toPersianDigits(ankiCounts.scheduledFutureCount)}
-                    </span>
-                  </div>
+                <div className="p-2.5 border border-dotted border-[var(--separator-strong)] bg-[var(--bg-surface-secondary)] flex items-center justify-between">
+                  <span className="text-[var(--status-red-text)] font-bold">◆ در حال یادگیری (&lt; 1d)</span>
+                  <span className="font-mono font-black text-[var(--label-heading)] tabular-nums">
+                    {toPersianDigits(ankiCounts.learningCount)}
+                  </span>
                 </div>
+                <div className="p-2.5 border border-dotted border-[var(--separator-strong)] bg-[var(--bg-surface-secondary)] flex items-center justify-between">
+                  <span className="text-[var(--status-green-text)] font-bold">◆ سررسید امروز (Due)</span>
+                  <span className="font-mono font-black text-[var(--label-heading)] tabular-nums">
+                    {toPersianDigits(ankiCounts.reviewDueCount)}
+                  </span>
+                </div>
+                <div className="p-2.5 border border-dotted border-[var(--separator-strong)] bg-[var(--bg-surface-secondary)] flex items-center justify-between">
+                  <span className="font-bold" style={{ color: 'var(--anki-ink)' }}>◆ زمان‌بندی روزهای آینده</span>
+                  <span className="font-mono font-black text-[var(--label-heading)] tabular-nums">
+                    {toPersianDigits(ankiCounts.scheduledFutureCount)}
+                  </span>
+                </div>
+              </div>
 
-                <div className="grid grid-cols-14 gap-1.5 p-3.5 duo-card-subtle">
+              {/* Quiet Pixel Activity Quilt (56 days) */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-[10px] font-mono text-[var(--label-secondary)] uppercase tracking-wider">
+                  <span>review quilt · 56 days</span>
+                  <span>today</span>
+                </div>
+                <div className="grid grid-cols-14 gap-1 p-2.5 border border-dotted border-[var(--separator-strong)] bg-[var(--bg-surface-secondary)]">
                   {Array.from({ length: 56 }).map((_, idx) => {
                     const intensity = (idx * 7 + todayReviewedCount) % 5;
-                    const bgClass =
+                    const bgStyle =
                       idx === 55
-                        ? 'bg-[var(--accent-blue)]'
+                        ? 'var(--status-orange)'
                         : intensity === 0
-                          ? 'bg-[var(--bg-surface-tertiary)]'
+                          ? 'var(--bg-surface-tertiary)'
                           : intensity === 1
-                            ? 'bg-[var(--accent-tint)]'
+                            ? 'rgba(216, 194, 216, 0.35)'
                             : intensity === 2
-                              ? 'bg-[var(--accent-blue)]'
-                              : 'bg-[var(--accent-blue)]';
+                              ? 'rgba(178, 215, 193, 0.55)'
+                              : 'var(--status-green)';
                     return (
                       <div
                         key={idx}
-                        className={`aspect-square rounded-[4px] ${bgClass}`}
+                        className="aspect-square border border-[var(--separator)]/30"
+                        style={{ backgroundColor: bgStyle }}
                         title={`Day ${idx + 1}: ${intensity * 4} reviews`}
                       />
                     );
@@ -1353,86 +1354,81 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-2 pt-2 text-center text-xs">
-                <div className="p-3 duo-card-subtle">
-                  <span className="duo-text-muted font-bold block text-[10px]">Today Done</span>
+              <AnkiStarJarPlaque
+                todayReviewedCount={todayReviewedCount}
+                matureCount={pipeline.learnedCount}
+              />
+
+              <div className="grid grid-cols-3 gap-2 pt-1 text-center text-xs tabular-nums">
+                <div className="p-2 border border-dotted border-[var(--separator-strong)] bg-[var(--bg-surface-secondary)]">
+                  <span className="text-[var(--label-secondary)] font-mono block text-[10px]">Today</span>
                   <strong className="text-[var(--status-green-text)] text-sm font-black">{todayReviewedCount}</strong>
                 </div>
-                <div className="p-3 duo-card-subtle">
-                  <span className="duo-text-muted font-bold block text-[10px]">Mature (21d+)</span>
+                <div className="p-2 border border-dotted border-[var(--separator-strong)] bg-[var(--bg-surface-secondary)]">
+                  <span className="text-[var(--label-secondary)] font-mono block text-[10px]">Mature</span>
                   <strong className="text-[var(--accent-blue)] text-sm font-black">{pipeline.learnedCount}</strong>
                 </div>
-                <div className="p-3 duo-card-subtle">
-                  <span className="duo-text-muted font-bold block text-[10px]">Saved Lines</span>
-                  <strong className="text-[var(--accent-blue)] text-sm font-black">{savedSentences.length}</strong>
+                <div className="p-2 border border-dotted border-[var(--separator-strong)] bg-[var(--bg-surface-secondary)]">
+                  <span className="text-[var(--label-secondary)] font-mono block text-[10px]">Lines</span>
+                  <strong className="text-sm font-black" style={{ color: 'var(--anki-ink)' }}>
+                    {savedSentences.length}
+                  </strong>
                 </div>
               </div>
-            </div>
+            </aside>
           </div>
 
-          {/* Bottom: 3-Stage Retention Pipeline Filter */}
-          <div className="max-w-3xl mx-auto flex flex-col items-center space-y-2">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 w-full">
-              <button
-                type="button"
-                onClick={() => setSelectedStageFilter('all')}
-                className={`text-left p-3.5 rounded-xl bg-[var(--bg-surface-primary)] border transition-all ${
-                  selectedStageFilter === 'all'
-                    ? 'border-emerald-400 ring-2 ring-emerald-500/25'
-                    : 'border-[var(--separator)] hover:border-[var(--separator)]'
-                }`}
-              >
-                <div className="flex items-center justify-between mb-1">
-                  <h4 className="text-xs font-bold text-[var(--label-primary)]">
-                    همه کارت‌های موعد امروز ({ankiCounts.totalDueToday})
-                  </h4>
-                  <span className="text-[10px] font-mono text-[var(--status-green-text)]">Anki Due</span>
-                </div>
-                <p className="text-[11px] text-[var(--label-secondary)]" dir="rtl">
-                  فقط کارت‌هایی که زمان مرورشان فرا رسیده است.
-                </p>
-              </button>
+          {/* Bottom: 3-Stage Retention Pipeline Index Tabs */}
+          <div className="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-3 pb-10">
+            <button
+              type="button"
+              onClick={() => setSelectedStageFilter('all')}
+              className={`anki-stage-filter ${selectedStageFilter === 'all' ? 'is-active' : ''}`}
+            >
+              <div className="flex items-center justify-between mb-1">
+                <h4 className="text-xs font-bold text-[var(--label-heading)] tabular-nums">
+                  همه کارت‌های موعد امروز ({ankiCounts.totalDueToday})
+                </h4>
+                <span className="text-[10px] font-mono text-[var(--status-green-text)]">Anki Due</span>
+              </div>
+              <p className="text-[11px] text-[var(--label-secondary)]" dir="rtl">
+                فقط کارت‌هایی که زمان مرورشان فرا رسیده است.
+              </p>
+            </button>
 
-              <button
-                type="button"
-                onClick={() => setSelectedStageFilter('marked')}
-                className={`text-left p-3.5 rounded-xl bg-[var(--bg-surface-primary)] border transition-all ${
-                  selectedStageFilter === 'marked'
-                    ? 'border-amber-400 ring-2 ring-amber-500/25'
-                    : 'border-[var(--separator)] hover:border-[var(--separator)]'
-                }`}
-              >
-                <div className="flex items-center justify-between mb-1">
-                  <h4 className="text-xs font-bold text-[var(--label-primary)]">
-                    New &amp; Relearning ({pipeline.markedCount})
-                  </h4>
-                  <span className="text-[10px] font-mono text-[var(--status-orange-text)]">Step 1</span>
-                </div>
-                <p className="text-[11px] text-[var(--label-secondary)]" dir="rtl">
-                  واژه‌های جدید یا نیازمند تکرار فوری (&lt; 10m).
-                </p>
-              </button>
+            <button
+              type="button"
+              onClick={() => setSelectedStageFilter('marked')}
+              className={`anki-stage-filter ${selectedStageFilter === 'marked' ? 'is-active' : ''}`}
+            >
+              <div className="flex items-center justify-between mb-1">
+                <h4 className="text-xs font-bold text-[var(--label-heading)] tabular-nums" dir="ltr">
+                  New &amp; Relearning ({pipeline.markedCount})
+                </h4>
+                <span className="text-[10px] font-mono text-[var(--status-orange-text)]" dir="ltr">Step 1</span>
+              </div>
+              <p className="text-[11px] text-[var(--label-secondary)]" dir="rtl">
+                واژه‌های جدید یا نیازمند تکرار فوری <span dir="ltr" className="font-mono inline-block">(&lt; 10m)</span>.
+              </p>
+            </button>
 
-              <button
-                type="button"
-                onClick={() => setSelectedStageFilter('learning_now')}
-                className={`text-left p-3.5 rounded-xl bg-[var(--bg-surface-primary)] border transition-all ${
-                  selectedStageFilter === 'learning_now'
-                    ? 'border-violet-400 ring-2 ring-violet-500/25'
-                    : 'border-[var(--separator)] hover:border-[var(--separator)]'
-                }`}
-              >
-                <div className="flex items-center justify-between mb-1">
-                  <h4 className="text-xs font-bold text-[var(--label-primary)]">
-                    Graduated Review ({pipeline.learningNowCount})
-                  </h4>
-                  <span className="text-[10px] font-mono text-[var(--accent-blue)]">1d → 4d → 10d</span>
-                </div>
-                <p className="text-[11px] text-[var(--label-secondary)]" dir="rtl">
-                  کارت‌های وارد شده به چرخه مرور چندروزه آنکی.
-                </p>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setSelectedStageFilter('learning_now')}
+              className={`anki-stage-filter ${selectedStageFilter === 'learning_now' ? 'is-active' : ''}`}
+            >
+              <div className="flex items-center justify-between mb-1">
+                <h4 className="text-xs font-bold text-[var(--label-heading)] tabular-nums" dir="ltr">
+                  Graduated Review ({pipeline.learningNowCount})
+                </h4>
+                <span className="text-[10px] font-mono" style={{ color: 'var(--anki-ink)' }} dir="ltr">
+                  1d → 4d → 10d
+                </span>
+              </div>
+              <p className="text-[11px] text-[var(--label-secondary)]" dir="rtl">
+                کارت‌های وارد شده به چرخه مرور چندروزه آنکی.
+              </p>
+            </button>
           </div>
         </div>
       )}
@@ -1441,283 +1437,325 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
           SUB-VIEW 2: SAVED WORDS, PHRASAL VERBS & BACK-OF-CARD EDITOR
          ===================================================================== */}
       {activeSubView === 'saved' && (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 bg-[var(--bg-surface-primary)] border border-[var(--separator)] p-3 rounded-2xl">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {(
-                [
-                  { id: 'all', label: `All Vocabulary (${cards.length})` },
-                  { id: 'words', label: `Single Words (${cards.filter((c) => !c.isPhrase).length})` },
-                  { id: 'phrases', label: `Phrasal Verbs & Idioms (${cards.filter((c) => c.isPhrase).length})` },
-                  { id: 'sentences', label: `Saved Sentences (${savedSentences.length})` },
-                ] as const
-              ).map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => setSavedTabType(t.id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors ${
-                    savedTabType === t.id
-                      ? 'bg-[var(--accent-blue)] text-white'
-                      : 'bg-[var(--bg-surface-secondary)] text-[var(--label-secondary)] hover:text-[var(--label-primary)]'
-                  }`}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
+        <div className="space-y-6 pt-1" data-testid="saved-words-field-log">
+          {/* Bespoke Pressed-Herbarium Field Journal Masthead + Bookworm Mascot + Ink Meter */}
+          <WordLogHeaderArt
+            totalWords={cards.length}
+            knownCount={cards.filter((c) => c.status === 'known').length}
+            learningCount={cards.filter((c) => c.status === 'learning').length}
+            dueTodayCount={cards.filter((c) => c.status !== 'ignored' && (c.nextReviewAt || 0) <= now).length}
+            sentencesCount={savedSentences.length}
+          />
 
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="جستجوی واژه، معنی یا یادداشت پشت کارت..."
-                className="bg-[var(--bg-surface-secondary)] border border-[var(--separator)] rounded-xl px-3 py-1.5 text-[var(--label-primary)]"
-              />
-              <select
-                aria-label="فیلتر وضعیت واژه"
-                value={savedStatusFilter}
-                onChange={(e) =>
-                  setSavedStatusFilter(e.target.value as 'all' | 'learning' | 'known' | 'ignored')
-                }
-                className="bg-[var(--bg-surface-secondary)] border border-[var(--separator)] rounded-xl px-2.5 py-1.5 text-[var(--label-primary)]"
+          {/* 2-Column ribo.zone/blog Field Log Layout (Entries + Sticky <fieldset> Filter Sidebar) */}
+          <div className="grid grid-cols-1 lg:grid-cols-[1fr_278px] gap-5 items-start">
+            {/* MAIN COLUMN: Quick Add Box + Leaf Divider + Dotted Field Log Rows */}
+            <div className="space-y-4 min-w-0 order-2 lg:order-1">
+              {/* Quick Add Word or Multi-Word Phrasal Verb Form (stitched lace frame + washi tape) */}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!newWordEn.trim() || !newWordFa.trim()) return;
+                  onAddCard({
+                    word: newWordEn.trim(),
+                    isPhrase: /\s+/.test(newWordEn.trim()),
+                    translationFa: newWordFa.trim(),
+                    contextSentenceEn:
+                      newWordContext.trim() || `Contextual example with ${newWordEn.trim()}.`,
+                    status: 'learning',
+                    box: 1,
+                  });
+                  setNewWordEn('');
+                  setNewWordFa('');
+                  setNewWordContext('');
+                }}
+                className="ribo-rope p-3.5 space-y-2.5 text-xs relative"
               >
-                <option value="all">All Statuses</option>
-                <option value="learning">📖 Learning (Anki Deck)</option>
-                <option value="known">✓ Known (Mastered)</option>
-                <option value="ignored">⊘ Ignored</option>
-              </select>
-              <select
-                aria-label="فیلتر رتبه فراوانی"
-                value={savedFreqFilter}
-                onChange={(e) => setSavedFreqFilter(e.target.value)}
-                className="bg-[var(--bg-surface-secondary)] border border-[var(--separator)] rounded-xl px-2.5 py-1.5 text-[var(--label-primary)]"
-              >
-                <option value="all">All Frequencies</option>
-                <option value="tag 1k">tag 1k (A1)</option>
-                <option value="tag 2k">tag 2k (A2)</option>
-                <option value="tag 3k">tag 3k (B1)</option>
-                <option value="tag 4k">tag 4k (B2)</option>
-                <option value="tag 5k">tag 5k (B2+)</option>
-                <option value="tag 8k">tag 8k (C1)</option>
-              </select>
-            </div>
-          </div>
+                <span className="wordlog-washi wordlog-washi-right" aria-hidden="true" />
+                <div className="flex items-center justify-between border-b border-dotted border-[var(--separator)] pb-1.5" dir="rtl">
+                  <div className="flex items-center gap-2">
+                    <WordLogQuickAddIcon />
+                    <span className="font-bold text-[var(--label-heading)]">
+                      + ثبت واژه یا عبارت جدید در دفترچه
+                    </span>
+                  </div>
+                  <span className="font-mono text-[10.5px] text-[var(--accent-blue)]" dir="ltr">
+                    NEW ENTRY
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <input
+                    type="text"
+                    value={newWordEn}
+                    onChange={(e) => setNewWordEn(e.target.value)}
+                    placeholder="واژه یا عبارت انگلیسی..."
+                    className="px-2.5 py-2 text-xs"
+                  />
+                  <input
+                    type="text"
+                    dir="rtl"
+                    value={newWordFa}
+                    onChange={(e) => setNewWordFa(e.target.value)}
+                    placeholder="معنی فارسی (پشت کارت)..."
+                    className="px-2.5 py-2 text-xs"
+                  />
+                  <input
+                    type="text"
+                    value={newWordContext}
+                    onChange={(e) => setNewWordContext(e.target.value)}
+                    placeholder="جمله نمونه (اختیاری)..."
+                    className="px-2.5 py-2 text-xs"
+                  />
+                </div>
+                <div className="flex items-center justify-between gap-2" dir="rtl">
+                  <span className="text-[11px] text-[var(--label-tertiary)] tabular-nums">
+                    در حال نمایش: {toPersianDigits(savedTabType === 'sentences' ? savedSentences.length : filteredSavedCards.length)} مورد
+                  </span>
+                  <button
+                    type="submit"
+                    className="hig-btn-primary px-4 py-1.5 whitespace-nowrap"
+                  >
+                    + افزودن کارت جدید به Anki
+                  </button>
+                </div>
+              </form>
 
-          {/* Quick Add Word or Multi-Word Phrasal Verb Form */}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!newWordEn.trim() || !newWordFa.trim()) return;
-              onAddCard({
-                word: newWordEn.trim(),
-                isPhrase: /\s+/.test(newWordEn.trim()),
-                translationFa: newWordFa.trim(),
-                contextSentenceEn: newWordContext.trim() || `Contextual example with ${newWordEn.trim()}.`,
-                status: 'learning',
-                box: 1,
-              });
-              setNewWordEn('');
-              setNewWordFa('');
-              setNewWordContext('');
-            }}
-            className="grid grid-cols-1 md:grid-cols-4 gap-2 bg-[var(--bg-surface-primary)] border border-[var(--separator)] p-3 rounded-2xl text-xs"
-          >
-            <input
-              type="text"
-              value={newWordEn}
-              onChange={(e) => setNewWordEn(e.target.value)}
-              placeholder="واژه یا عبارت انگلیسی (روی کارت)..."
-              className="bg-[var(--bg-surface-secondary)] border border-[var(--separator)] rounded-xl px-3 py-2 text-[var(--label-primary)]"
-            />
-            <input
-              type="text"
-              dir="rtl"
-              value={newWordFa}
-              onChange={(e) => setNewWordFa(e.target.value)}
-              placeholder="معنی فارسی (پشت کارت)..."
-              className="bg-[var(--bg-surface-secondary)] border border-[var(--separator)] rounded-xl px-3 py-2 text-[var(--label-primary)]"
-            />
-            <input
-              type="text"
-              value={newWordContext}
-              onChange={(e) => setNewWordContext(e.target.value)}
-              placeholder="جمله نمونه یا یادداشت (اختیاری)..."
-              className="bg-[var(--bg-surface-secondary)] border border-[var(--separator)] rounded-xl px-3 py-2 text-[var(--label-primary)]"
-            />
-            <button
-              type="submit"
-              className="bg-[var(--accent-blue)] hover:brightness-105 text-white font-semibold rounded-[12px] px-4 py-2 transition-all whitespace-nowrap"
-            >
-              + افزودن کارت جدید به Anki
-            </button>
-          </form>
+              <PressedLeafDivider />
 
-          {/* Data Table with Inline Back-of-Card Editor */}
-          <div className="bg-[var(--bg-surface-primary)] border border-[var(--separator)] rounded-2xl overflow-hidden">
-            {savedTabType === 'sentences' ? (
-              <table className="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr className="bg-[var(--bg-surface-secondary)] text-[var(--label-secondary)] border-b border-[var(--separator)]">
-                    <th className="p-3">Time</th>
-                    <th className="p-3">English Sentence</th>
-                    <th className="p-3 text-right">Persian Translation</th>
-                    <th className="p-3">Source</th>
-                    <th className="p-3">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/5">
-                  {savedSentences.map((s) => (
-                    <tr key={s.id} className="hover:bg-[var(--bg-surface-secondary)]">
-                      <td className="p-3 font-mono text-[var(--accent-blue)]">
-                        {formatTimestamp(s.timestampSec)}
-                      </td>
-                      <td className="p-3 font-semibold text-[var(--label-primary)]">{s.sentenceEn}</td>
-                      <td className="p-3 text-[var(--status-orange-text)] text-right" dir="rtl">
-                        {s.sentenceFa}
-                      </td>
-                      <td className="p-3 text-[var(--label-secondary)]">{s.videoTitle}</td>
-                      <td className="p-3">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onDeleteSentence(s.id);
-                          }}
-                          title="حذف جمله"
-                          aria-label="حذف جمله"
-                          className="px-2 py-1 rounded bg-rose-500/15 hover:bg-rose-500/30 text-[var(--status-red-text)]"
-                        >
-                          🗑
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            ) : (
-              <table className="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr className="bg-[var(--bg-surface-secondary)] text-[var(--label-secondary)] border-b border-[var(--separator)]">
-                    <th className="p-3">Status</th>
-                    <th className="p-3">Word / Phrasal Verb</th>
-                    <th className="p-3 text-right">Back of Card: Translation &amp; Notes (FA)</th>
-                    <th className="p-3">Anki Schedule</th>
-                    <th className="p-3">Context Sentence</th>
-                    <th className="p-3">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/5">
-                  {filteredSavedCards.map((c) => {
-                    const isDueNow = (c.nextReviewAt || 0) <= now;
-                    const daysLeft = Math.max(
-                      1,
-                      Math.round(((c.nextReviewAt || now) - now) / DAY_MS)
-                    );
-                    const isRowEditing = editingSavedRowId === c.id;
-
-                    return (
-                      <tr key={c.id} className="hover:bg-[var(--bg-surface-secondary)]">
-                        <td className="p-3">
-                          <select
-                            aria-label={`وضعیت ${c.word}`}
-                            value={c.status || 'learning'}
-                            onChange={(e) =>
-                              onUpdateCardStatus(
-                                c.id,
-                                e.target.value as 'learning' | 'known' | 'ignored'
-                              )
-                            }
-                            className="bg-[var(--bg-surface-secondary)] border border-[var(--separator)] rounded-lg px-2 py-1 text-[var(--label-primary)]"
-                          >
-                            <option value="learning">📖 Active</option>
-                            <option value="known">✓ Known</option>
-                            <option value="ignored">⊘ Ignore</option>
-                          </select>
-                        </td>
-                        <td className="p-3">
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => speakText(c.word)}
-                              className="px-1.5 py-0.5 rounded bg-[var(--bg-surface-secondary)] hover:bg-[var(--bg-surface-tertiary)] text-[var(--accent-blue)]"
-                            >
-                              🔊
-                            </button>
-                            <strong className="text-[var(--label-primary)] text-sm">{c.word}</strong>
-                            {c.isPhrase && (
-                              <span className="px-1.5 py-0.5 rounded-full bg-[var(--accent-tint)] text-[var(--accent-blue)] text-[10px] font-semibold">
-                                PHRASE
-                              </span>
-                            )}
+              {/* Dotted Field Log Entries (ribo.zone/blog: 92px | 1fr | auto) */}
+              {savedTabType === 'sentences' ? (
+                <div className="space-y-3" data-testid="saved-sentences-log">
+                  {savedSentences.length === 0 ? (
+                    <div className="ribo-double-dotted p-8 text-center text-xs text-[var(--label-secondary)]">
+                      هنوز جمله‌ای ذخیره نشده است.
+                    </div>
+                  ) : (
+                    savedSentences.map((s) => (
+                      <article key={s.id} className="ribo-list-row">
+                        <div className="space-y-1">
+                          <div className="font-mono text-[11.5px] font-bold text-[var(--accent-blue)] tabular-nums">
+                            {formatTimestamp(s.timestampSec)}
                           </div>
-                        </td>
-                        <td className="p-3 text-right" dir="rtl">
-                          {isRowEditing ? (
-                            <div className="space-y-1.5">
-                              <input
-                                type="text"
-                                value={savedRowTranslationFa}
-                                onChange={(e) => setSavedRowTranslationFa(e.target.value)}
-                                className="w-full bg-[var(--bg-surface-secondary)] border border-[var(--separator)] rounded px-2.5 py-1 text-[var(--label-primary)] font-bold"
-                                placeholder="معنی فارسی پشت کارت..."
-                              />
-                              <input
-                                type="text"
-                                value={savedRowNotesFa}
-                                onChange={(e) => setSavedRowNotesFa(e.target.value)}
-                                className="w-full bg-[var(--bg-surface-secondary)] border border-[var(--separator)] rounded px-2.5 py-1 text-[var(--status-orange-text)] text-[11px]"
-                                placeholder="یادداشت شخصی پشت کارت..."
-                              />
-                              <div className="flex gap-1.5 justify-start">
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    onUpdateCardBack(c.id, {
-                                      translationFa: savedRowTranslationFa,
-                                      customNotesFa: savedRowNotesFa,
-                                    });
-                                    setEditingSavedRowId(null);
-                                  }}
-                                  className="px-2.5 py-1 rounded bg-[var(--status-green)] text-white font-bold text-[11px]"
-                                >
-                                  ذخیره
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setEditingSavedRowId(null)}
-                                  className="px-2.5 py-1 rounded bg-[var(--bg-surface-secondary)] text-[var(--label-secondary)] text-[11px]"
-                                >
-                                  لغو
-                                </button>
+                          <div className="text-[10px] font-mono text-[var(--label-tertiary)] uppercase">
+                            sentence
+                          </div>
+                        </div>
+
+                        <div className="space-y-1.5 min-w-0">
+                          <div className="text-[13.5px] font-semibold text-[var(--label-heading)] leading-snug" dir="ltr">
+                            {s.sentenceEn}
+                          </div>
+                          <div className="text-[12.5px] font-medium text-[var(--status-orange-text)] leading-relaxed" dir="rtl">
+                            {s.sentenceFa}
+                          </div>
+                          <div className="text-[10.5px] text-[var(--label-tertiary)] truncate font-mono" dir="ltr">
+                            source: {s.videoTitle}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onDeleteSentence(s.id);
+                            }}
+                            title="حذف جمله"
+                            aria-label="حذف جمله"
+                            className="ribo-bevel-btn px-2 py-1 text-[var(--status-red-text)] text-xs"
+                          >
+                            🗑
+                          </button>
+                        </div>
+                      </article>
+                    ))
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-3" data-testid="saved-words-log-list">
+                  {filteredSavedCards.length === 0 ? (
+                    <WordLogEmptyMascot
+                      onReset={() => {
+                        setSearchQuery('');
+                        setSavedStatusFilter('all');
+                        setSavedFreqFilter('all');
+                        setSavedTabType('all');
+                      }}
+                    />
+                  ) : (
+                    filteredSavedCards.map((c) => {
+                      const isDueNow = (c.nextReviewAt || 0) <= now;
+                      const daysLeft = Math.max(
+                        1,
+                        Math.round(((c.nextReviewAt || now) - now) / DAY_MS)
+                      );
+                      const isRowEditing = editingSavedRowId === c.id;
+                      const hasExtraDetails = Boolean(
+                        c.contextSentenceEn ||
+                          c.customNotesFa ||
+                          c.aiExplanationFa ||
+                          (c.tatoebaExamples && c.tatoebaExamples.length > 0)
+                      );
+
+                      return (
+                        <article
+                          key={c.id}
+                          className={`ribo-list-row wordlog-entry-card ${isDueNow ? 'is-due' : ''}`}
+                        >
+                          {/* Column 1 (Date / Schedule / Frequency tag like ribo.zone/blog) */}
+                          <div className="space-y-1.5 min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <TinyBookmarkRibbon active={isDueNow} />
+                              <div
+                                className={`text-[10.5px] font-mono font-bold tabular-nums leading-tight ${
+                                  isDueNow
+                                    ? 'text-[var(--status-green-text)]'
+                                    : 'text-[var(--accent-blue)]'
+                                }`}
+                              >
+                                {isDueNow ? 'DUE NOW' : `IN ${daysLeft}D`}
                               </div>
                             </div>
-                          ) : (
-                            <div>
-                              <div className="text-[var(--status-orange-text)] font-bold">{c.translationFa}</div>
-                              {c.customNotesFa && (
-                                <div className="text-[11px] text-[var(--label-secondary)] mt-0.5">
-                                  📝 {c.customNotesFa}
-                                </div>
+                            <div className="text-[10px] font-mono text-[var(--label-secondary)] tabular-nums">
+                              {c.cefr || 'B1'} · {c.freqTag || 'tag 2k'}
+                            </div>
+                            <select
+                              aria-label={`وضعیت ${c.word}`}
+                              value={c.status || 'learning'}
+                              onChange={(e) =>
+                                onUpdateCardStatus(
+                                  c.id,
+                                  e.target.value as 'learning' | 'known' | 'ignored'
+                                )
+                              }
+                              className="w-full px-1.5 py-0.5 text-[10.5px] font-medium"
+                            >
+                              <option value="learning">Active</option>
+                              <option value="known">Known</option>
+                              <option value="ignored">Ignore</option>
+                            </select>
+                          </div>
+
+                          {/* Column 2 (Title + Persian Meaning + Inline [+]/[↑] Accordion Notes) */}
+                          <div className="space-y-1.5 min-w-0">
+                            <div className="flex flex-wrap items-center gap-2" dir="ltr">
+                              <button
+                                type="button"
+                                onClick={() => speakText(c.word)}
+                                className="ribo-bevel-btn px-1.5 py-0.5 text-[11px]"
+                                title={`تلفظ صوتی ${c.word}`}
+                              >
+                                🔊
+                              </button>
+                              <strong className="text-[15px] text-[var(--label-heading)] tracking-tight">
+                                {c.word}
+                              </strong>
+                              {c.phonetic && (
+                                <span className="text-[11px] font-mono text-[var(--label-tertiary)]">
+                                  {c.phonetic}
+                                </span>
+                              )}
+                              {c.isPhrase && (
+                                <span className="px-1.5 py-0.5 bg-[var(--accent-tint)] border border-dotted border-[var(--accent-blue)] text-[var(--accent-blue)] text-[9.5px] font-mono font-bold">
+                                  PHRASE
+                                </span>
+                              )}
+                              {c.aiCard && (
+                                <span className="px-1.5 py-0.5 bg-[var(--status-green-tint)] border border-dotted border-[var(--status-green)] text-[var(--status-green-text)] text-[9.5px] font-mono font-bold">
+                                  AI
+                                </span>
                               )}
                             </div>
-                          )}
-                        </td>
-                        <td className="p-3 text-[11px] whitespace-nowrap tabular-nums">
-                          {isDueNow ? (
-                            <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[var(--status-green-tint)] text-[var(--status-green-text)] font-semibold whitespace-nowrap">
-                              Due Now · امروز
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[var(--bg-surface-secondary)] text-[var(--accent-blue)] font-medium whitespace-nowrap">
-                              In {daysLeft}d · {toPersianDigits(daysLeft)} روز دیگر
-                            </span>
-                          )}
-                        </td>
-                        <td className="p-3 text-[var(--label-secondary)] max-w-sm truncate">{c.contextSentenceEn}</td>
-                        <td className="p-3 whitespace-nowrap">
-                          <div className="flex items-center gap-1.5">
+
+                            {isRowEditing ? (
+                              <div className="space-y-2 pt-1" dir="rtl">
+                                <input
+                                  type="text"
+                                  value={savedRowTranslationFa}
+                                  onChange={(e) => setSavedRowTranslationFa(e.target.value)}
+                                  className="w-full px-2.5 py-1.5 text-xs font-bold"
+                                  placeholder="معنی فارسی پشت کارت..."
+                                />
+                                <input
+                                  type="text"
+                                  value={savedRowNotesFa}
+                                  onChange={(e) => setSavedRowNotesFa(e.target.value)}
+                                  className="w-full px-2.5 py-1.5 text-[11.5px]"
+                                  placeholder="یادداشت شخصی پشت کارت..."
+                                />
+                                <div className="flex gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      onUpdateCardBack(c.id, {
+                                        translationFa: savedRowTranslationFa,
+                                        customNotesFa: savedRowNotesFa,
+                                      });
+                                      setEditingSavedRowId(null);
+                                    }}
+                                    className="hig-btn-primary px-3 py-1 text-[11px]"
+                                  >
+                                    ذخیره
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setEditingSavedRowId(null)}
+                                    className="ribo-bevel-btn px-3 py-1 text-[11px]"
+                                  >
+                                    لغو
+                                  </button>
+                                </div>
+                              </div>
+                            ) : (
+                              <>
+                                <div
+                                  dir="rtl"
+                                  className="text-[13.5px] font-bold text-[var(--status-orange-text)] leading-relaxed"
+                                >
+                                  {c.translationFa}
+                                </div>
+
+                                {hasExtraDetails && (
+                                  <details className="ribo-details mt-1">
+                                    <summary dir="rtl">
+                                      <span className="truncate">
+                                        {c.customNotesFa
+                                          ? 'یادداشت، مثال و توضیحات پشت کارت'
+                                          : 'جمله نمونه و جزئیات کارت'}
+                                      </span>
+                                    </summary>
+                                    <div className="p-2.5 space-y-2 text-[11.5px]">
+                                      {c.contextSentenceEn && (
+                                        <div className="space-y-0.5">
+                                          <div dir="ltr" className="text-[var(--label-primary)] leading-relaxed">
+                                            &ldquo;{c.contextSentenceEn}&rdquo;
+                                          </div>
+                                          {c.contextSentenceFa && (
+                                            <div dir="rtl" className="text-[var(--label-secondary)]">
+                                              {c.contextSentenceFa}
+                                            </div>
+                                          )}
+                                        </div>
+                                      )}
+                                      {c.customNotesFa && (
+                                        <div dir="rtl" className="pt-1.5 border-t border-dotted border-[var(--separator)] text-[var(--label-primary)] leading-relaxed">
+                                          📝 {c.customNotesFa}
+                                        </div>
+                                      )}
+                                      {c.aiExplanationFa && (
+                                        <div dir="rtl" className="pt-1.5 border-t border-dotted border-[var(--separator)] text-[var(--label-secondary)] leading-relaxed">
+                                          {c.aiExplanationFa}
+                                        </div>
+                                      )}
+                                    </div>
+                                  </details>
+                                )}
+                              </>
+                            )}
+                          </div>
+
+                          {/* Column 3 (Compact Beveled Actions) */}
+                          <div className="flex sm:flex-col items-center sm:items-end gap-1.5 shrink-0">
                             <button
                               type="button"
                               onClick={() => {
@@ -1725,10 +1763,10 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                                 setSavedRowTranslationFa(c.translationFa);
                                 setSavedRowNotesFa(c.customNotesFa || '');
                               }}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[8px] bg-[var(--status-orange-tint)] hover:brightness-95 text-[var(--status-orange-text)] font-semibold whitespace-nowrap"
+                              className="ribo-bevel-btn px-2.5 py-1 text-[11px] text-[var(--status-orange-text)]"
                               title="ویرایش پشت کارت"
                             >
-                              ✏️ <span>ویرایش</span>
+                              ✏️ ویرایش
                             </button>
                             <button
                               type="button"
@@ -1738,18 +1776,125 @@ export const LeitnerCenterView: React.FC<LeitnerCenterViewProps> = ({
                               }}
                               title="حذف لغت"
                               aria-label={`حذف لغت ${c.word}`}
-                              className="px-2 py-1 rounded bg-rose-500/15 hover:bg-rose-500/30 text-[var(--status-red-text)]"
+                              className="ribo-bevel-btn px-2 py-1 text-[11px] text-[var(--status-red-text)]"
                             >
-                              🗑
+                              🗑 حذف
                             </button>
                           </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            )}
+                        </article>
+                      );
+                    })
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* STICKY RIGHT <fieldset> FILTER SIDEBAR (ribo.zone/blog style!) */}
+            <aside className="space-y-3 pb-14 lg:sticky lg:top-20 order-1 lg:order-2">
+              <div className="ribo-double-dotted p-3 space-y-3">
+                <div className="text-[11.5px] font-mono text-[var(--label-secondary)] border-b border-dotted border-[var(--separator)] pb-1.5 flex items-center justify-between">
+                  <span>filter by...</span>
+                  <span className="tabular-nums text-[var(--accent-blue)]">
+                    {cards.length} items
+                  </span>
+                </div>
+
+                {/* Search Input */}
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="جستجوی واژه، معنی یا یادداشت..."
+                  className="w-full px-2.5 py-1.5 text-xs"
+                  dir="rtl"
+                />
+
+                {/* <fieldset>: Entry Type */}
+                <fieldset className="ribo-fieldset">
+                  <legend>type:</legend>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(
+                      [
+                        { id: 'all', label: `All (${cards.length})` },
+                        { id: 'words', label: `Words (${cards.filter((c) => !c.isPhrase).length})` },
+                        { id: 'phrases', label: `Phrases (${cards.filter((c) => c.isPhrase).length})` },
+                        { id: 'sentences', label: `Sentences (${savedSentences.length})` },
+                      ] as const
+                    ).map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => setSavedTabType(t.id)}
+                        className={`ribo-chip flex-1 justify-center whitespace-nowrap ${
+                          savedTabType === t.id ? 'is-active' : ''
+                        }`}
+                      >
+                        {t.label}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+
+                {/* <fieldset>: Learning Status */}
+                <fieldset className="ribo-fieldset">
+                  <legend>status:</legend>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(
+                      [
+                        { id: 'all', label: 'all' },
+                        { id: 'learning', label: 'learning' },
+                        { id: 'known', label: 'known' },
+                        { id: 'ignored', label: 'ignored' },
+                      ] as const
+                    ).map((st) => (
+                      <button
+                        key={st.id}
+                        type="button"
+                        onClick={() => setSavedStatusFilter(st.id)}
+                        className={`ribo-chip flex-1 justify-center ${
+                          savedStatusFilter === st.id ? 'is-active' : ''
+                        }`}
+                      >
+                        {st.label}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+
+                {/* <fieldset>: Frequency / CEFR Tag */}
+                <fieldset className="ribo-fieldset">
+                  <legend>frequency:</legend>
+                  <div className="flex flex-wrap gap-1.5">
+                    {[
+                      { id: 'all', label: 'any' },
+                      { id: 'tag 1k', label: '1k · A1' },
+                      { id: 'tag 2k', label: '2k · A2' },
+                      { id: 'tag 3k', label: '3k · B1' },
+                      { id: 'tag 4k', label: '4k · B2' },
+                      { id: 'tag 5k', label: '5k · B2+' },
+                      { id: 'tag 8k', label: '8k · C1' },
+                    ].map((fq) => (
+                      <button
+                        key={fq.id}
+                        type="button"
+                        onClick={() => setSavedFreqFilter(fq.id)}
+                        className={`ribo-chip whitespace-nowrap ${
+                          savedFreqFilter === fq.id ? 'is-active' : ''
+                        }`}
+                      >
+                        {fq.label}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+              </div>
+
+              {/* Cute Moth Postage Stamp & Inkwell Collector Plaque */}
+              <WordLogSidebarStickers
+                knownCount={cards.filter((c) => c.status === 'known').length}
+                totalWords={cards.length}
+              />
+            </aside>
           </div>
         </div>
       )}

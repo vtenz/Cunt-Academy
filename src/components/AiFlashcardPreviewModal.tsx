@@ -70,17 +70,17 @@ export const AiFlashcardPreviewModal: React.FC<AiFlashcardPreviewModalProps> = (
       data-testid="ai-flashcard-preview-modal"
       dir="rtl"
       onClick={onClose}
-      className="fixed inset-0 z-50 bg-black/35 dark:bg-black/60 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-[var(--backdrop-dim)] flex items-center justify-center p-4 overflow-y-auto"
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={`پیش‌نمایش فلش‌کارت هوش مصنوعی برای ${word}`}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl hig-sheet overflow-hidden flex flex-col max-h-[90vh]"
+        className="w-full max-w-2xl ribo-frame overflow-hidden flex flex-col max-h-[90vh]"
       >
-        {/* Sheet Header */}
-        <div className="px-6 py-4 hig-glass-chrome border-b border-[var(--separator)] flex items-center justify-between gap-3 shrink-0">
+        {/* Newspaper Masthead Header */}
+        <div className="px-6 py-3.5 bg-[var(--bg-surface-secondary)] border-b border-[var(--separator-strong)] flex items-center justify-between gap-3 shrink-0">
           <div className="min-w-0">
             <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-[var(--label-primary)] flex flex-wrap items-center gap-2">
               <span>پیش‌نمایش فلش‌کارت هوش مصنوعی</span>
@@ -297,7 +297,7 @@ export const AiFlashcardPreviewModal: React.FC<AiFlashcardPreviewModalProps> = (
         </div>
 
         {/* Sheet Footer */}
-        <div className="px-6 py-3.5 hig-glass-chrome border-t border-[var(--separator)] flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+        <div className="px-6 py-3 bg-[var(--bg-surface-secondary)] border-t border-[var(--separator-strong)] flex flex-wrap items-center justify-between gap-2.5 shrink-0">
           <button
             type="button"
             data-testid="ai-flashcard-cancel-btn"

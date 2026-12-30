@@ -8,6 +8,7 @@ import {
   User,
 } from 'firebase/auth';
 import {
+  initializeFirestore,
   getFirestore,
   doc,
   getDoc,
@@ -28,7 +29,17 @@ import {
 } from './utils/linguatubeLogic';
 
 const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+export const db =
+  typeof window !== 'undefined'
+    ? initializeFirestore(
+        app,
+        {
+          experimentalForceLongPolling: true,
+          ignoreUndefinedProperties: true,
+        },
+        firebaseConfig.firestoreDatabaseId
+      )
+    : getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
@@ -86,12 +97,48 @@ export function handleFirestoreError(
 }
 
 async function testConnection() {
+  if (typeof window === 'undefined') return;
+  if (!firebaseConfig.projectId || !firebaseConfig.apiKey || !firebaseConfig.firestoreDatabaseId) {
+    console.error('Please check your Firebase configuration.');
+    return;
+  }
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return;
+  }
+
+  // Probe the public CORS-enabled discovery endpoint (returns HTTP 200, avoiding
+  // noisy 403 logs) so blocked/throttled networks or VPNs do not wake up
+  // Firestore's 10-second backend timeout console error on startup.
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), 3000);
+  try {
+    const res = await fetch('https://firestore.googleapis.com/$discovery/rest?version=v1', {
+      method: 'GET',
+      signal: controller.signal,
+    });
+    void res.body?.cancel();
+    if (!res.ok) {
+      return;
+    }
+  } catch {
+    // Firestore endpoint is unreachable on the current network/VPN right now;
+    // keep the app in local-first mode without waking up the 10s offline logger.
+    return;
+  } finally {
+    window.clearTimeout(timeoutId);
+  }
+
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
   } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
+    const code = (error as { code?: string } | null)?.code || '';
+    const msg = error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
+
+    // PERMISSION_DENIED confirms Firestore rules are active and the backend is reachable.
+    if (code === 'permission-denied' || msg.includes('missing or insufficient permissions')) {
+      return;
     }
+    // Transient network drops stay silent so local-first mode continues cleanly.
   }
 }
 testConnection();

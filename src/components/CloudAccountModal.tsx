@@ -250,7 +250,7 @@ export const CloudAccountModal: React.FC<CloudAccountModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/35 dark:bg-black/60 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-[var(--backdrop-dim)] flex items-center justify-center p-4 overflow-y-auto"
       onClick={onClose}
     >
       <div
@@ -258,12 +258,12 @@ export const CloudAccountModal: React.FC<CloudAccountModalProps> = ({
         role="dialog"
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl hig-sheet overflow-hidden flex flex-col max-h-[90vh]"
+        className="w-full max-w-2xl ribo-frame overflow-hidden flex flex-col max-h-[90vh]"
       >
-        {/* Sheet Header */}
-        <div className="px-6 py-4 hig-glass-chrome border-b border-[var(--separator)] flex items-center justify-between gap-3 shrink-0">
+        {/* Newspaper Masthead Header */}
+        <div className="px-6 py-3.5 bg-[var(--bg-surface-secondary)] border-b border-[var(--separator-strong)] flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-[10px] bg-[var(--accent-blue)] text-white flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-[2px] border-2 border-[var(--separator-strong)] bg-[var(--status-green)] text-[#162525] flex items-center justify-center shrink-0">
               {activeTab === 'ai' ? <Cpu className="w-[18px] h-[18px]" strokeWidth={1.75} /> : <Cloud className="w-[18px] h-[18px]" strokeWidth={1.75} />}
             </div>
             <div className="min-w-0">

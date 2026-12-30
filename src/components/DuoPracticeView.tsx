@@ -7,6 +7,12 @@ import {
   toPersianDigits,
 } from '../utils/linguatubeLogic';
 import { requestOnDemandGeminiCoachTip } from '../services/geminiService';
+import {
+  PracticeHeroBanner,
+  GameSparkleDivider,
+  PracticeSideSketch,
+  PracticeTrophyMascot,
+} from './PracticeArcadeArt';
 
 interface DuoPracticeViewProps {
   cards: LeitnerCard[];
@@ -103,7 +109,7 @@ export const DuoPracticeView: React.FC<DuoPracticeViewProps> = ({
         nextMatched.length === currentQuestion.matchPairs.length
       ) {
         setSheetState('correct');
-        setSheetMessageFa('آفرین! هر ۵ جفت کلمه را بدون نقص پیدا کردید! (Awesome!)');
+        setSheetMessageFa('آفرین! هر ۵ جفت کلمه را بدون نقص پیدا کردید!');
         setCorrectCount((c) => c + 1);
         setTotalAnswered((t) => t + 1);
         onEarnXp(15);
@@ -166,7 +172,7 @@ export const DuoPracticeView: React.FC<DuoPracticeViewProps> = ({
       setTotalAnswered((t) => t + 1);
       if (isRight) {
         setSheetState('correct');
-        setSheetMessageFa('عالی بود! معنی دقیق کلمه را درست تشخیص دادید! (Awesome!)');
+        setSheetMessageFa('عالی بود! معنی دقیق کلمه را درست تشخیص دادید!');
         setCorrectCount((c) => c + 1);
         onGradeCard(currentQuestion.cardId, 'good');
         onEarnXp(10);
@@ -185,7 +191,7 @@ export const DuoPracticeView: React.FC<DuoPracticeViewProps> = ({
       setTotalAnswered((t) => t + 1);
       if (isRight) {
         setSheetState('correct');
-        setSheetMessageFa('فوق‌العاده! ساختار جمله را کاملاً درست چیدید! (Perfect!)');
+        setSheetMessageFa('فوق‌العاده! ساختار جمله را کاملاً درست چیدید!');
         setCorrectCount((c) => c + 1);
         onGradeCard(currentQuestion.cardId, 'good');
         onEarnXp(15);
@@ -252,42 +258,70 @@ export const DuoPracticeView: React.FC<DuoPracticeViewProps> = ({
     return (
       <div
         data-testid="duo-lesson-complete-screen"
-        className="max-w-2xl mx-auto py-8 px-4 space-y-6 text-center"
+        className="max-w-2xl mx-auto py-8 px-4 space-y-6 text-center pb-16"
         dir="rtl"
       >
-        <div className="duo-card p-8 space-y-6">
-          <div className="w-16 h-16 mx-auto rounded-[18px] bg-[var(--status-green-tint)] text-[var(--status-green-text)] flex items-center justify-center text-3xl">
-            ✓
-          </div>
+        <div className="practice-hero-frame ribo-rope p-7 sm:p-9 space-y-6 relative">
+          <span className="practice-tape practice-tape-left" aria-hidden="true" />
+          <span className="practice-tape practice-tape-right" aria-hidden="true" />
 
-          <div className="space-y-1.5">
-            <h2 className="text-[26px] font-bold tracking-[-0.018em] text-[var(--label-primary)]">
-              تمرین با موفقیت کامل شد
+          <PracticeTrophyMascot />
+
+          <div className="space-y-2">
+            <div
+              className="text-[11px] font-mono tracking-[0.14em] uppercase"
+              style={{ color: 'var(--practice-ink)' }}
+              dir="ltr"
+            >
+              stage clear · picnic reward unlocked!
+            </div>
+            <h2 className="text-[28px] font-bold tracking-[-0.015em] text-[var(--label-heading)]">
+              هورا! تمرین با موفقیت تمام شد
             </h2>
-            <p className="text-[13px] text-[var(--label-secondary)]">
-              لغات ذخیره‌شده شما در جعبه لایتنر و الگوریتم مرور فاصله‌دار به‌روزرسانی شدند.
+            <p className="text-[13px] text-[var(--label-secondary)] leading-relaxed max-w-md mx-auto">
+              همهٔ ستاره‌های این نوبت جمع شدند و وضعیت کلمات در جعبه لایتنر به‌روزرسانی شد.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-            <div className="rounded-[14px] bg-[var(--bg-surface-secondary)] p-4">
-              <div className="text-[11px] font-medium text-[var(--label-secondary)]">امتیاز دریافتی</div>
-              <div className="text-[22px] font-bold text-[var(--label-primary)] mt-1 tabular-nums" dir="ltr">
+          <GameSparkleDivider />
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="practice-prompt-box p-4 space-y-1">
+              <div className="text-[11px] font-semibold text-[var(--label-secondary)]">
+                امتیاز دریافتی
+              </div>
+              <div
+                className="text-[22px] font-bold font-mono tabular-nums"
+                style={{ color: 'var(--practice-ink)' }}
+                dir="ltr"
+              >
                 +{earnedXp} XP
               </div>
             </div>
 
-            <div className="rounded-[14px] bg-[var(--bg-surface-secondary)] p-4">
-              <div className="text-[11px] font-medium text-[var(--label-secondary)]">درصد دقت</div>
-              <div className="text-[22px] font-bold text-[var(--status-green-text)] mt-1 tabular-nums">
-                %{toPersianDigits(accuracy)}
+            <div className="practice-prompt-box p-4 space-y-1">
+              <div className="text-[11px] font-semibold text-[var(--label-secondary)]">
+                درصد دقت
+              </div>
+              <div
+                className="text-[22px] font-bold font-mono tabular-nums"
+                style={{ color: 'var(--practice-mint)' }}
+                dir="ltr"
+              >
+                {accuracy}%
               </div>
             </div>
 
-            <div className="rounded-[14px] bg-[var(--bg-surface-secondary)] p-4">
-              <div className="text-[11px] font-medium text-[var(--label-secondary)]">قلب‌های باقی‌مانده</div>
-              <div className="text-[22px] font-bold text-[var(--status-red-text)] mt-1 tabular-nums" dir="ltr">
-                {hearts} / 5
+            <div className="practice-prompt-box p-4 space-y-1">
+              <div className="text-[11px] font-semibold text-[var(--label-secondary)]">
+                قلب‌های باقی‌مانده
+              </div>
+              <div
+                className="text-[22px] font-bold font-mono tabular-nums"
+                style={{ color: 'var(--practice-peach)' }}
+                dir="ltr"
+              >
+                ♥ {hearts} / 5
               </div>
             </div>
           </div>
@@ -297,16 +331,16 @@ export const DuoPracticeView: React.FC<DuoPracticeViewProps> = ({
               type="button"
               data-testid="duo-restart-btn"
               onClick={handleRestartLesson}
-              className="hig-btn-primary px-6 h-10 text-[14px]"
+              className="practice-cta-btn px-6 h-10 text-[13.5px]"
             >
-              شروع تمرین دیگر
+              شروع یک دور شاد دیگر ★
             </button>
             <button
               type="button"
               onClick={onExit}
-              className="hig-btn-subtle px-5 h-10 text-[14px]"
+              className="ribo-bevel-btn px-5 h-10 text-[13px]"
             >
-              بازگشت به داشبورد
+              بازگشت به اتاق مطالعه
             </button>
           </div>
         </div>
@@ -314,49 +348,54 @@ export const DuoPracticeView: React.FC<DuoPracticeViewProps> = ({
     );
   }
 
+  const modeBadgeLabel =
+    currentQuestion.type === 'match_pairs'
+      ? { fa: 'جفت‌سازی کلمات', en: 'MATCH PAIRS' }
+      : currentQuestion.type === 'multiple_choice'
+        ? { fa: 'چهارگزینه‌ای سریع', en: 'QUICK QUIZ' }
+        : { fa: 'جمله‌سازی با کارت', en: 'WORD BANK' };
+
   return (
     <div
       data-testid="duo-practice-view"
-      className="max-w-3xl mx-auto space-y-5 pb-8"
+      className="max-w-4xl mx-auto space-y-4 pb-16"
       dir="rtl"
     >
-      {/* 1. Clean Apple Top Progress Header */}
-      <div className="duo-card px-4 py-3 flex items-center gap-4">
-        <button
-          type="button"
-          onClick={onExit}
-          title="خروج از تمرین"
-          className="w-8 h-8 rounded-full bg-[var(--bg-surface-secondary)] hover:bg-[var(--bg-surface-tertiary)] text-[var(--label-secondary)] hover:text-[var(--label-primary)] flex items-center justify-center text-sm shrink-0 transition-colors"
-        >
-          ✕
-        </button>
+      {/* 1. Bespoke Cozy Arcade Nook Masthead */}
+      <PracticeHeroBanner
+        currentIdx={currentIdx}
+        totalQuestions={questions.length}
+        progressPercent={progressPercent}
+        hearts={hearts}
+        correctCount={correctCount}
+        onExit={onExit}
+      />
 
-        <div className="flex-1 h-2 rounded-full overflow-hidden bg-[var(--bg-surface-tertiary)]">
-          <div
-            data-testid="duo-progress-bar-fill"
-            className="h-full bg-[var(--accent-blue)] rounded-full transition-all duration-300"
-            style={{ width: `${Math.max(8, progressPercent)}%` }}
-          />
-        </div>
+      <GameSparkleDivider />
 
-        <div
-          data-testid="duo-hearts-badge"
-          className="flex items-center gap-1.5 px-2.5 h-7 rounded-full bg-[var(--status-red-tint)] text-[var(--status-red-text)] font-semibold text-[13px] tabular-nums shrink-0"
-          dir="ltr"
-        >
-          <span>♥</span>
-          <span>{hearts}</span>
-        </div>
-      </div>
+      {/* 2. Tactile Game Question Stage Card */}
+      <div className="practice-stage-card p-5 sm:p-7 space-y-5">
+        <span className="practice-tape-mini" aria-hidden="true" />
 
-      {/* 2. Question Stage Card */}
-      <div className="duo-card p-6 sm:p-8 space-y-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="space-y-1">
-            <span className="text-[12px] font-medium text-[var(--accent-blue)] tabular-nums">
-              سوال {toPersianDigits(currentIdx + 1)} از {toPersianDigits(questions.length)}
-            </span>
-            <h2 className="text-[20px] font-semibold tracking-[-0.012em] text-[var(--label-primary)] leading-snug">
+          <div className="space-y-1.5 min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className="text-[11px] font-mono px-2 py-0.5 border border-dotted border-[var(--separator-strong)] bg-[var(--bg-surface-secondary)] tabular-nums"
+                style={{ color: 'var(--practice-ink)' }}
+                dir="ltr"
+              >
+                {modeBadgeLabel.en}
+              </span>
+              <span
+                className="text-[12px] font-semibold tabular-nums"
+                style={{ color: 'var(--practice-mint)' }}
+              >
+                سوال {toPersianDigits(currentIdx + 1)} از {toPersianDigits(questions.length)} · {modeBadgeLabel.fa}
+              </span>
+            </div>
+
+            <h2 className="text-[19px] sm:text-[21px] font-bold tracking-[-0.01em] text-[var(--label-heading)] leading-snug">
               {currentQuestion.type === 'match_pairs' &&
                 'کلمات انگلیسی را با معنی فارسی درست جفت کنید'}
               {currentQuestion.type === 'multiple_choice' &&
@@ -372,23 +411,39 @@ export const DuoPracticeView: React.FC<DuoPracticeViewProps> = ({
             data-testid="duo-gemini-coach-btn"
             onClick={handleAskGeminiCoach}
             disabled={aiCoachLoading}
-            className="hig-btn-tinted px-3.5 h-8 text-[12px] shrink-0"
+            className="ribo-bevel-btn px-3 h-8 text-[11.5px] shrink-0"
           >
-            <span>{aiCoachLoading ? 'در حال دریافت راهنما...' : 'راهنمای هوشمند AI'}</span>
+            <span aria-hidden="true">✦</span>
+            <span>{aiCoachLoading ? 'در حال نوشتن سرنخ...' : 'راهنمای هوشمند AI'}</span>
           </button>
         </div>
 
         {aiCoachData && (
           <div
             data-testid="duo-gemini-coach-box"
-            className="rounded-[14px] bg-[var(--accent-tint)] p-4 space-y-1.5"
+            className="practice-note p-4 space-y-1.5"
           >
-            <div className="text-[12px] font-semibold text-[var(--accent-blue)]">
-              نکته یادگیری AI برای «{currentQuestion.targetWordEn}»
+            <span className="practice-pin" aria-hidden="true" />
+            <div
+              className="text-[12px] font-bold"
+              style={{ color: 'var(--practice-ink)' }}
+            >
+              سرنخ یادگیری برای{' '}
+              <span className="font-mono" dir="ltr">
+                “{currentQuestion.targetWordEn}”
+              </span>
             </div>
-            <p className="text-[13px] text-[var(--label-primary)] leading-relaxed">{aiCoachData.mnemonicFa}</p>
-            <p className="text-[12px] text-[var(--label-secondary)] leading-relaxed">{aiCoachData.usageTipFa}</p>
-            <div className="pt-1 text-[13px] font-medium text-[var(--label-primary)]" dir="ltr">
+            <p className="text-[12.5px] text-[var(--label-primary)] leading-relaxed">
+              {aiCoachData.mnemonicFa}
+            </p>
+            <p className="text-[11.5px] text-[var(--label-secondary)] leading-relaxed">
+              {aiCoachData.usageTipFa}
+            </p>
+            <div
+              className="pt-1 text-[13px] font-semibold font-mono"
+              style={{ color: 'var(--practice-mint)' }}
+              dir="ltr"
+            >
               &ldquo;{aiCoachData.miniExampleEn}&rdquo;
             </div>
           </div>
@@ -398,11 +453,14 @@ export const DuoPracticeView: React.FC<DuoPracticeViewProps> = ({
         {currentQuestion.type === 'match_pairs' && currentQuestion.matchPairs && (
           <div
             data-testid="duo-question-match-pairs"
-            className="grid grid-cols-2 gap-4 pt-1"
+            className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1"
           >
             <div className="space-y-2.5" dir="ltr">
-              <div className="text-[11px] font-medium text-[var(--label-tertiary)] text-center">
-                English Words
+              <div
+                className="text-[10.5px] font-mono tracking-[0.1em] uppercase text-center"
+                style={{ color: 'var(--practice-ink)' }}
+              >
+                English Cards
               </div>
               {currentQuestion.matchPairs.map((pair) => {
                 const isMatched = matchedPairIds.includes(pair.id);
@@ -418,7 +476,7 @@ export const DuoPracticeView: React.FC<DuoPracticeViewProps> = ({
                       speakEnglish(pair.wordEn);
                       setSelectedEnId(pair.id);
                     }}
-                    className={`w-full py-3 px-4 text-[14px] font-medium duo-chip flex items-center justify-between ${
+                    className={`w-full py-3 px-4 text-[14px] font-semibold practice-option-btn flex items-center justify-between gap-2 ${
                       isMatched
                         ? 'is-matched'
                         : isWrong
@@ -428,16 +486,28 @@ export const DuoPracticeView: React.FC<DuoPracticeViewProps> = ({
                             : ''
                     }`}
                   >
-                    <span>{pair.wordEn}</span>
-                    <span className="text-xs opacity-60">{isMatched ? '✓' : '🔊'}</span>
+                    <span className="font-mono">{pair.wordEn}</span>
+                    <span className="opacity-80 shrink-0 inline-flex items-center">
+                      {isMatched ? (
+                        <span className="text-xs">✓</span>
+                      ) : (
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                          <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                        </svg>
+                      )}
+                    </span>
                   </button>
                 );
               })}
             </div>
 
             <div className="space-y-2.5" dir="rtl">
-              <div className="text-[11px] font-medium text-[var(--label-tertiary)] text-center">
-                معنی فارسی
+              <div
+                className="text-[11px] font-semibold text-center"
+                style={{ color: 'var(--practice-mint)' }}
+              >
+                کارت‌های معنی فارسی
               </div>
               {(currentQuestion.shuffledMeaningsFa || []).map((item) => {
                 const isMatched = matchedPairIds.includes(item.id);
@@ -450,7 +520,7 @@ export const DuoPracticeView: React.FC<DuoPracticeViewProps> = ({
                     disabled={isMatched}
                     data-testid={`duo-match-fa-${item.id}`}
                     onClick={() => setSelectedFaId(item.id)}
-                    className={`w-full py-3 px-4 text-[14px] font-medium duo-chip flex items-center justify-between ${
+                    className={`w-full py-3 px-4 text-[14px] font-semibold practice-option-btn flex items-center justify-between gap-2 ${
                       isMatched
                         ? 'is-matched'
                         : isWrong
@@ -461,7 +531,9 @@ export const DuoPracticeView: React.FC<DuoPracticeViewProps> = ({
                     }`}
                   >
                     <span>{item.meaningFa}</span>
-                    <span className="text-xs opacity-60">{isMatched ? '✓' : ''}</span>
+                    <span className="text-xs opacity-85 shrink-0">
+                      {isMatched ? '★' : ''}
+                    </span>
                   </button>
                 );
               })}
@@ -472,24 +544,34 @@ export const DuoPracticeView: React.FC<DuoPracticeViewProps> = ({
         {/* QUESTION TYPE 2: MULTIPLE CHOICE */}
         {currentQuestion.type === 'multiple_choice' && (
           <div data-testid="duo-question-multiple-choice" className="space-y-5">
-            <div className="flex items-start gap-4">
+            <div className="practice-prompt-box p-4 sm:p-5 flex items-start gap-4">
               <button
                 type="button"
                 onClick={() => speakEnglish(currentQuestion.targetWordEn)}
-                className="w-12 h-12 rounded-full bg-[var(--accent-tint)] text-[var(--accent-blue)] flex items-center justify-center text-lg shrink-0 transition-transform active:scale-95"
+                className="practice-cta-btn w-12 h-12 shrink-0 flex items-center justify-center"
                 title="تلفظ صوتی"
+                aria-label="پخش تلفظ صوتی"
               >
-                🔊
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                </svg>
               </button>
 
-              <div className="rounded-[14px] bg-[var(--bg-surface-secondary)] p-4 flex-1 space-y-1.5" dir="ltr">
+              <div className="flex-1 min-w-0 space-y-1.5" dir="ltr">
                 <div className="flex items-baseline gap-2.5 flex-wrap">
-                  <span className="text-[22px] font-bold tracking-[-0.015em] text-[var(--label-primary)]">
+                  <span className="text-[23px] font-bold tracking-[-0.015em] text-[var(--label-heading)] font-mono">
                     {currentQuestion.targetWordEn}
                   </span>
-                  <span className="text-[12px] font-mono text-[var(--label-secondary)]">
-                    {currentQuestion.targetPhonetic}
-                  </span>
+                  {currentQuestion.targetPhonetic && (
+                    <span
+                      className="text-[12px] font-mono px-1.5 py-0.5 bg-[var(--bg-surface-secondary)] border border-dotted border-[var(--separator)]"
+                      style={{ color: 'var(--practice-ink)' }}
+                    >
+                      {currentQuestion.targetPhonetic}
+                    </span>
+                  )}
                 </div>
                 <p className="text-[14px] text-[var(--label-secondary)] leading-relaxed">
                   &ldquo;{currentQuestion.contextSentenceEn}&rdquo;
@@ -497,7 +579,7 @@ export const DuoPracticeView: React.FC<DuoPracticeViewProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               {(currentQuestion.options || []).map((opt) => {
                 const isSelected = selectedOptionIdx === opt.index;
                 const showCorrectHighlight =
@@ -512,7 +594,7 @@ export const DuoPracticeView: React.FC<DuoPracticeViewProps> = ({
                     disabled={sheetState !== 'idle'}
                     data-testid={`duo-mc-option-${opt.index}`}
                     onClick={() => setSelectedOptionIdx(opt.index)}
-                    className={`p-4 text-right duo-chip flex items-center justify-between gap-3 ${
+                    className={`p-4 text-right practice-option-btn flex items-center justify-between gap-3 ${
                       showCorrectHighlight
                         ? 'is-matched'
                         : showWrongHighlight
@@ -522,10 +604,12 @@ export const DuoPracticeView: React.FC<DuoPracticeViewProps> = ({
                             : ''
                     }`}
                   >
-                    <span className="text-[14px] font-medium">{opt.textFa}</span>
+                    <span className="text-[14px] font-semibold leading-snug">
+                      {opt.textFa}
+                    </span>
                     <span
                       dir="ltr"
-                      className="w-6 h-6 rounded-[7px] bg-black/5 dark:bg-white/10 flex items-center justify-center text-[11px] font-mono font-semibold tabular-nums shrink-0"
+                      className="practice-keycap w-7 h-7 flex items-center justify-center tabular-nums shrink-0"
                     >
                       {opt.index}
                     </span>
@@ -539,31 +623,41 @@ export const DuoPracticeView: React.FC<DuoPracticeViewProps> = ({
         {/* QUESTION TYPE 3: WORD BANK */}
         {currentQuestion.type === 'word_bank' && (
           <div data-testid="duo-question-word-bank" className="space-y-5">
-            <div className="rounded-[14px] bg-[var(--bg-surface-secondary)] p-4 flex items-center justify-between gap-4">
-              <div className="space-y-0.5">
-                <div className="text-[11px] font-medium text-[var(--label-secondary)]">
+            <div className="practice-prompt-box p-4 flex flex-wrap items-center justify-between gap-4">
+              <div className="space-y-1 min-w-0">
+                <div
+                  className="text-[11px] font-semibold"
+                  style={{ color: 'var(--practice-ink)' }}
+                >
                   معنی جمله / عبارت هدف
                 </div>
-                <div className="text-[16px] font-semibold text-[var(--label-primary)]">
+                <div className="text-[16px] font-bold text-[var(--label-heading)]">
                   «{currentQuestion.promptSubText}»
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => speakEnglish((currentQuestion.targetTokens || []).join(' '))}
-                className="hig-btn-tinted px-3.5 h-9 text-[13px] shrink-0"
+                className="ribo-bevel-btn px-3.5 h-9 text-[12px] shrink-0"
               >
-                شنیدن جمله
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                </svg>
+                <span>شنیدن جمله</span>
               </button>
             </div>
 
             <div
               dir="ltr"
-              className="min-h-[72px] p-4 rounded-[14px] border border-dashed border-[var(--separator)] bg-[var(--bg-surface-secondary)]/50 flex flex-wrap items-center gap-2"
+              className="practice-word-slot min-h-[78px] p-4 flex flex-wrap items-center gap-2.5"
             >
               {pickedBankIndices.length === 0 ? (
-                <span className="text-[13px] text-[var(--label-tertiary)]">
-                  روی کلمات پایین کلیک کنید تا جمله اینجا ساخته شود...
+                <span
+                  className="text-[12.5px] text-[var(--label-tertiary)] w-full text-center"
+                  dir="rtl"
+                >
+                  روی کارت‌های کلمه در پایین کلیک کنید تا جمله اینجا چیده شود...
                 </span>
               ) : (
                 pickedBankIndices.map((bankIdx, pos) => {
@@ -576,7 +670,7 @@ export const DuoPracticeView: React.FC<DuoPracticeViewProps> = ({
                       onClick={() =>
                         setPickedBankIndices((prev) => prev.filter((_, i) => i !== pos))
                       }
-                      className="duo-chip is-selected px-3.5 py-2 text-[14px] font-medium"
+                      className="practice-option-btn is-selected px-3.5 py-2 text-[14px] font-mono"
                     >
                       {token}
                     </button>
@@ -585,7 +679,7 @@ export const DuoPracticeView: React.FC<DuoPracticeViewProps> = ({
               )}
             </div>
 
-            <div dir="ltr" className="flex flex-wrap items-center justify-center gap-2 pt-1">
+            <div dir="ltr" className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
               {(currentQuestion.bankTokens || []).map((token, idx) => {
                 const isUsed = pickedBankIndices.includes(idx);
                 return (
@@ -598,8 +692,8 @@ export const DuoPracticeView: React.FC<DuoPracticeViewProps> = ({
                       speakEnglish(token);
                       setPickedBankIndices((prev) => [...prev, idx]);
                     }}
-                    className={`duo-chip px-4 py-2 text-[14px] font-medium ${
-                      isUsed ? 'opacity-30 cursor-default' : ''
+                    className={`practice-option-btn px-4 py-2 text-[14px] font-mono font-semibold ${
+                      isUsed ? 'opacity-30 cursor-default shadow-none' : ''
                     }`}
                   >
                     {token}
@@ -611,38 +705,25 @@ export const DuoPracticeView: React.FC<DuoPracticeViewProps> = ({
         )}
       </div>
 
-      {/* 3. Calm Apple Bottom Action Bar / Feedback Sheet */}
+      {/* 3. Cheerful Bottom Action & Feedback Sheet */}
       <div
         data-testid="duo-bottom-sheet"
-        className="rounded-[18px] border p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 transition-all"
-        style={
+        className={`practice-feedback-bar p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 transition-colors ${
           sheetState === 'correct'
-            ? {
-                backgroundColor: 'var(--duo-sheet-correct-bg)',
-                borderColor: 'var(--duo-sheet-correct-border)',
-                color: 'var(--duo-sheet-correct-text)',
-              }
+            ? 'is-correct'
             : sheetState === 'wrong'
-              ? {
-                  backgroundColor: 'var(--duo-sheet-wrong-bg)',
-                  borderColor: 'var(--duo-sheet-wrong-border)',
-                  color: 'var(--duo-sheet-wrong-text)',
-                }
-              : {
-                  backgroundColor: 'var(--bg-surface-primary)',
-                  borderColor: 'var(--separator)',
-                  color: 'var(--label-primary)',
-                }
-        }
+              ? 'is-wrong'
+              : ''
+        }`}
       >
         {sheetState === 'idle' ? (
           <>
             <button
               type="button"
               onClick={handleContinueNext}
-              className="hig-btn-subtle px-4 h-10 text-[13px]"
+              className="ribo-bevel-btn px-4 h-10 text-[12.5px]"
             >
-              رد کردن
+              رد کردن این سوال
             </button>
 
             <button
@@ -650,26 +731,31 @@ export const DuoPracticeView: React.FC<DuoPracticeViewProps> = ({
               data-testid="duo-check-btn"
               disabled={!canClickCheck}
               onClick={handleCheckAnswer}
-              className="hig-btn-primary px-7 h-10 text-[14px]"
+              className="practice-cta-btn px-7 h-10 text-[13.5px]"
             >
-              بررسی پاسخ
+              بررسی پاسخ ★
             </button>
           </>
         ) : (
           <>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3.5 min-w-0">
               <div
-                className={`w-10 h-10 rounded-full flex items-center justify-center text-lg font-bold text-white shrink-0 ${
-                  sheetState === 'correct'
-                    ? 'bg-[var(--status-green)]'
-                    : 'bg-[var(--status-red)]'
-                }`}
+                className="w-11 h-11 border-2 flex items-center justify-center text-xl font-bold shrink-0"
+                style={{
+                  backgroundColor:
+                    sheetState === 'correct' ? 'var(--practice-mint)' : 'var(--practice-peach)',
+                  borderColor: '#1b2824',
+                  color: '#1b2824',
+                  boxShadow: '2px 2px 0 rgba(0,0,0,0.3)',
+                }}
               >
-                {sheetState === 'correct' ? '✓' : '✕'}
+                {sheetState === 'correct' ? '★' : '✕'}
               </div>
-              <div>
-                <div className="text-[15px] font-semibold">
-                  {sheetState === 'correct' ? 'پاسخ درست است' : 'نیاز به مرور بیشتر'}
+              <div className="min-w-0">
+                <div className="text-[15.5px] font-bold">
+                  {sheetState === 'correct'
+                    ? 'آفرین! پاسخ درست است'
+                    : 'اشکالی نداره — دوباره مرورش می‌کنیم'}
                 </div>
                 <div className="text-[13px] opacity-90">{sheetMessageFa}</div>
               </div>
@@ -679,13 +765,16 @@ export const DuoPracticeView: React.FC<DuoPracticeViewProps> = ({
               type="button"
               data-testid="duo-continue-btn"
               onClick={handleContinueNext}
-              className="hig-btn-primary px-7 h-10 text-[14px]"
+              className="practice-cta-btn px-7 h-10 text-[13.5px]"
             >
-              ادامه
+              ادامه ←
             </button>
           </>
         )}
       </div>
+
+      {/* 4. Cozy Ink-Sketched Pocket Console Field Note */}
+      <PracticeSideSketch />
     </div>
   );
 };

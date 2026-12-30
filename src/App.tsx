@@ -26,6 +26,7 @@ import { CloudAccountModal } from './components/CloudAccountModal';
 import { BrandLogo } from './components/BrandLogo';
 import { DuoPracticeView } from './components/DuoPracticeView';
 import { VideoVocabularyView } from './components/VideoVocabularyView';
+import { StudyRoomHome } from './components/StudyRoomHome';
 import {
   auth,
   User,
@@ -146,6 +147,7 @@ function getCardTimestamp(card: { lastReviewedAt?: number; createdAt?: number })
 }
 
 export type MainNavSection =
+  | 'room'
   | 'media'
   | 'videos'
   | 'duopractice'
@@ -156,7 +158,7 @@ export type MainNavSection =
   | 'extension';
 
 export default function App() {
-  const [activeNav, setActiveNav] = useState<MainNavSection>('media');
+  const [activeNav, setActiveNav] = useState<MainNavSection>('room');
   const [selectedStudioVideo, setSelectedStudioVideo] = useState<{
     videoId: string;
     videoTitle?: string;
@@ -1197,37 +1199,187 @@ export default function App() {
           ? 'settings'
           : 'phrasepump';
 
+  const roomBackdropClass =
+    activeNav === 'room'
+      ? 'ribo-bg-room'
+      : activeNav === 'saved'
+        ? 'ribo-bg-wordlog'
+        : activeNav === 'videos'
+          ? 'ribo-bg-videoshelf'
+          : activeNav === 'phrasepump'
+            ? 'ribo-bg-anki'
+            : activeNav === 'duopractice'
+              ? 'ribo-bg-practice'
+              : activeNav === 'settings' || activeNav === 'extension'
+                ? 'ribo-bg-graph'
+                : 'ribo-bg-botanical';
+
+  if (activeNav === 'room') {
+    const activeDeck = cards.filter((c) => c.status !== 'ignored');
+    const filteredDeck =
+      popupBoxFilter === 0
+        ? activeDeck.filter((c) => c.box < 6)
+        : activeDeck.filter((c) => c.box === popupBoxFilter);
+    const dueDeck = filteredDeck.filter((c) => c.nextReviewAt <= Date.now() || c.box === 1);
+    const currentPopupCard = dueDeck[0] || filteredDeck[0] || null;
+
+    return (
+      <div dir="ltr" data-theme={duoTheme} className="min-h-screen">
+        <StudyRoomHome
+          cardsCount={cards.length}
+          dueTodayCount={ankiCounts.totalDueToday}
+          learnedCount={pipelineCounts.learnedCount}
+          videoGroupsCount={videoGroupsCount}
+          sentencesCount={savedSentences.length}
+          streakDays={streakDays}
+          userXp={userXp}
+          duoTheme={duoTheme}
+          extensionBridgeConnected={extensionBridgeConnected}
+          authUserEmail={authUser?.email || null}
+          aiConfigured={hasConfiguredAiKey(aiConfig)}
+          aiBadgeText={formatAiModelBadge(aiConfig)}
+          onNavigate={(section) => setActiveNav(section)}
+          onToggleTheme={() => setDuoTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
+          onOpenCloudModal={() => setCloudModalOpen(true)}
+          onOpenLeitnerPopup={() => {
+            setToolbarPopupOpen((prev) => !prev);
+            setPopupFlipped(false);
+          }}
+        />
+
+        {/* Live Leitner Popover available directly inside the Study Room */}
+        {toolbarPopupOpen && (
+          <div
+            data-testid="toolbar-leitner-popup-drawer"
+            dir="rtl"
+            className="fixed bottom-14 right-4 z-50 w-[360px] max-w-[calc(100vw-2rem)] ribo-rope overflow-hidden flex flex-col p-0"
+          >
+            <div className="px-4 py-2.5 border-b border-[var(--separator-strong)] bg-[var(--bg-surface-secondary)] flex items-center justify-between">
+              <div className="flex items-center gap-2" dir="ltr">
+                <BrandLogo size={24} />
+                <span className="text-[12.5px] font-bold duo-text-main">Leitner Quick Review</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setToolbarPopupOpen(false)}
+                className="ribo-bevel-btn px-2 py-0.5 text-xs"
+              >
+                ×
+              </button>
+            </div>
+            <div className="p-4 space-y-3 bg-[var(--bg-surface-primary)] max-h-[360px] overflow-y-auto">
+              {currentPopupCard ? (
+                <div className="space-y-3">
+                  <div className="text-center" dir="ltr">
+                    <div className="text-[19px] font-bold duo-text-main">{currentPopupCard.word}</div>
+                    <div className="text-[11px] duo-text-muted">{currentPopupCard.phonetic}</div>
+                  </div>
+                  {!popupFlipped ? (
+                    <button
+                      type="button"
+                      onClick={() => setPopupFlipped(true)}
+                      className="duo-btn hig-btn-primary w-full py-2 text-xs"
+                    >
+                      نمایش معنی
+                    </button>
+                  ) : (
+                    <div className="space-y-2 pt-2 border-t border-dotted border-[var(--separator)]">
+                      <div className="text-center font-bold text-[15px] text-[var(--accent-blue)]">
+                        {currentPopupCard.translationFa}
+                      </div>
+                      <div className="grid grid-cols-4 gap-1" dir="ltr">
+                        {(['again', 'hard', 'good', 'easy'] as AnkiGrade[]).map((g) => (
+                          <button
+                            key={g}
+                            type="button"
+                            onClick={() => {
+                              handleGradeCard(currentPopupCard.id, g);
+                              setPopupFlipped(false);
+                            }}
+                            className="ribo-bevel-btn text-[11px] capitalize py-1"
+                          >
+                            {g}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="text-center text-xs duo-text-muted py-4">
+                  همه کارت‌ها مرور شده‌اند!
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setToolbarPopupOpen(false);
+                  setActiveNav('phrasepump');
+                }}
+                className="ribo-link text-xs w-full text-center block pt-1"
+              >
+                باز کردن جعبه کامل فلش‌کارت →
+              </button>
+            </div>
+          </div>
+        )}
+
+        <CloudAccountModal
+          isOpen={cloudModalOpen}
+          onClose={() => setCloudModalOpen(false)}
+          user={authUser}
+          cards={cards}
+          authLoading={authLoading}
+          syncStatus={syncStatus}
+          syncError={syncError}
+          cardsCount={cards.length}
+          sentencesCount={savedSentences.length}
+          extensionBridgeConnected={extensionBridgeConnected}
+          onSignInGoogle={handleSignInGoogle}
+          onSignInDirectEmail={handleSignInDirectEmail}
+          onSignInSyncToken={handleSignInSyncToken}
+          onSignOutGoogle={handleSignOutGoogle}
+          onForcePushLocalToCloud={handleForcePushLocalToCloud}
+          onGeminiConfigChange={(cfg) => setGeminiConfig(cfg)}
+          onAiConfigChange={(cfg) => setAiConfig(cfg)}
+        />
+      </div>
+    );
+  }
+
   return (
     <div
       dir="ltr"
       data-theme={duoTheme}
-      className="min-h-screen duo-surface-main flex"
+      className={`min-h-screen ${roomBackdropClass} p-2.5 sm:p-4 lg:p-6`}
     >
+      <div className="max-w-[1460px] mx-auto flex flex-col lg:flex-row gap-4 lg:gap-5 items-stretch lg:items-start">
       {/* MOBILE SIDEBAR BACKDROP */}
       {mobileNavOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/35 backdrop-blur-xs lg:hidden"
+          className="fixed inset-0 z-40 bg-[var(--backdrop-dim)] lg:hidden"
           onClick={() => setMobileNavOpen(false)}
         />
       )}
 
-      {/* macOS-STYLE TRANSLUCENT SPLIT SIDEBAR (240px) */}
+      {/* COZY FRAMED LEFT NAVIGATION BOX (ribo_bugs_subpage style) */}
       <aside
-        className={`fixed lg:sticky lg:top-0 lg:h-screen inset-y-0 left-0 z-50 w-60 shrink-0 hig-glass-chrome border-r duo-border-color flex flex-col justify-between p-4 select-none transition-transform duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] overflow-y-auto ${
+        className={`fixed lg:sticky lg:top-5 lg:max-h-[calc(100vh-2.5rem)] inset-y-0 left-0 z-50 w-60 shrink-0 ribo-frame flex flex-col justify-between p-3.5 select-none transition-transform duration-200 overflow-y-auto ${
           mobileNavOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
-        <div className="space-y-6">
-          {/* Brand Header */}
-          <div className="flex items-center justify-between px-2">
+        <div className="space-y-4">
+          {/* Brand Header inside framed box */}
+          <div className="flex items-center justify-between pb-3 border-b border-[var(--separator-strong)]">
             <div
               onClick={() => {
-                setActiveNav('media');
+                setActiveNav('room');
                 setMobileNavOpen(false);
               }}
-              className="flex items-center gap-2.5 cursor-pointer"
+              className="flex items-center gap-2 cursor-pointer"
+              title="بازگشت به اتاق مطالعه"
             >
-              <BrandLogo size={34} showWordmark={true} subtitle="YouTube Studio" />
+              <BrandLogo size={32} showWordmark={true} subtitle="field notes · v2" />
             </div>
             <button
               type="button"
@@ -1244,11 +1396,11 @@ export default function App() {
             type="button"
             data-testid="sidebar-cloud-account-btn"
             onClick={() => setCloudModalOpen(true)}
-            className="w-full text-left p-3 rounded-[14px] duo-card hover:bg-[var(--bg-surface-secondary)] transition-colors cursor-pointer"
+            className="w-full text-left p-2.5 rounded-[2px] border border-dotted border-[var(--separator-strong)] bg-[var(--bg-surface-secondary)] hover:border-solid hover:border-[var(--accent-blue)] transition-colors cursor-pointer"
           >
             {authUser ? (
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-full bg-[var(--accent-blue)] text-white font-semibold flex items-center justify-center text-xs shrink-0">
+                <div className="w-7 h-7 rounded-[2px] border border-[var(--separator-strong)] bg-[var(--status-green)] text-[#162525] font-bold flex items-center justify-center text-xs shrink-0">
                   {(authUser.displayName || authUser.email || 'U').slice(0, 1).toUpperCase()}
                 </div>
                 <div className="min-w-0 flex-1">
@@ -1279,6 +1431,19 @@ export default function App() {
 
           {/* Main Navigation */}
           <nav className="space-y-1">
+            <button
+              type="button"
+              data-testid="nav-room"
+              onClick={() => {
+                setActiveNav('room');
+                setMobileNavOpen(false);
+              }}
+              className="w-full text-right mb-2 px-2.5 py-1.5 ribo-bevel-btn justify-between text-[11.5px]"
+            >
+              <span>← اتاق مطالعه</span>
+              <span className="font-mono text-[10px] opacity-80">HOME</span>
+            </button>
+
             <button
               type="button"
               data-testid="nav-media"
@@ -1417,23 +1582,23 @@ export default function App() {
         </div>
 
         {/* Bottom Quiet Extension Status */}
-        <div className="pt-4 border-t duo-border-color space-y-2">
-          <div className="px-2 py-1 text-[11.5px] font-medium flex items-center justify-between duo-text-muted">
-            <span>پل اکستنشن</span>
+        <div className="pt-3 mt-3 border-t border-dotted border-[var(--separator)] space-y-2">
+          <div className="px-1.5 py-0.5 text-[11px] font-medium flex items-center justify-between duo-text-muted">
+            <span>extension bridge</span>
             <span
               className={
                 extensionBridgeConnected
-                  ? 'text-[var(--status-green-text)] font-semibold'
+                  ? 'text-[var(--status-green-text)] font-bold'
                   : 'text-[var(--label-tertiary)]'
               }
             >
-              {extensionBridgeConnected ? 'متصل' : 'آفلاین'}
+              {extensionBridgeConnected ? '● متصل' : '○ آفلاین'}
             </span>
           </div>
           <button
             type="button"
             onClick={() => setActiveNav('extension')}
-            className="duo-btn duo-btn-neutral w-full py-2 px-3 text-xs"
+            className="duo-btn duo-btn-neutral w-full py-1.5 px-3 text-xs"
           >
             <Puzzle className="w-3.5 h-3.5" strokeWidth={1.75} />
             <span>راهنمای نصب</span>
@@ -1442,11 +1607,19 @@ export default function App() {
       </aside>
 
       {/* MAIN VIEWPORT CONTENT */}
-      <div className="flex-1 flex flex-col min-w-0">
-        {/* STICKY TRANSLUCENT FROSTED HEADER (56px) */}
-        <header className="sticky top-0 min-h-[56px] px-4 sm:px-6 py-2 hig-glass-chrome border-b duo-border-color flex flex-wrap items-center justify-between gap-3 z-30">
-          {/* Left: Mobile Menu + Unboxed Tabular Stats */}
+      <div className="flex-1 flex flex-col min-w-0 gap-4">
+        {/* NEWSPAPER / MASTHEAD TOP HEADER BAR */}
+        <header className="sticky top-3 min-h-[54px] px-4 py-2 ribo-rope ribo-sticky-bar flex flex-wrap items-center justify-between gap-3 z-30">
+          {/* Left: Return-to-Desk + Mobile Menu + Unboxed Tabular Stats */}
           <div className="flex items-center gap-3 text-[12.5px]">
+            <button
+              type="button"
+              onClick={() => setActiveNav('room')}
+              className="ribo-bevel-btn text-[11px] px-2 py-1"
+              title="بازگشت به میز مطالعه"
+            >
+              ⌂ میز مطالعه
+            </button>
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
@@ -1586,10 +1759,10 @@ export default function App() {
               <div
                 data-testid="toolbar-leitner-popup-drawer"
                 dir="rtl"
-                className="fixed top-[68px] right-4 sm:right-6 z-50 w-[372px] max-w-[calc(100vw-2rem)] hig-glass-popover overflow-hidden flex flex-col"
+                className="fixed bottom-16 right-4 z-50 w-[372px] max-w-[calc(100vw-2rem)] ribo-frame overflow-hidden flex flex-col"
               >
-                {/* Popover Header */}
-                <div className="px-4 py-3 border-b duo-border-color flex items-center justify-between">
+                {/* Newspaper Masthead Popover Header */}
+                <div className="px-4 py-2.5 border-b border-[var(--separator-strong)] bg-[var(--bg-surface-secondary)] flex items-center justify-between">
                   <div className="flex items-center gap-2.5" dir="ltr">
                     <BrandLogo size={28} />
                     <div>
@@ -1840,7 +2013,7 @@ export default function App() {
         </header>
 
         {/* Active View Content */}
-        <main className="flex-1 p-3.5 sm:p-6 max-w-[1440px] w-full mx-auto">
+        <main className="flex-1 w-full pb-14">
           {activeNav === 'media' && (
             <PlayerSimulatorView
               cards={cards}
@@ -1919,6 +2092,28 @@ export default function App() {
         </main>
       </div>
 
+      {/* Tiny Floating Lower-Right Corner Widget (like ▸ BUG MUSIC in ribo_bugs_subpage.png) */}
+      <button
+        type="button"
+        onClick={() => {
+          setToolbarPopupOpen((prev) => !prev);
+          setPopupFlipped(false);
+        }}
+        data-testid="floating-corner-leitner-widget"
+        className="fixed bottom-4 right-4 z-40 ribo-corner-widget px-3.5 py-2 text-[11.5px] font-bold tracking-wider uppercase flex items-center gap-2 cursor-pointer transition-transform hover:-rotate-1"
+        title="مرور سریع لایتنر و وضعیت همگام‌سازی"
+      >
+        <span className="text-[var(--status-green)]">▸</span>
+        <span className="ribo-display-title text-[16px] leading-none">
+          Leitner ({ankiCounts.totalDueToday})
+        </span>
+        <span
+          className={`w-2 h-2 rounded-none ${
+            extensionBridgeConnected ? 'bg-[var(--status-green)]' : 'bg-[var(--status-orange)]'
+          }`}
+        />
+      </button>
+
       {/* Cloud Account, Google Login, Universal BYO AI & Public Domain Modal */}
       <CloudAccountModal
         isOpen={cloudModalOpen}
@@ -1945,11 +2140,12 @@ export default function App() {
           role="status"
           dir="rtl"
           data-testid="delete-toast"
-          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] px-4 py-2.5 rounded-full hig-glass-popover text-[var(--label-primary)] text-[12.5px] font-medium flex items-center gap-2"
+          className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[100] px-4 py-2 ribo-corner-widget text-[var(--label-primary)] text-[12.5px] font-semibold flex items-center gap-2"
         >
           <span>{deleteToast}</span>
         </div>
       )}
+      </div>
     </div>
   );
 }

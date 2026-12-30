@@ -27,10 +27,10 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
       : '';
 
   return (
-    <div className={`inline-flex items-center gap-2.5 select-none ${className}`}>
+    <div className={`inline-flex items-center gap-2.5 select-none group ${className}`}>
       <div
-        className={`${presetDimensions} relative shrink-0 rounded-[10px] overflow-hidden shadow-sm`}
-        style={{ background: 'linear-gradient(145deg, #007AFF 0%, #0055D4 100%)' }}
+        className={`${presetDimensions} relative shrink-0 rounded-[2px] border-2 border-[var(--separator-strong)] bg-[var(--bg-surface-tertiary)] overflow-hidden transition-transform duration-150 group-hover:-rotate-3`}
+        style={{ boxShadow: '2px 2px 0 rgba(0, 0, 0, 0.35)' }}
         data-testid="cunt-academy-emblem"
       >
         <svg
@@ -44,29 +44,27 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
           aria-label="Cunt Academy Emblem Logo"
         >
           <rect
-            x="22"
-            y="24"
-            width="84"
-            height="58"
-            rx="16"
-            fill="rgba(255,255,255,0.22)"
+            x="18"
+            y="22"
+            width="92"
+            height="60"
+            fill="var(--bg-surface-secondary)"
+            stroke="var(--accent-blue)"
+            strokeWidth="5"
           />
-          <path
-            d="M54 41.5C54 39.2 56.5 37.8 58.5 38.9L80.2 51.4C82.2 52.5 82.2 55.5 80.2 56.6L58.5 69.1C56.5 70.2 54 68.8 54 66.5V41.5Z"
-            fill="#FFFFFF"
-          />
-          <rect x="28" y="92" width="72" height="6" rx="3" fill="#FFFFFF" fillOpacity="0.92" />
-          <rect x="40" y="104" width="48" height="5" rx="2.5" fill="#FFFFFF" fillOpacity="0.58" />
+          <path d="M52 38L84 52L52 66Z" fill="var(--status-green)" />
+          <rect x="24" y="92" width="80" height="7" fill="var(--label-primary)" />
+          <rect x="36" y="105" width="56" height="6" fill="var(--status-orange)" />
         </svg>
       </div>
 
       {displayWordmark && (
         <div className="leading-tight min-w-0">
-          <div className="text-[14px] font-semibold tracking-[-0.015em] duo-text-main whitespace-nowrap truncate">
+          <div className="ribo-display-title text-[20px] whitespace-nowrap truncate">
             Cunt Academy
           </div>
           {subtitle && (
-            <div className="text-[11px] duo-text-muted font-medium whitespace-nowrap truncate">
+            <div className="text-[10.5px] font-mono text-[var(--label-secondary)] whitespace-nowrap truncate mt-0.5">
               {subtitle}
             </div>
           )}

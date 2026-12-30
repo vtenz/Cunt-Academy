@@ -8,6 +8,13 @@ import {
   toPersianDigits,
 } from '../utils/linguatubeLogic';
 import { RichFlashcardBack } from './RichFlashcardBack';
+import {
+  VideoShelfHeroArt,
+  FilmReelDivider,
+  SketchArrowNote,
+  CinemaCornerSketches,
+  TinyCinemaCornerDoodle,
+} from './VideoShelfArt';
 
 interface VideoVocabularyViewProps {
   cards: LeitnerCard[];
@@ -154,50 +161,26 @@ export const VideoVocabularyView: React.FC<VideoVocabularyViewProps> = ({
   };
 
   return (
-    <div data-testid="video-vocabulary-view" className="space-y-6">
-      {/* Top Header Strip — Calm Apple HIG layout */}
-      <div className="duo-card p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-        <div className="space-y-1" dir="rtl">
-          <h1 className="text-[24px] font-bold tracking-[-0.018em] text-[var(--label-primary)] leading-tight">
-            لغات به تفکیک ویدیو
-          </h1>
-          <p className="text-[13px] text-[var(--label-secondary)]">
-            مشاهده تمام کلمات و اصطلاحات ذخیره‌شده برای هر ویدیوی یوتیوب با پرش مستقیم به ثانیه دقیق.
-          </p>
-        </div>
+    <div data-testid="video-vocabulary-view" className="space-y-6 pt-1 scroll-mt-24">
+      {/* Bespoke Midnight Tape Library Masthead + Sleeping Cat Shelf + Headphone Cat Mascot */}
+      <VideoShelfHeroArt
+        videoCount={videoGroups.length}
+        totalCards={cards.length}
+        knownCount={cards.filter((c) => c.status === 'known').length}
+        learningCount={cards.filter((c) => c.status === 'learning').length}
+        onOpenNewStudio={() => onOpenVideoInStudio('')}
+        onStartDuoPractice={onStartDuoPractice}
+      />
 
-        <div className="flex flex-wrap items-center gap-3 shrink-0" dir="rtl">
-          <div className="text-[13px] text-[var(--label-secondary)] tabular-nums">
-            <span className="font-semibold text-[var(--label-primary)]">{toPersianDigits(videoGroups.length)}</span> ویدیو
-            <span className="mx-2 text-[var(--label-tertiary)]">·</span>
-            <span className="font-semibold text-[var(--label-primary)]">{toPersianDigits(cards.length)}</span> لغت
-          </div>
-
-          <button
-            type="button"
-            data-testid="video-vocab-open-studio-btn"
-            onClick={() => onOpenVideoInStudio('')}
-            className="hig-btn-subtle px-3.5 h-9 text-[13px] whitespace-nowrap"
-          >
-            لود لینک جدید
-          </button>
-
-          <button
-            type="button"
-            onClick={onStartDuoPractice}
-            className="hig-btn-primary px-4 h-9 text-[13px] whitespace-nowrap"
-          >
-            شروع تمرین
-          </button>
-        </div>
-      </div>
-
-      {/* Video Decks Overview Grid (Media-first 16:9 cards) */}
+      {/* Video Decks Overview Grid (Media-first 16:9 tape cards) */}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 px-1" dir="rtl">
-          <h2 className="text-[15px] font-semibold text-[var(--label-primary)] tabular-nums">
-            ویدیوهای دارای لغت ذخیره‌شده ({toPersianDigits(videoGroups.length)})
-          </h2>
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="text-[15px] font-semibold text-[var(--label-heading)] tabular-nums">
+              ویدیوهای دارای لغت ذخیره‌شده ({toPersianDigits(videoGroups.length)})
+            </h2>
+            <SketchArrowNote />
+          </div>
           {activeVideoFilter !== 'all' && (
             <button
               type="button"
@@ -209,8 +192,8 @@ export const VideoVocabularyView: React.FC<VideoVocabularyViewProps> = ({
           )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {videoGroups.map((group) => {
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 pt-1">
+          {videoGroups.map((group, groupIdx) => {
             const isSelected =
               activeVideoFilter !== 'all' &&
               activeVideoFilter.toLowerCase() === group.videoId.toLowerCase();
@@ -220,17 +203,19 @@ export const VideoVocabularyView: React.FC<VideoVocabularyViewProps> = ({
               <div
                 key={group.videoId}
                 data-testid={`video-deck-card-${group.videoId}`}
-                className={`group duo-card p-3 flex flex-col justify-between gap-3 transition-all ${
+                className={`group ribo-shelf-card relative p-3 pt-4 flex flex-col justify-between gap-3 ${
                   isSelected ? 'ring-2 ring-[var(--accent-blue)]' : ''
                 }`}
               >
+                {/* Tiny warm masking tape strip pinning each VHS deck card */}
+                <span className="cinema-tape-mini" aria-hidden="true" />
                 <div className="space-y-2.5">
                   {/* 16:9 Media Thumbnail */}
                   <div
                     onClick={() =>
                       handleSetVideoFilter(isSelected ? 'all' : group.videoId)
                     }
-                    className="relative aspect-video rounded-[12px] overflow-hidden bg-[var(--bg-surface-secondary)] cursor-pointer flex items-center justify-center"
+                    className="relative aspect-video rounded-[2px] border border-[var(--separator-strong)] overflow-hidden bg-[var(--bg-surface-secondary)] cursor-pointer flex items-center justify-center"
                   >
                     {showThumb ? (
                       <img
@@ -249,12 +234,17 @@ export const VideoVocabularyView: React.FC<VideoVocabularyViewProps> = ({
                         </span>
                       </div>
                     )}
+                    <div className="absolute top-2 left-2">
+                      <span className="cinema-reel-tag tabular-nums">
+                        REEL {String(groupIdx + 1).padStart(2, '0')}
+                      </span>
+                    </div>
                     <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent p-2.5 flex items-end justify-between">
-                      <span className="text-[11px] font-mono text-white/80 tabular-nums">
+                      <span className="text-[11px] font-mono text-white/85 tabular-nums">
                         {group.videoId}
                       </span>
                       <span
-                        className="text-[11px] font-semibold text-white bg-black/65 backdrop-blur-md px-2 py-0.5 rounded-full tabular-nums"
+                        className="text-[11px] font-bold text-[#f4f7f5] bg-[#162727] border border-[#b2d7c1]/70 px-2 py-0.5 rounded-[2px] tabular-nums"
                         dir="rtl"
                       >
                         {toPersianDigits(group.totalWords)} لغت
@@ -262,18 +252,35 @@ export const VideoVocabularyView: React.FC<VideoVocabularyViewProps> = ({
                     </div>
                   </div>
 
-                  {/* Two-line Video Metadata */}
-                  <div className="px-1 space-y-1">
-                    <h3 className="text-[14px] font-semibold text-[var(--label-primary)] line-clamp-2 leading-snug">
-                      {group.videoTitle}
-                    </h3>
-                    <div className="flex flex-wrap items-center gap-1.5 text-[12px] text-[var(--label-secondary)] tabular-nums" dir="rtl">
-                      <span>{toPersianDigits(group.learningCount)} یادگیری</span>
-                      <span aria-hidden="true">·</span>
-                      <span>{toPersianDigits(group.knownCount)} تثبیت‌شده</span>
-                      <span aria-hidden="true">·</span>
-                      <span>{toPersianDigits(group.phrasesCount)} عبارت</span>
+                  {/* Two-line Video Caption + Authentic ribo.zone/recs inline ▸ more details */}
+                  <div className="px-1 space-y-1.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="text-[13.5px] font-bold text-[var(--label-heading)] line-clamp-2 leading-snug">
+                        {group.videoTitle}
+                      </h3>
                     </div>
+                    <details className="ribo-recs-details">
+                      <summary className="text-[11px]" dir="ltr">
+                        <span>more info</span>
+                      </summary>
+                      <div
+                        className="mt-1.5 px-2.5 py-2 border border-dotted border-[var(--separator-strong)] bg-[var(--bg-surface-primary)] text-[11px] text-[var(--label-secondary)] tabular-nums"
+                        dir="rtl"
+                      >
+                        <div className="flex items-center justify-between gap-4 py-0.5 border-b border-dotted border-[var(--separator)]">
+                          <span>در حال یادگیری:</span>
+                          <strong className="text-[var(--status-orange-text)]">{toPersianDigits(group.learningCount)}</strong>
+                        </div>
+                        <div className="flex items-center justify-between gap-4 py-0.5 border-b border-dotted border-[var(--separator)]">
+                          <span>تثبیت‌شده:</span>
+                          <strong className="text-[var(--status-green-text)]">{toPersianDigits(group.knownCount)}</strong>
+                        </div>
+                        <div className="flex items-center justify-between gap-4 pt-0.5">
+                          <span>عبارات / اصطلاحات:</span>
+                          <strong className="text-[var(--accent-blue)]">{toPersianDigits(group.phrasesCount)}</strong>
+                        </div>
+                      </div>
+                    </details>
                   </div>
                 </div>
 
@@ -307,7 +314,7 @@ export const VideoVocabularyView: React.FC<VideoVocabularyViewProps> = ({
                       href={group.youtubeWatchUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="hig-btn-subtle h-8 px-2.5 text-[12px] whitespace-nowrap"
+                      className="hig-btn-subtle h-8 px-2.5 inline-flex items-center justify-center text-[12px] whitespace-nowrap"
                       title="باز کردن ویدیو در یوتیوب"
                     >
                       ↗
@@ -357,60 +364,76 @@ export const VideoVocabularyView: React.FC<VideoVocabularyViewProps> = ({
         </div>
       </div>
 
-      {/* Filter & Search Bar */}
-      <div className="duo-card p-3 flex flex-wrap items-center justify-between gap-3" dir="rtl">
-        <div className="hig-segmented flex-wrap">
-          {(
-            [
-              { id: 'all', label: 'همه' },
-              { id: 'learning', label: 'در حال یادگیری' },
-              { id: 'known', label: 'تثبیت‌شده' },
-              { id: 'phrases', label: 'عبارات' },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setStatusFilter(tab.id)}
-              className={`hig-segmented-btn whitespace-nowrap ${
-                statusFilter === tab.id ? 'is-active' : ''
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+      {/* Hand-drawn film-reel divider & ink sketchbook margin strip */}
+      <FilmReelDivider />
+      <CinemaCornerSketches
+        videoCount={videoGroups.length}
+        totalCards={cards.length}
+        phrasesCount={cards.filter((c) => c.isPhrase).length}
+      />
 
-        <div className="flex items-center gap-2 flex-1 min-w-[220px] max-w-md">
+      {/* Authentic ribo.zone/recs <fieldset> Filter & Search Bar */}
+      <div className="ribo-double-dotted p-3.5 flex flex-wrap items-end justify-between gap-3" dir="rtl">
+        <fieldset className="ribo-fieldset shrink-0">
+          <legend>filter by status:</legend>
+          <div className="flex flex-wrap gap-1.5">
+            {(
+              [
+                { id: 'all', label: 'همه' },
+                { id: 'learning', label: 'در حال یادگیری' },
+                { id: 'known', label: 'تثبیت‌شده' },
+                { id: 'phrases', label: 'عبارات' },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setStatusFilter(tab.id)}
+                className={`ribo-chip whitespace-nowrap ${
+                  statusFilter === tab.id ? 'is-active' : ''
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+
+        <div className="flex items-center gap-2 flex-1 min-w-[240px]">
           <input
             type="search"
             data-testid="video-vocab-search-input"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="جستجوی لغت، معنی، جمله یا نام ویدیو..."
-            className="w-full hig-input text-[13px]"
+            className="w-full px-3 py-2 text-[12.5px]"
           />
         </div>
       </div>
 
-      {/* Detailed Video Sections & Word Cards */}
+      {/* Detailed Video Sections — ribo.zone/links double-dotted binder */}
       <div className="space-y-6">
         {visibleGroups.map((group) => (
           <section
             key={group.videoId}
             data-testid={`video-group-section-${group.videoId}`}
-            className="duo-card p-5 space-y-4"
+            className="ribo-double-dotted p-4 sm:p-5 space-y-4 scroll-mt-24"
           >
             {/* Video Section Header */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-[var(--separator)]">
-              <div className="space-y-0.5 min-w-0">
-                <h3 className="text-[17px] font-semibold tracking-[-0.01em] text-[var(--label-primary)]">
-                  {group.videoTitle}
-                </h3>
-                <div className="flex flex-wrap items-center gap-2 text-[12px] text-[var(--label-secondary)] tabular-nums" dir="rtl">
-                  <span>{toPersianDigits(group.filteredCards.length)} لغت ذخیره‌شده</span>
-                  <span aria-hidden="true">·</span>
-                  <span dir="ltr" className="font-mono">{group.videoId}</span>
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-dotted border-[var(--separator-strong)]">
+              <div className="flex items-start gap-2.5 min-w-0">
+                <div className="pt-1">
+                  <TinyCinemaCornerDoodle />
+                </div>
+                <div className="space-y-0.5 min-w-0">
+                  <h3 className="text-[17px] font-semibold tracking-[-0.01em] text-[var(--label-heading)]">
+                    {group.videoTitle}
+                  </h3>
+                  <div className="flex flex-wrap items-center gap-2 text-[12px] text-[var(--label-secondary)] tabular-nums" dir="rtl">
+                    <span>{toPersianDigits(group.filteredCards.length)} لغت ذخیره‌شده</span>
+                    <span aria-hidden="true">·</span>
+                    <span dir="ltr" className="font-mono">{group.videoId}</span>
+                  </div>
                 </div>
               </div>
 
@@ -479,7 +502,7 @@ export const VideoVocabularyView: React.FC<VideoVocabularyViewProps> = ({
                   <div
                     key={card.id}
                     data-testid={`video-word-card-${card.word}`}
-                    className="rounded-[16px] bg-[var(--bg-surface-secondary)] border border-[var(--separator)] p-4 flex flex-col justify-between space-y-3"
+                    className="rounded-[2px] bg-[var(--bg-surface-primary)] border border-dotted border-[var(--separator-strong)] p-3.5 flex flex-col justify-between space-y-3"
                   >
                     <div className="space-y-3">
                       {/* Card Top Row */}
@@ -489,23 +512,23 @@ export const VideoVocabularyView: React.FC<VideoVocabularyViewProps> = ({
                             type="button"
                             onClick={() => speakWord(card.word)}
                             aria-label={`تلفظ صوتی ${card.word}`}
-                            className="w-8 h-8 rounded-full bg-[var(--accent-tint)] text-[var(--accent-blue)] flex items-center justify-center text-xs shrink-0 transition-transform active:scale-95"
+                            className="w-8 h-8 rounded-[2px] bg-[var(--bg-surface-secondary)] border border-[var(--separator-strong)] text-[var(--label-heading)] hover:border-[var(--accent-blue)] flex items-center justify-center text-xs shrink-0 transition-transform active:scale-95"
                           >
                             🔊
                           </button>
                           <div className="min-w-0">
-                            <div className="text-[17px] font-semibold text-[var(--label-primary)] leading-tight flex flex-wrap items-center gap-1.5">
+                            <div className="text-[16px] font-semibold text-[var(--label-heading)] leading-tight flex flex-wrap items-center gap-1.5">
                               <span>{card.word}</span>
                               {card.aiCard && (
                                 <span
-                                  className="px-1.5 py-0.5 rounded-full bg-[var(--accent-tint)] text-[var(--accent-blue)] text-[10px] font-mono font-semibold"
+                                  className="px-1.5 py-0.5 rounded-[2px] bg-[var(--accent-tint)] border border-[var(--accent-blue)]/40 text-[var(--label-heading)] text-[10px] font-mono font-semibold"
                                   title="طراحی‌شده با هوش مصنوعی"
                                 >
                                   AI
                                 </span>
                               )}
                             </div>
-                            <div className="text-[12px] font-mono text-[var(--label-secondary)] tabular-nums">
+                            <div className="text-[11.5px] font-mono text-[var(--label-secondary)] tabular-nums">
                               {card.phonetic} · {card.cefr || 'B1'} · جعبه {card.box}
                             </div>
                           </div>
@@ -517,7 +540,7 @@ export const VideoVocabularyView: React.FC<VideoVocabularyViewProps> = ({
                             onClick={() =>
                               onOpenVideoInStudio(group.videoId, group.videoTitle, tsSec)
                             }
-                            className="hig-btn-subtle px-2.5 h-7 text-[11px] font-mono tabular-nums whitespace-nowrap bg-[var(--bg-surface-primary)]"
+                            className="hig-btn-subtle px-2.5 h-7 text-[11px] font-mono tabular-nums whitespace-nowrap bg-[var(--bg-surface-secondary)]"
                             title="پخش دقیق این لحظه از ویدیو در استودیو سایت"
                           >
                             {formatTimestamp(tsSec)}
@@ -530,10 +553,10 @@ export const VideoVocabularyView: React.FC<VideoVocabularyViewProps> = ({
                                 card.status === 'known' ? 'learning' : 'known'
                               )
                             }
-                            className={`px-2.5 h-7 rounded-full text-[11px] font-medium whitespace-nowrap transition-colors ${
+                            className={`px-2.5 h-7 rounded-[2px] border text-[11px] font-medium whitespace-nowrap transition-colors ${
                               card.status === 'known'
-                                ? 'bg-[var(--status-green-tint)] text-[var(--status-green-text)]'
-                                : 'bg-[var(--status-orange-tint)] text-[var(--status-orange-text)]'
+                                ? 'bg-[var(--status-green-tint)] border-[var(--status-green-text)]/40 text-[var(--status-green-text)]'
+                                : 'bg-[var(--status-orange-tint)] border-[var(--status-orange-text)]/40 text-[var(--status-orange-text)]'
                             }`}
                           >
                             {card.status === 'known' ? 'Known' : 'Learning'}
@@ -544,14 +567,14 @@ export const VideoVocabularyView: React.FC<VideoVocabularyViewProps> = ({
                       {/* Primary Persian Meaning (Opaque Crisp Surface) */}
                       <div
                         dir="rtl"
-                        className="px-3.5 py-2.5 rounded-[12px] bg-[var(--bg-surface-primary)] border border-[var(--separator)] text-[15px] font-semibold text-[var(--label-primary)]"
+                        className="px-3 py-2 rounded-[2px] bg-[var(--bg-surface-secondary)] border border-[var(--separator)] text-[14.5px] font-semibold text-[var(--label-heading)]"
                       >
                         {card.translationFa}
                       </div>
 
                       {/* Context Sentence */}
                       {card.contextSentenceEn && (
-                        <div className="px-3.5 py-2.5 rounded-[12px] bg-[var(--bg-surface-primary)] border border-[var(--separator)] space-y-1">
+                        <div className="px-3 py-2 rounded-[2px] bg-[var(--bg-surface-secondary)] border border-dotted border-[var(--separator)] space-y-1">
                           <div className="text-[11px] text-[var(--label-secondary)] tabular-nums" dir="rtl">
                             دیالوگ ویدیو · {formatTimestamp(tsSec)}
                           </div>
@@ -591,7 +614,7 @@ export const VideoVocabularyView: React.FC<VideoVocabularyViewProps> = ({
                       ) : (isExpanded || (card.posEntries && card.posEntries.length > 0)) && (
                         <div
                           dir="rtl"
-                          className="px-3.5 py-2.5 rounded-[12px] bg-[var(--bg-surface-primary)] border border-[var(--separator)] space-y-2 text-[12px]"
+                          className="px-3 py-2 rounded-[2px] bg-[var(--bg-surface-secondary)] border border-dotted border-[var(--separator)] space-y-2 text-[12px]"
                         >
                           {card.posEntries && card.posEntries.length > 0 && (
                             <div className="space-y-1.5">
@@ -651,7 +674,7 @@ export const VideoVocabularyView: React.FC<VideoVocabularyViewProps> = ({
                       {isEditing && (
                         <div
                           dir="rtl"
-                          className="p-3 rounded-[12px] bg-[var(--bg-surface-primary)] border border-[var(--accent-blue)] space-y-2 text-[12px]"
+                          className="p-3 rounded-[2px] bg-[var(--bg-surface-secondary)] border border-[var(--accent-blue)] space-y-2 text-[12px]"
                         >
                           <input
                             type="text"
@@ -727,7 +750,7 @@ export const VideoVocabularyView: React.FC<VideoVocabularyViewProps> = ({
                         <button
                           type="button"
                           onClick={() => onGradeCard(card.id, 'again')}
-                          className="h-7 px-2.5 rounded-[7px] bg-[var(--status-red-tint)] text-[var(--status-red-text)] text-[11px] font-medium transition-transform active:scale-95"
+                          className="h-7 px-2.5 rounded-[2px] border border-[var(--status-red-text)]/40 bg-[var(--status-red-tint)] text-[var(--status-red-text)] text-[11px] font-medium transition-transform active:scale-95"
                           title="مرور مجدد فوری"
                         >
                           Again
@@ -735,7 +758,7 @@ export const VideoVocabularyView: React.FC<VideoVocabularyViewProps> = ({
                         <button
                           type="button"
                           onClick={() => onGradeCard(card.id, 'good')}
-                          className="h-7 px-2.5 rounded-[7px] bg-[var(--status-green-tint)] text-[var(--status-green-text)] text-[11px] font-medium transition-transform active:scale-95"
+                          className="h-7 px-2.5 rounded-[2px] border border-[var(--status-green-text)]/40 bg-[var(--status-green-tint)] text-[var(--status-green-text)] text-[11px] font-medium transition-transform active:scale-95"
                           title="ثبت مرور موفق"
                         >
                           Good
